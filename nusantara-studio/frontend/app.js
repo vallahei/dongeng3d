@@ -20,7 +20,10 @@ async function init() {
     moods.appendChild(b);
   }
   // suara
-  for (const [k, label] of Object.entries(cfg.voices)) $("#voice").add(new Option(label, k));
+  for (const [k, label] of Object.entries(cfg.voices)) {
+    const id = (cfg.voice_ids[k] || "").replace("id-ID-", "").replace("Neural", "");
+    $("#voice").add(new Option(`${label} (${id})`, k));
+  }
   // musik bawaan
   $("#builtin").add(new Option("Otomatis sesuai nuansa", "auto"));
   for (const m of cfg.music) $("#builtin").add(new Option(m.label, m.key));
@@ -30,8 +33,8 @@ async function init() {
   // badge mode
   const badge = $("#modeBadge");
   badge.hidden = false;
-  if (cfg.demo.openai) badge.textContent = "Mode demo — isi OPENAI_API_KEY di file .env untuk hasil asli";
-  else { badge.textContent = `OpenAI API aktif · ${cfg.models.image}`; badge.classList.add("ok"); }
+  if (cfg.demo.gemini) badge.textContent = "100% gratis · isi GEMINI_API_KEY di .env untuk naskah asli (sekarang naskah contoh)";
+  else { badge.textContent = `100% gratis · ${cfg.models.script} + Pollinations + Edge TTS`; badge.classList.add("ok"); }
   loadHistory();
   const last = new URLSearchParams(location.search).get("job");
   if (last) openJob(last);
@@ -172,7 +175,7 @@ function showResult(res) {
   v.src = res.video + "?t=" + Date.now();
   $(".phone").classList.add("ready");
   $("#vTitle").textContent = res.title;
-  const demo = res.demo.openai ? " · mode demo" : "";
+  const demo = res.demo.gemini ? " · naskah contoh" : "";
   $("#vInfo").textContent = `${res.duration} detik · 1080×1920 · ${res.engines.join(", ")}${demo}`;
   $("#dl").href = res.download; $("#dl").hidden = false;
   $("#srt").href = res.srt; $("#srt").hidden = false;

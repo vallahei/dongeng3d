@@ -8,7 +8,7 @@ NEGATIVE = "no text, no letters, no watermark, no logo, no subtitles, no frame b
 
 def build_lock(script: dict, mood: str, topic: str) -> dict:
     ad = script.get("art_direction", {})
-    # Seed tetap per proyek (dipakai untuk placeholder mode demo & pelacakan proyek)
+    # Seed tetap per proyek -> Pollinations/flux memakai seed sama di semua adegan agar gaya konsisten
     seed = int(hashlib.sha1(f"{topic}|{ad.get('character_sheet', '')}".encode()).hexdigest()[:8], 16) % 2_000_000_000
     return {
         "style": config.STYLE_LOCK,
@@ -22,24 +22,27 @@ def build_lock(script: dict, mood: str, topic: str) -> dict:
     }
 
 
+def _clip(text: str, n: int) -> str:
+    text = " ".join(str(text).split())
+    return text if len(text) <= n else text[: n].rsplit(" ", 1)[0]
+
+
 def image_prompt(lock: dict, scene: dict) -> str:
-    """Prompt lengkap: gaya terkunci + lembar karakter + latar + palet + adegan."""
+    """Prompt ringkas (aman untuk URL): gaya terkunci + tokoh + latar + palet + adegan."""
     parts = [
-        f"Vertical 9:16 portrait composition. Art style (locked for the whole series): {lock['style']}",
-        f"Lighting: {lock['lighting']}",
-        f"Consistent main character ({lock['main_subject']}), identical in every scene: {lock['character_sheet']}"
-        if lock["character_sheet"] else "",
-        f"Setting: {lock['setting']}" if lock["setting"] else "",
-        f"Color palette: {lock['palette']}" if lock["palette"] else "",
-        f"Scene: {scene['visual_prompt']}",
-        "Keep exactly the same art style, character face, costume and colors as every other scene in this series",
-        "Full-bleed image filling the whole frame, " + lock["negative"],
+        f"Scene: {_clip(scene['visual_prompt'], 320)}",
+        f"Main character ({_clip(lock['main_subject'], 60)}), same design in every scene: "
+        f"{_clip(lock['character_sheet'], 260)}" if lock["character_sheet"] else "",
+        f"Setting: {_clip(lock['setting'], 160)}" if lock["setting"] else "",
+        f"Palette: {_clip(lock['palette'], 100)}" if lock["palette"] else "",
+        lock["style"],
+        lock["lighting"],
+        "vertical 9:16 portrait composition, full-bleed, highly detailed, " + lock["negative"],
     ]
     return ". ".join(p.strip().rstrip(".") for p in parts if p) + "."
 
 
 def simple_prompt(lock: dict, scene: dict) -> str:
-    """Prompt cadangan yang lebih aman bila prompt utama ditolak filter konten."""
-    return (f"Vertical 9:16 {lock['style']}. {lock['lighting']}. "
-            f"A peaceful, family-friendly scene from Indonesian folklore and nature: {lock['setting']}. "
+    """Prompt cadangan yang lebih pendek bila prompt utama gagal/ditolak."""
+    return (f"{_clip(scene['visual_prompt'], 200)}. {lock['style']}. {lock['lighting']}. "
             f"{lock['negative']}.")

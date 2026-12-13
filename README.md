@@ -7,5 +7,5 @@ Fitur yang membutuhkan Claude (mencari cerita baru, narator Claude) hanya berjal
 
 ## Nusantara 3D Story Studio
 
-Aplikasi web lokal full-stack (FastAPI + OpenAI + FFmpeg, cukup satu kunci OpenAI API) untuk memproduksi video dokumenter
+Aplikasi web lokal full-stack (FastAPI + Gemini + Pollinations.ai + edge-tts + FFmpeg, 100% gratis) untuk memproduksi video dokumenter
 TikTok 9:16 secara otomatis dari satu topik. Lihat [`nusantara-studio/README.md`](nusantara-studio/README.md).

@@ -16,16 +16,18 @@ OUTPUT_DIR = ROOT / "output"
 for d in (UPLOADS_DIR, OUTPUT_DIR, MUSIC_DIR):
     d.mkdir(parents=True, exist_ok=True)
 
-OPENAI_API_KEY = os.getenv("OPENAI_API_KEY", "").strip()
-if OPENAI_API_KEY.startswith("sk-...") or OPENAI_API_KEY == "":
-    OPENAI_API_KEY = ""
+# 100% gratis: hanya naskah yang memakai kunci (Google Gemini, tier gratis).
+GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "").strip()
+if GEMINI_API_KEY in ("", "..."):
+    GEMINI_API_KEY = ""
+GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-2.5-flash").strip()
 
-OPENAI_MODEL = os.getenv("OPENAI_MODEL", "gpt-4o")
-OPENAI_TTS_MODEL = os.getenv("OPENAI_TTS_MODEL", "gpt-4o-mini-tts")
-# Gambar 3D: dall-e-3 (1024x1792, 9:16 asli) atau gpt-image-1 (1024x1536, dipotong ke 9:16)
-OPENAI_IMAGE_MODEL = os.getenv("OPENAI_IMAGE_MODEL", "dall-e-3").strip()
-OPENAI_IMAGE_QUALITY = os.getenv("OPENAI_IMAGE_QUALITY", "").strip()  # kosong = otomatis per model
-IMAGE_CONCURRENCY = max(1, int(os.getenv("IMAGE_CONCURRENCY", "3")))
+# Gambar 3D gratis tanpa kunci: Pollinations.ai (model flux), langsung 1080x1920
+POLLINATIONS_URL = "https://image.pollinations.ai/prompt/{prompt}"
+POLLINATIONS_MODEL = os.getenv("POLLINATIONS_MODEL", "flux").strip()
+IMAGE_CONCURRENCY = max(1, int(os.getenv("IMAGE_CONCURRENCY", "1")))  # tier anonim: 1 permintaan sekaligus
+IMAGE_RETRIES = max(1, int(os.getenv("IMAGE_RETRIES", "6")))
+IMAGE_TIMEOUT = int(os.getenv("IMAGE_TIMEOUT", "180"))
 PORT = int(os.getenv("PORT", "8000"))
 
 # Format video terkunci: vertikal 9:16
@@ -67,16 +69,12 @@ MOODS = {
     },
 }
 
-# Karakter suara narator -> voice OpenAI TTS + instruksi gaya
+# Karakter suara narator -> suara Microsoft Edge TTS (gratis, tanpa kunci) + penyesuaian nada/tempo
 VOICES = {
-    "pria_berwibawa": {"label": "Pria Berwibawa", "voice": "onyx",
-                        "instructions": "Narator dokumenter pria yang dalam, berwibawa, tenang dan meyakinkan. Bahasa Indonesia."},
-    "pria_santai": {"label": "Pria Santai", "voice": "ash",
-                     "instructions": "Narator pria muda yang santai, akrab, seperti kreator TikTok bercerita. Bahasa Indonesia."},
-    "wanita_hangat": {"label": "Wanita Hangat", "voice": "nova",
-                       "instructions": "Narator wanita yang hangat, lembut dan bersahabat, seperti mendongeng. Bahasa Indonesia."},
-    "wanita_misterius": {"label": "Wanita Misterius", "voice": "shimmer",
-                          "instructions": "Narator wanita berbisik misterius, pelan, penuh ketegangan. Bahasa Indonesia."},
+    "pria_berwibawa": {"label": "Pria Berwibawa", "voice": "id-ID-ArdiNeural", "pitch": -6, "rate": -4},
+    "pria_santai": {"label": "Pria Santai", "voice": "id-ID-ArdiNeural", "pitch": 0, "rate": 4},
+    "wanita_hangat": {"label": "Wanita Hangat", "voice": "id-ID-GadisNeural", "pitch": 0, "rate": 0},
+    "wanita_misterius": {"label": "Wanita Misterius", "voice": "id-ID-GadisNeural", "pitch": -5, "rate": -8},
 }
 
 BUILTIN_MUSIC = {
@@ -87,4 +85,5 @@ BUILTIN_MUSIC = {
 
 
 def demo_mode() -> dict:
-    return {"openai": not OPENAI_API_KEY}
+    """Tanpa GEMINI_API_KEY hanya naskahnya yang berupa contoh; gambar & suara tetap asli (gratis)."""
+    return {"gemini": not GEMINI_API_KEY}

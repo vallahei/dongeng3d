@@ -1,13 +1,16 @@
-"""Tahap 2 & 4 — Gambar 3D (OpenAI Images API) dan animasi kamera sinematik (FFmpeg).
+"""Tahap 2 & 4 — Gambar 3D gratis (Pollinations.ai, model flux) dan animasi kamera sinematik (FFmpeg).
 
-Gambar dibuat dengan dall-e-3 (1024x1792, 9:16) atau gpt-image-1 (1024x1536, dipotong ke 9:16).
-Setiap gambar lalu dihidupkan dengan gerakan kamera halus (zoom-in, pan, zoom-out bergantian)
-yang durasinya mengikuti panjang narasi adegan masing-masing.
+Gambar diunduh langsung dalam ukuran 1080x1920 (9:16) tanpa API key. Bila server sibuk,
+unduhan diulang otomatis dengan jeda bertahap. Setiap gambar lalu dinormalisasi ke 1080x1920
+dan dihidupkan dengan gerakan kamera halus (zoom-in, pan, zoom-out bergantian) yang durasinya
+mengikuti panjang narasi adegan masing-masing.
 """
-import base64
+import io
 import logging
 import math
 import random
+import time
+import urllib.parse
 from pathlib import Path
 
 import requests
@@ -17,62 +20,73 @@ from .. import config
 from .artlock import image_prompt, simple_prompt
 
 log = logging.getLogger("studio.visuals")
-
-IMAGE_SIZES = {"dall-e-3": "1024x1792"}  # model lain (gpt-image-1, dst.) memakai 1024x1536
-DEFAULT_QUALITY = {"dall-e-3": "hd", "gpt-image-1": "high"}
+_last_request = [0.0]
+_service_down = [False]  # pemutus sirkuit: jika satu adegan gagal total, adegan lain cukup dicoba sekali
+MIN_GAP = 2.0  # detik antar permintaan agar ramah terhadap tier gratis
 
 
 # ---------------------------------------------------------------- gambar 3D
+def pollinations_url(prompt: str, seed: int) -> str:
+    q = urllib.parse.quote(prompt, safe="")
+    params = urllib.parse.urlencode({
+        "width": config.WIDTH, "height": config.HEIGHT, "model": config.POLLINATIONS_MODEL,
+        "nologo": "true", "seed": seed, "private": "true",
+    })
+    return config.POLLINATIONS_URL.format(prompt=q) + "?" + params
+
+
 def generate_image(lock: dict, scene: dict, out_dir: Path) -> dict:
     dest = out_dir / f"scene_{scene['index']:02d}.png"
     prompt = image_prompt(lock, scene)
-    if not config.OPENAI_API_KEY:
-        _placeholder_image(scene, lock, dest)
-        return {"path": dest, "prompt": prompt, "engine": "placeholder"}
-
-    from openai import BadRequestError, OpenAI
-
-    client = OpenAI(api_key=config.OPENAI_API_KEY)
-    model = config.OPENAI_IMAGE_MODEL
-    try:
-        revised = _openai_image(client, model, prompt, dest)
-    except BadRequestError as exc:
-        # Biasanya karena filter konten: coba lagi dengan prompt yang lebih sederhana
-        log.warning("Gambar adegan %s ditolak (%s); mencoba prompt sederhana.", scene["index"], exc)
-        prompt = simple_prompt(lock, scene)
+    attempts = 1 if _service_down[0] else config.IMAGE_RETRIES
+    for attempt in range(attempts):
+        # Dua percobaan terakhir memakai prompt lebih sederhana (bila prompt panjang ditolak/timeout)
+        use = prompt if attempt < max(2, attempts - 2) else simple_prompt(lock, scene)
         try:
-            revised = _openai_image(client, model, prompt, dest)
-        except BadRequestError as exc2:
-            log.warning("Adegan %s tetap ditolak (%s); memakai placeholder.", scene["index"], exc2)
-            _placeholder_image(scene, lock, dest)
-            return {"path": dest, "prompt": prompt, "engine": "placeholder"}
-    return {"path": dest, "prompt": prompt, "revised_prompt": revised, "engine": model}
+            _download_image(pollinations_url(use, lock["seed"]), dest)
+            _service_down[0] = False
+            return {"path": dest, "prompt": use, "engine": f"pollinations/{config.POLLINATIONS_MODEL}"}
+        except _Retry as exc:
+            if attempt == attempts - 1:
+                break
+            wait = min(exc.wait or 5 * 2 ** attempt, 45)
+            log.warning("Pollinations sibuk untuk adegan %s (%s); coba lagi %s/%s dalam %ss.",
+                        scene["index"] + 1, exc, attempt + 1, attempts, wait)
+            time.sleep(wait)
+    _service_down[0] = True
+    log.warning("Adegan %s gagal diunduh setelah %s percobaan; memakai gambar cadangan.", scene["index"] + 1, attempts)
+    _placeholder_image(scene, lock, dest)
+    return {"path": dest, "prompt": prompt, "engine": "placeholder"}
 
 
-def _openai_image(client, model: str, prompt: str, dest: Path) -> str | None:
-    kwargs = {
-        "model": model,
-        "prompt": prompt[:3900],
-        "size": IMAGE_SIZES.get(model, "1024x1536"),
-        "n": 1,
-    }
-    quality = config.OPENAI_IMAGE_QUALITY or DEFAULT_QUALITY.get(model)
-    if quality:
-        kwargs["quality"] = quality
-    if model == "dall-e-3":
-        kwargs["style"] = "vivid"
-        kwargs["response_format"] = "b64_json"
-    resp = client.images.generate(**kwargs)
-    item = resp.data[0]
-    if getattr(item, "b64_json", None):
-        dest.write_bytes(base64.b64decode(item.b64_json))
-    elif getattr(item, "url", None):
-        r = requests.get(item.url, timeout=120)
-        r.raise_for_status()
-        dest.write_bytes(r.content)
-    else:
-        raise RuntimeError("OpenAI Images tidak mengembalikan gambar.")
-    return getattr(item, "revised_prompt", None)
+class _Retry(Exception):
+    def __init__(self, msg: str, wait: float | None = None):
+        super().__init__(msg)
+        self.wait = wait
+
+
+def _download_image(url: str, dest: Path) -> None:
+    gap = time.time() - _last_request[0]
+    if gap < MIN_GAP:
+        time.sleep(MIN_GAP - gap)
+    _last_request[0] = time.time()
+    try:
+        r = requests.get(url, timeout=config.IMAGE_TIMEOUT, headers={"User-Agent": "NusantaraStoryStudio/1.0"})
+    except requests.RequestException as exc:
+        raise _Retry(type(exc).__name__) from exc
+    if r.status_code != 200:
+        retry_after = r.headers.get("Retry-After")
+        wait = float(retry_after) if retry_after and retry_after.isdigit() else None
+        raise _Retry(f"HTTP {r.status_code}", wait)
+    if not r.headers.get("Content-Type", "").startswith("image/"):
+        raise _Retry(f"bukan gambar ({r.headers.get('Content-Type')})")
+    try:
+        img = Image.open(io.BytesIO(r.content)).convert("RGB")
+    except Exception as exc:  # noqa: BLE001
+        raise _Retry("gambar rusak") from exc
+    if min(img.size) < 256:
+        raise _Retry(f"gambar terlalu kecil {img.size}")
+    img.save(dest)
 
 
 # ---------------------------------------------------------------- gerakan kamera
@@ -154,7 +168,7 @@ _PALETTES = {
 
 
 def _placeholder_image(scene: dict, lock: dict, dest: Path) -> None:
-    """Ilustrasi placeholder bergaya siluet hutan tropis (mode demo)."""
+    """Ilustrasi cadangan bergaya siluet hutan tropis (dipakai bila Pollinations tidak bisa diakses)."""
     W, H = 1080, 1920
     mood = next((k for k, v in config.MOODS.items() if v["lighting"] == lock["lighting"]), "alam")
     top, mid, glow = _PALETTES[mood]
@@ -198,6 +212,6 @@ def _placeholder_image(scene: dict, lock: dict, dest: Path) -> None:
         f_big = f_small = ImageFont.load_default()
     d.text((W / 2, 330), f"ADEGAN {scene['index'] + 1}", font=f_big, fill=(255, 255, 255), anchor="mm",
            stroke_width=4, stroke_fill=(0, 0, 0))
-    d.text((W / 2, 400), "mode demo · gambar placeholder", font=f_small, fill=(230, 230, 230), anchor="mm",
+    d.text((W / 2, 400), "gambar cadangan · server gambar sibuk", font=f_small, fill=(230, 230, 230), anchor="mm",
            stroke_width=3, stroke_fill=(0, 0, 0))
     img.save(dest)

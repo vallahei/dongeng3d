@@ -1,11 +1,14 @@
 # Nusantara 3D Story Studio
 
-Aplikasi web lokal (FastAPI + HTML/JS) yang hanya membutuhkan **satu kunci: OpenAI API**. Aplikasi ini mengubah **satu topik atau rangkuman riset** menjadi
+Aplikasi web lokal (FastAPI + HTML/JS) yang **100% gratis**: tidak perlu saldo berbayar, cukup satu kunci gratis
+Google Gemini. Aplikasi ini mengubah **satu topik atau rangkuman riset** menjadi
 video dokumenter TikTok vertikal **9:16 (1080×1920), 60–90 detik**: cerita rakyat, sejarah, dan fakta unik Nusantara.
 
 ```
-Topik ─► Naskah (OpenAI) ─► Art Direction Lock ─► Gambar 3D (OpenAI Images: dall-e-3 / gpt-image-1)
-      ─► Voiceover (OpenAI TTS) + Subtitle .srt ─► Mix musik (auto-loop + fade-out)
+Topik ─► Naskah (Google Gemini 2.5 Flash, gratis) ─► Art Direction Lock
+      ─► Gambar 3D 1080×1920 (Pollinations.ai / flux, gratis tanpa kunci, retry otomatis)
+      ─► Voiceover (edge-tts: id-ID-ArdiNeural / id-ID-GadisNeural, gratis) + Subtitle .srt
+      ─► Mix musik (auto-loop + fade-out)
       ─► Animasi kamera sinematik (zoom-in / pan / zoom-out, durasi = panjang narasi)
       ─► FFmpeg: gabung, burn-in subtitle, watermark ─► video_tiktok.mp4
 ```
@@ -29,27 +32,40 @@ Manual:
 ```bash
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
-cp .env.example .env   # isi OPENAI_API_KEY
+cp .env.example .env   # isi GEMINI_API_KEY (gratis)
 python run.py
 ```
 
-### Kunci API (`.env`)
+### Kunci API (`.env`): cukup satu, gratis
 
-Hanya `OPENAI_API_KEY` yang wajib diisi. Kunci ini dipakai untuk:
+```
+GEMINI_API_KEY=
+```
 
-| Bagian | Variabel model (opsional) | Default |
+Buat kunci gratis di **https://aistudio.google.com/apikey** (tanpa kartu kredit). Kunci ini hanya dipakai untuk menulis naskah.
+
+| Bagian | Layanan gratis | Kunci |
 |---|---|---|
-| Naskah | `OPENAI_MODEL` | `gpt-4o` |
-| Gambar 3D | `OPENAI_IMAGE_MODEL`, `OPENAI_IMAGE_QUALITY` | `dall-e-3` (1024×1792, 9:16 asli, kualitas `hd`) |
-| Narasi | `OPENAI_TTS_MODEL` | `gpt-4o-mini-tts` |
+| Naskah | Google Gemini `gemini-2.5-flash` (tier gratis) | `GEMINI_API_KEY` |
+| Gambar 3D | Pollinations.ai, model `flux`, 1080×1920 | tidak perlu |
+| Suara narator | edge-tts: `id-ID-ArdiNeural` (pria), `id-ID-GadisNeural` (wanita) | tidak perlu |
+| Animasi & render | FFmpeg + Pillow (lokal) | tidak perlu |
 
-Jika memakai `gpt-image-1`, gambar dibuat 1024×1536 lalu dipotong otomatis ke 9:16.
-`IMAGE_CONCURRENCY` (default 3) mengatur jumlah gambar yang dibuat paralel. Turunkan nilainya jika akun terkena *rate limit*.
+Pengaturan opsional di `.env`:
+- `GEMINI_MODEL` (default `gemini-2.5-flash`)
+- `POLLINATIONS_MODEL` (default `flux`)
+- `IMAGE_CONCURRENCY` (default 1, sesuai batas tier anonim)
+- `IMAGE_RETRIES` (default 6)
+- `IMAGE_TIMEOUT` (detik, default 180)
 
-**Mode demo:** tanpa kunci, aplikasi tetap menghasilkan video utuh. Naskahnya contoh, gambarnya
-placeholder bersiluet, dan narasinya kosong (hanya musik). Cara ini berguna untuk menguji alur tanpa memakai saldo API.
-Jika sebuah gambar ditolak filter konten OpenAI, sistem mencoba ulang dengan prompt yang lebih sederhana.
-Jika masih ditolak, adegan itu memakai placeholder agar render tetap selesai.
+Semua layanan di atas perlu koneksi internet.
+
+**Tanpa `GEMINI_API_KEY`:** naskahnya berupa contoh, tetapi gambar dan suaranya tetap asli.
+
+**Bila Pollinations sibuk:** unduhan diulang otomatis dengan jeda bertahap (mengikuti `Retry-After`), dan dua percobaan terakhir memakai prompt yang lebih pendek.
+Jika sebuah adegan tetap gagal, adegan itu memakai gambar cadangan agar render selesai, dan adegan berikutnya cukup dicoba sekali.
+
+**Bila Gemini terkena batas kuota (429/503):** permintaan juga diulang otomatis.
 
 ## Fitur
 
@@ -58,13 +74,15 @@ Jika masih ditolak, adegan itu memakai placeholder agar render tetap selesai.
 - **Art Direction Lock**: gaya *"3D stylized cinematic documentary illustration, Unreal Engine 5 render,
   Pixar-quality stylized 3D characters, dramatic moody lighting, rich cultural & tropical forest textures,
   9:16 vertical aspect ratio"*, pencahayaan sesuai nuansa, *character sheet* tokoh utama, latar, dan palet warna
-  disisipkan ke setiap prompt gambar (`output/<job>/art_lock.json`, `image_prompts.json`).
+  disisipkan ke setiap prompt gambar. **Seed yang sama** dipakai di semua adegan agar gaya flux konsisten
+  (`output/<job>/art_lock.json`, `image_prompts.json`).
 - **Animasi kamera sinematik**: setiap gambar diberi gerakan kamera bergantian: zoom-in, pan kanan,
   zoom-out, lalu pan kiri. Gerakannya memakai kurva *ease-in-out* dan dirender sub-piksel sehingga mulus tanpa getar.
-  Durasi tiap klip mengikuti panjang narasi adegannya (minimal 5 detik).
-- **Suara narator**: Pria Berwibawa (onyx), Pria Santai (ash), Wanita Hangat (nova), Wanita Misterius (shimmer),
-  dengan kecepatan 0.9x–1.2x (atempo, nada suara tetap).
-- **Subtitle TikTok**: 3–5 kata per tampilan, font Inter Black dengan outline hitam tebal dan efek *pop*,
+  Durasi tiap klip mengikuti panjang narasi adegannya (minimal 5 detik). Semua klip (Adegan 1–15)
+  dinormalisasi ke 1080×1920 @30fps dan disambung ulang dengan timestamp baru, sehingga tidak ada adegan yang macet.
+- **Suara narator (edge-tts)**: Pria Berwibawa dan Pria Santai memakai Ardi, Wanita Hangat dan Wanita Misterius memakai Gadis,
+  dengan nada dan tempo yang berbeda per karakter. Kecepatan 0.9x–1.2x diatur lewat parameter `rate` edge-tts.
+- **Subtitle TikTok**: 3–5 kata per tampilan, disinkronkan ke waktu tiap kata dari edge-tts, font Inter Black dengan outline hitam tebal dan efek *pop*,
   di-burn-in ke video. File `.srt` juga bisa diunduh.
 - **Musik latar**: unggah `.mp3`/`.wav` (dinormalisasi, di-loop otomatis, fade-in/out) dengan volume
   default 15%, atau pakai salah satu dari 3 musik ambient bawaan yang disintesis lokal (bebas royalti).
@@ -81,10 +99,10 @@ nusantara-studio/
 │   ├── jobs.py            # status pekerjaan (job.json)
 │   ├── music.py           # musik latar bawaan (sintesis FFmpeg)
 │   └── pipeline/
-│       ├── script.py      # 1. naskah (OpenAI)
+│       ├── script.py      # 1. naskah (Google Gemini)
 │       ├── artlock.py     #    kunci gaya visual & prompt
-│       ├── visuals.py     # 2. gambar OpenAI Images · 4. animasi kamera sinematik
-│       ├── audio.py       # 3. TTS, subtitle .srt/.ass, mixing musik
+│       ├── visuals.py     # 2. gambar Pollinations.ai · 4. animasi kamera sinematik
+│       ├── audio.py       # 3. edge-tts, subtitle .srt/.ass, mixing musik
 │       ├── assemble.py    # 5. FFmpeg: normalisasi, concat, burn-in, watermark
 │       └── runner.py      #    orkestrasi + progres
 ├── frontend/              # index.html, style.css, app.js (dark mode)
@@ -98,6 +116,9 @@ nusantara-studio/
 
 ## Catatan biaya & waktu
 
-Satu video (13–15 adegan) memerlukan 1 panggilan naskah, 13–15 gambar, dan 13–15 potongan TTS, semuanya
-dari saldo OpenAI. Gambar `dall-e-3` HD berukuran 1024×1792 adalah komponen termahal. Animasi kamera dirender
-lokal oleh CPU, sekitar 5–10 detik per adegan.
+Biayanya **Rp0**. Satu video (13–15 adegan) memerlukan:
+- 1 panggilan Gemini, masih jauh di bawah kuota gratis harian;
+- 13–15 gambar Pollinations, sekitar 10–30 detik per gambar dan diproses berurutan agar tidak terkena batas;
+- 13–15 potongan suara edge-tts.
+
+Animasi kamera dirender lokal oleh CPU, sekitar 5–10 detik per adegan. Total waktu produksi biasanya 5–10 menit.

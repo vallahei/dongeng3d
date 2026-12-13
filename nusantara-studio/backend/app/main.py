@@ -35,8 +35,9 @@ def get_config():
         "music": [{"key": k, "label": v, "url": f"/music/{k}.mp3"} for k, v in config.BUILTIN_MUSIC.items()],
         "format": {"width": config.WIDTH, "height": config.HEIGHT, "ratio": "9:16", "target": "60-90 detik"},
         "demo": config.demo_mode(),
-        "models": {"script": config.OPENAI_MODEL, "tts": config.OPENAI_TTS_MODEL,
-                   "image": config.OPENAI_IMAGE_MODEL, "video": "FFmpeg camera motion"},
+        "models": {"script": config.GEMINI_MODEL, "tts": "edge-tts (id-ID Ardi/Gadis)",
+                   "image": f"pollinations/{config.POLLINATIONS_MODEL}", "video": "FFmpeg camera motion"},
+        "voice_ids": {k: v["voice"] for k, v in config.VOICES.items()},
     }
 
 
