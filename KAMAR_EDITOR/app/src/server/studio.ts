@@ -261,9 +261,31 @@ async function main() {
   });
   app.use(vite.middlewares);
 
-  app.listen(PORT, () => {
-    console.log(`\n🎬 KAMAR EDITOR siap di  http://localhost:${PORT}\n   (tekan Ctrl+C untuk berhenti)\n`);
+  const srv = app.listen(PORT, () => {
+    const url = `http://localhost:${PORT}`;
+    console.log(`\n🎬 KAMAR EDITOR siap di  ${url}\n   (biarkan jendela ini terbuka; tekan Ctrl+C untuk berhenti)\n`);
+    if (process.env.BUKA_BROWSER === '1') bukaBrowser(url);
   });
+  srv.on('error', (e: NodeJS.ErrnoException) => {
+    if (e.code === 'EADDRINUSE') {
+      console.error(`✖ Port ${PORT} sedang dipakai program lain (mungkin Kamar Editor sudah terbuka di jendela lain).`);
+      console.error(`  Buka http://localhost:${PORT} di browser, atau isi PORT=3005 di file .env lalu jalankan lagi.`);
+      if (process.env.BUKA_BROWSER === '1') bukaBrowser(`http://localhost:${PORT}`);
+    } else console.error('✖ Dashboard gagal dijalankan:', e.message);
+    process.exit(1);
+  });
+}
+
+function bukaBrowser(url: string) {
+  const [cmd, args] =
+    process.platform === 'win32' ? ['cmd', ['/c', 'start', '', url]] : process.platform === 'darwin' ? ['open', [url]] : ['xdg-open', [url]];
+  try {
+    const p = spawn(cmd as string, args as string[], {detached: true, stdio: 'ignore', windowsHide: true});
+    p.on('error', () => {});
+    p.unref();
+  } catch {
+    /* tidak apa-apa: user bisa membuka alamatnya sendiri */
+  }
 }
 
 main().catch((e) => {

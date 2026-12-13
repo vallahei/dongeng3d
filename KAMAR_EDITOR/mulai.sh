@@ -40,6 +40,6 @@ if [ ! -d "$DIR/app/node_modules" ] || [ "${1:-}" = "pasang" ]; then
 fi
 [ "${1:-}" = "pasang" ] && exit 0
 
-PORT="$(grep -E '^PORT=' .env 2>/dev/null | cut -d= -f2 | tr -d '[:space:]' || true)"; PORT="${PORT:-3000}"
-( sleep 6; if command -v open >/dev/null 2>&1; then open "http://localhost:$PORT"; elif command -v xdg-open >/dev/null 2>&1; then xdg-open "http://localhost:$PORT" >/dev/null 2>&1; fi ) &
+echo "Menyalakan studio… browser akan terbuka sendiri. Jangan tutup jendela ini."
+export BUKA_BROWSER=1
 cd app && exec npm run studio

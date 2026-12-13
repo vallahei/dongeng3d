@@ -51,9 +51,9 @@ if /i "%~1"=="pasang" (
   exit /b 0
 )
 
-set "PORT=3000"
-if exist .env for /f "tokens=1,* delims==" %%a in ('findstr /b "PORT=" .env') do if not "%%b"=="" set "PORT=%%b"
-start "" cmd /c "timeout /t 6 >nul & start http://localhost:%PORT%"
+echo.
+echo Menyalakan studio... browser akan terbuka sendiri. JANGAN tutup jendela ini.
+set "BUKA_BROWSER=1"
 cd app
 call npm run studio
 pause
