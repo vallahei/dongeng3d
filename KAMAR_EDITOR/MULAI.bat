@@ -37,7 +37,7 @@ if not exist "%DIR%\app\node_modules\remotion\package.json" set "PASANG=1"
 if /i "%~1"=="pasang" set "PASANG=1"
 if defined PASANG (
   echo.
-  echo Memasang paket aplikasi... (beberapa menit, JANGAN tutup jendela ini)
+  echo Memasang paket aplikasi... ^(beberapa menit, JANGAN tutup jendela ini^)
   pushd app
   call npm install --no-fund --no-audit --include=dev
   if errorlevel 1 (
