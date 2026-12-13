@@ -15,7 +15,8 @@ Topik ─► Naskah (Google Gemini 2.5 Flash, gratis) ─► Art Direction Lock
 
 ## Menjalankan
 
-Butuh **Python 3.10–3.13** (disarankan 3.12). Python 3.14 ke atas belum didukung `onnxruntime` dan OpenCV.
+Butuh **Python 3.10 atau lebih baru** (disarankan 3.12). Pada Python 3.15, `onnxruntime` belum tersedia,
+sehingga efek parallax memakai perkiraan kedalaman heuristik yang hasilnya kurang bagus.
 Jika memakai Python install manager di Windows, jalankan `py install 3.12`; `start.bat` otomatis memilih versi itu.
 
 **macOS / Linux**

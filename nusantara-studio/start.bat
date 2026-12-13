@@ -2,20 +2,19 @@
 REM Instal (sekali) lalu jalankan Nusantara 3D Story Studio — Windows
 cd /d "%~dp0"
 
-REM --- Pilih Python 3.10-3.13 (library video belum mendukung 3.14/3.15) ---
+REM --- Pilih Python 3.10-3.14 (model kedalaman onnxruntime belum ada untuk 3.15) ---
 set "PY="
-for %%V in (3.12 3.13 3.11 3.10) do (
+for %%V in (3.12 3.13 3.14 3.11 3.10) do (
   if not defined PY (
     py -%%V -c "import sys" >nul 2>nul && set "PY=py -%%V"
   )
 )
 if not defined PY (
-  python -c "import sys; sys.exit(0 if (3,10) <= sys.version_info[:2] <= (3,13) else 1)" >nul 2>nul && set "PY=python"
+  python -c "import sys; sys.exit(0 if sys.version_info[:2] >= (3,10) else 1)" >nul 2>nul && set "PY=python"
 )
 if not defined PY (
   echo.
-  echo Python 3.10 - 3.13 tidak ditemukan. Versi Python terbaru belum didukung library video.
-  echo Ketik perintah berikut di Command Prompt, lalu jalankan start.bat lagi:
+  echo Python 3.10 atau lebih baru tidak ditemukan. Pasang dengan perintah:
   echo.
   echo     py install 3.12
   echo.

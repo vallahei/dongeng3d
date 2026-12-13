@@ -9,14 +9,14 @@ if ! command -v ffmpeg >/dev/null 2>&1; then
   elif command -v dnf >/dev/null; then sudo dnf install -y ffmpeg
   else echo "Pasang FFmpeg secara manual: https://ffmpeg.org/download.html"; exit 1; fi
 fi
-# Pilih Python 3.10-3.13 (library video belum mendukung versi yang lebih baru)
+# Pilih Python 3.10+ (utamakan 3.12-3.14: model kedalaman onnxruntime belum ada untuk 3.15)
 PY=""
-for v in python3.12 python3.13 python3.11 python3.10 python3 python; do
-  if command -v "$v" >/dev/null && "$v" -c 'import sys; sys.exit(0 if (3,10) <= sys.version_info[:2] <= (3,13) else 1)'; then
+for v in python3.12 python3.13 python3.14 python3.11 python3.10 python3 python; do
+  if command -v "$v" >/dev/null && "$v" -c 'import sys; sys.exit(0 if sys.version_info[:2] >= (3,10) else 1)'; then
     PY=$(command -v "$v"); break
   fi
 done
-if [ -z "$PY" ]; then echo "Butuh Python 3.10-3.13 (disarankan 3.12): https://www.python.org/downloads/"; exit 1; fi
+if [ -z "$PY" ]; then echo "Butuh Python 3.10 atau lebih baru (disarankan 3.12): https://www.python.org/downloads/"; exit 1; fi
 echo "Memakai: $PY"
 [ -d .venv ] || "$PY" -m venv .venv
 source .venv/bin/activate
