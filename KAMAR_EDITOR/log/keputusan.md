@@ -61,3 +61,10 @@ Keputusan yang diambil selama membangun aplikasi (tanpa bertanya ke user). Entri
   sempat memilih port 3000 milik dashboard sehingga render membuka halaman studio ("not a valid Remotion project").
 - 2026-12-13 — Penulis lokal: awalan "Judul:" dibuang, ide berupa topik tidak lagi menghasilkan kalimat rusak,
   dan ada kerangka horor ringan sendiri (ide seperti "ketukan di pukul tiga" otomatis horor).
+- 2026-12-13 — Proyek uji-dua-menit: naskah ditulis oleh lokal.
+- 2026-12-13 — Proyek uji-dua-menit: naskah ditulis oleh lokal.
+- 2026-12-13 — Proyek uji-dua-menit: naskah ditulis oleh lokal.
+- 2026-12-13 — **Durasi target** (1/2/3 menit). Claude diberi jumlah adegan, rentang total karakter narasi
+  (±13,5 karakter per detik video, diukur dari render 2 menit), struktur alur 6 babak untuk video panjang, dan
+  diminta memperpanjang sekali bila naskah < 85% target. Penulis lokal menyisipkan adegan dari "bank" alur
+  (horor: malam kedua, gua, peringatan; umum: latihan, ujian, klimaks kedua) sampai ±2 menit.

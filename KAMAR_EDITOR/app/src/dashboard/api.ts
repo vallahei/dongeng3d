@@ -72,7 +72,7 @@ export const api = {
   daftar: () => minta<ItemProyek[]>('/api/proyek'),
   proyek: (n: string) => minta<DataProyek>(`/api/proyek/${encodeURIComponent(n)}`),
   simpan: (n: string, sb: Storyboard) => minta<DataProyek>(`/api/proyek/${encodeURIComponent(n)}/storyboard`, {method: 'PUT', json: sb}),
-  buat: (b: {ide: string; nama?: string; gaya?: string; voice?: string; tanpaSuara?: boolean}) => minta<{pekerjaan: string}>('/api/proyek', {method: 'POST', json: b}),
+  buat: (b: {ide: string; nama?: string; gaya?: string; voice?: string; tanpaSuara?: boolean; durasi?: number}) => minta<{pekerjaan: string}>('/api/proyek', {method: 'POST', json: b}),
   suara: (n: string, ids?: string[], sfx = false) => minta<{pekerjaan: string}>(`/api/proyek/${encodeURIComponent(n)}/suara`, {method: 'POST', json: {ids, sfx}}),
   render: (n: string) => minta<{pekerjaan: string}>(`/api/proyek/${encodeURIComponent(n)}/render`, {method: 'POST', json: {}}),
   bukaFolder: (n: string) => minta<{ok: boolean; folder: string}>(`/api/proyek/${encodeURIComponent(n)}/buka-folder`, {method: 'POST', json: {}}),

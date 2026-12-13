@@ -6,6 +6,19 @@ import {uraiArgumen} from './argumen';
 import {PRESET} from '../shared/preset';
 import {logError} from '../lib/log';
 
+/** "2m", "2", "120", "1.5m" → detik. Angka ≤ 10 dianggap menit. */
+function bacaDurasi(v: unknown): number | undefined {
+  if (typeof v !== 'string') return undefined;
+  const m = v.trim().toLowerCase().match(/^(\d+(?:[.,]\d+)?)\s*(m|menit|s|detik)?$/);
+  if (!m) {
+    console.log(`⚠ --durasi "${v}" tidak dikenal, memakai 1 menit.`);
+    return undefined;
+  }
+  const n = parseFloat(m[1].replace(',', '.'));
+  const detik = m[2]?.startsWith('m') || (!m[2] && n <= 10) ? n * 60 : n;
+  return Math.round(detik);
+}
+
 async function main() {
   const {posisi, opsi} = uraiArgumen(process.argv.slice(2));
   const ide = posisi.join(' ').trim();
@@ -18,7 +31,8 @@ Opsi:
   --voice <voice_id>     voice narator ElevenLabs
   --tanpa-suara          lewati ElevenLabs (mode pratinjau, subtitle pakai perkiraan waktu)
   --tanpa-sfx            lewati efek suara
-  --tanpa-render         hanya siapkan naskah/suara/subtitle`);
+  --tanpa-render         hanya siapkan naskah/suara/subtitle
+  --durasi <target>      panjang video: 60 | 120 | 180 (detik) atau 1m | 2m | 3m (bawaan 1 menit)`);
     process.exit(1);
   }
   const gaya = typeof opsi.gaya === 'string' ? opsi.gaya : undefined;
@@ -32,6 +46,7 @@ Opsi:
     tanpaSuara: Boolean(opsi['tanpa-suara']),
     tanpaSfx: Boolean(opsi['tanpa-sfx']),
     tanpaRender: Boolean(opsi['tanpa-render']),
+    durasi: bacaDurasi(opsi.durasi),
   });
   cetakLaporan(laporan);
 }

@@ -411,13 +411,15 @@ const ModalBaru: React.FC<{
   voices: Voice[];
   status: Status | null;
   tutup: () => void;
-  mulai: (b: {ide: string; nama?: string; gaya?: string; voice?: string; tanpaSuara?: boolean}) => void;
+  mulai: (b: {ide: string; nama?: string; gaya?: string; voice?: string; tanpaSuara?: boolean; durasi?: number}) => void;
 }> = ({meta, voices, status, tutup, mulai}) => {
   const [ide, setIde] = useState('');
   const [nama, setNama] = useState('');
   const [gaya, setGaya] = useState('');
   const [voice, setVoice] = useState('');
   const [tanpaSuara, setTanpaSuara] = useState(false);
+  const [durasi, setDurasi] = useState(60);
+  const perkiraanKredit = Math.round(durasi * 13.5);
   return (
     <div className="latar-modal" onClick={tutup}>
       <div className="modal" onClick={(e) => e.stopPropagation()}>
@@ -444,6 +446,14 @@ const ModalBaru: React.FC<{
           </label>
         </div>
         <label>
+          Durasi target
+          <select value={durasi} onChange={(e) => setDurasi(Number(e.target.value))}>
+            <option value={60}>±1 menit (10–15 adegan)</option>
+            <option value={120}>±2 menit (22–30 adegan)</option>
+            <option value={180}>±3 menit (33–45 adegan)</option>
+          </select>
+        </label>
+        <label>
           Voice narator
           <select value={voice} onChange={(e) => setVoice(e.target.value)}>
             <option value="">Bawaan (George — Storyteller)</option>
@@ -459,13 +469,15 @@ const ModalBaru: React.FC<{
         </label>
         <p className="catatan">
           {status?.claude ? 'Naskah & storyboard akan ditulis oleh Claude.' : 'ANTHROPIC_API_KEY kosong: naskah memakai penulis lokal (kerangka cerita). Anda tetap bisa mengedit setiap adegan setelahnya.'}
-          {status?.kuota ? ` Sisa kuota ElevenLabs: ${status.kuota.sisa} karakter (video ±45–60 detik butuh ±600–900 karakter).` : ''}
+          {` Perkiraan narasi: ±${perkiraanKredit.toLocaleString('id')} kredit ElevenLabs`}
+          {status?.kuota ? ` (sisa kuota ${status.kuota.sisa.toLocaleString('id')}${status.kuota.sisa < perkiraanKredit ? ' — TIDAK CUKUP, video akan dibuat tanpa suara dulu' : ''}).` : '.'}
+          {durasi > 60 ? ' Video panjang butuh waktu render lebih lama (±4 menit per menit video).' : ''}
         </p>
         <div className="tombol-baris">
           <button className="tombol" onClick={tutup}>
             Batal
           </button>
-          <button className="tombol utama" disabled={!ide.trim()} onClick={() => mulai({ide, nama: nama || undefined, gaya: gaya || undefined, voice: voice || undefined, tanpaSuara})}>
+          <button className="tombol utama" disabled={!ide.trim()} onClick={() => mulai({ide, nama: nama || undefined, gaya: gaya || undefined, voice: voice || undefined, tanpaSuara, durasi})}>
             🎬 Jalankan Pipeline
           </button>
         </div>

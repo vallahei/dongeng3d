@@ -30,6 +30,8 @@ export interface OpsiBuat {
   tanpaSuara?: boolean;
   tanpaSfx?: boolean;
   tanpaRender?: boolean;
+  /** Target durasi video dalam detik (bawaan 60). */
+  durasi?: number;
   log?: Log;
 }
 
@@ -227,7 +229,7 @@ export async function buatVideo(o: OpsiBuat): Promise<Laporan> {
   if (fs.existsSync(path.join(dir, 'storyboard.json'))) {
     log('storyboard.json sudah ada → dipakai ulang (hapus file itu untuk menulis ulang cerita).');
   } else {
-    const hasil = await tulisCerita(o.ide, o.gaya, daftarDesainPustaka(), (s) => log(s));
+    const hasil = await tulisCerita(o.ide, o.gaya, daftarDesainPustaka(), (s) => log(s), o.durasi ?? 60);
     if (o.voiceNarator) hasil.storyboard.voiceNarator = o.voiceNarator;
     for (const d of hasil.desainBaru) {
       const f = path.join(PUSTAKA, 'karakter', `${d.id}.json`);

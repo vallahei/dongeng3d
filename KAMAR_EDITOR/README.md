@@ -89,11 +89,25 @@ Opsi:
 | `--tanpa-suara` | tanpa ElevenLabs (mode pratinjau, waktu subtitle diperkirakan) |
 | `--tanpa-sfx` | tanpa efek suara |
 | `--tanpa-render` | siapkan semuanya, render nanti |
+| `--durasi 2m` | target panjang video: `1m` (bawaan), `2m`, `3m` — atau detik, mis. `150` |
 
 Menjalankan ulang perintah dengan `--nama` yang sama **memakai storyboard yang sudah ada** dan hanya
 membuat audio yang belum ada (semua audio di-cache berdasarkan hash → tidak ada kredit terbuang).
 
 ---
+
+### Video lebih panjang (2–3 menit)
+
+Pilih **Durasi target** di jendela *Buat Video Baru*, atau pakai `--durasi`:
+
+```bash
+npm run buat -- "ketukan di pukul tiga" --durasi 2m
+```
+
+Claude (bila `ANTHROPIC_API_KEY` diisi) diberi target jumlah adegan & panjang narasi, plus struktur alur
+untuk video panjang (konflik bertingkat, kejutan tiap ±30 detik); kalau naskahnya kependekan, Claude diminta
+memperpanjang sekali lagi. Penulis lokal (tanpa key Claude) sanggup sampai ±2 menit.
+Patokan: ±13,5 kredit ElevenLabs per detik narasi (1 menit ≈ 800, 2 menit ≈ 1.600, 3 menit ≈ 2.400).
 
 ## 3. Dashboard studio
 

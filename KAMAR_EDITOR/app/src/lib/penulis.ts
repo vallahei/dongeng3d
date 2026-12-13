@@ -15,10 +15,59 @@ export interface HasilPenulis {
   sumber: 'claude' | 'lokal';
 }
 
+// ───────────────────────── Target durasi ─────────────────────────
+/** ±13,5 karakter narasi per detik video (termasuk jeda antaradegan; diukur dari render 2 menit). */
+export const KARAKTER_PER_DETIK = 13.5;
+export const DURASI_PILIHAN = [60, 120, 180] as const;
+
+export interface RencanaDurasi {
+  detik: number;
+  adeganMin: number;
+  adeganMaks: number;
+  karakterMin: number;
+  karakterMaks: number;
+  sfxMaks: number;
+}
+
+export function rencanaDurasi(detik = 60): RencanaDurasi {
+  const d = Math.min(300, Math.max(30, Math.round(detik)));
+  const adegan = d / 4.6;
+  return {
+    detik: d,
+    adeganMin: Math.max(8, Math.floor(adegan * 0.85)),
+    adeganMaks: Math.max(12, Math.ceil(adegan * 1.15)),
+    karakterMin: Math.round(d * KARAKTER_PER_DETIK * 0.97),
+    karakterMaks: Math.round(d * KARAKTER_PER_DETIK * 1.12),
+    sfxMaks: Math.max(6, Math.round((d / 60) * 5)),
+  };
+}
+
+const fmtDurasi = (d: number) => (d % 60 === 0 ? `${d / 60} menit` : `${d} detik`);
+
 // ───────────────────────── Claude ─────────────────────────
-function promptSistem(pustaka: DesainKarakter[]): string {
-  return `Kamu adalah penulis & sutradara video animasi cerita pendek vertikal (TikTok/Reels/Shorts) berbahasa Indonesia untuk aplikasi "Kamar Editor".
-Tugas: dari sebuah ide, tulis cerita dramatis dengan HOOK sangat kuat di 3 detik pertama, lalu pecah menjadi 8–15 adegan. Total narasi 550–900 karakter (±45–70 detik). Kalimat pendek, emosional, mudah diucapkan TTS. Akhiri dengan ajakan mengikuti.
+function aturanNarasi(r: RencanaDurasi): string {
+  const panjang = r.detik > 75;
+  return `TARGET DURASI: ±${fmtDurasi(r.detik)}. Ini WAJIB dipenuhi karena durasi video = panjang narasi yang diucapkan TTS (±${KARAKTER_PER_DETIK} karakter per detik).
+- Jumlah adegan: ${r.adeganMin}–${r.adeganMaks}.
+- Total karakter SEMUA narasi (gabungan seluruh adegan, termasuk dialog): ${r.karakterMin}–${r.karakterMaks} karakter. Hitung sebelum menjawab; jangan kurang.
+- Per adegan 1–2 kalimat (±40–90 karakter), satu momen visual per adegan.
+- HOOK sangat kuat di 3 detik pertama (adegan 1), kalimat pendek, emosional, mudah diucapkan TTS. Akhiri dengan ajakan mengikuti.
+${
+  panjang
+    ? `- Karena videonya panjang, susun alur lengkap supaya penonton bertahan sampai akhir:
+  1) Hook + pertanyaan besar (±5%), 2) pengenalan tokoh & dunia (±15%), 3) masalah muncul (±15%),
+  4) konflik bertingkat — minimal 2 rintangan yang makin berat, boleh kilas balik atau rahasia terungkap (±35%),
+  5) klimaks (±15%), 6) penyelesaian + kail untuk episode berikutnya (±15%).
+- Taruh mini-cliffhanger atau kejutan kecil kira-kira setiap 30 detik supaya penonton tidak menggeser video.
+- Variasikan latar & waktu antarbagian (jangan semua adegan di latar yang sama) dan seimbangkan narasi dengan dialog tokoh.`
+    : ''
+}`;
+}
+
+function promptSistem(pustaka: DesainKarakter[], r: RencanaDurasi): string {
+  return `Kamu adalah penulis & sutradara video animasi cerita vertikal (TikTok/Reels/Shorts) berbahasa Indonesia untuk aplikasi "Kamar Editor".
+Tugas: dari sebuah ide, tulis cerita dramatis lalu pecah menjadi adegan-adegan.
+${aturanNarasi(r)}
 Dialog tokoh ditulis sebagai adegan tersendiri dengan narasi dalam tanda kutip dan "pembicara" = id tokoh.
 
 Balas HANYA dengan satu objek JSON (tanpa teks lain) berbentuk:
@@ -41,7 +90,7 @@ Balas HANYA dengan satu objek JSON (tanpa teks lain) berbentuk:
   "thumbnail": {"adegan": indeks adegan paling dramatis, "teks": judul pendek yang memancing klik}
 }
 
-Aturan visual: maksimal 2 tokoh per adegan; tokoh yang bicara diberi "bicara": true; variasikan gerak kamera & transisi; pakai "kilat" untuk momen kejutan, "guncang" untuk aksi; partikel sesuai suasana. SFX hanya untuk momen penting (maks 6 di seluruh video).
+Aturan visual: maksimal 2 tokoh per adegan; tokoh yang bicara diberi "bicara": true; variasikan gerak kamera & transisi; pakai "kilat" untuk momen kejutan, "guncang" untuk aksi; partikel sesuai suasana. SFX hanya untuk momen penting (maks ${r.sfxMaks} di seluruh video).
 
 DesainKarakter = {"id": kebab-case, "nama", "deskripsi", "kulit": hex, "rambut": hex, "gayaRambut": "acak"|"ikat"|"panjang"|"botak"|"kepang", "jenggot"?: "tidak"|"panjang"|"tipis", "baju": hex, "bajuAksen": hex, "celana": hex, "sepatu": hex, "sabuk": hex, "ikatKepala"?: hex, "topeng"?: boolean, "tambalan"?: boolean, "mata": hex, "tembus"?: boolean (roh/hantu)}.
 
@@ -56,20 +105,42 @@ function ambilJson(teks: string): unknown {
   return JSON.parse(teks.slice(a, b + 1));
 }
 
-async function tulisDenganClaude(ide: string, gaya: string | undefined, pustaka: DesainKarakter[]): Promise<HasilPenulis> {
+const totalNarasi = (j: {adegan?: Array<{narasi?: string}>}) => (j.adegan ?? []).reduce((n, a) => n + (a.narasi ?? '').length, 0);
+
+async function tulisDenganClaude(ide: string, gaya: string | undefined, pustaka: DesainKarakter[], r: RencanaDurasi, log: (s: string) => void): Promise<HasilPenulis> {
   const client = new Anthropic();
-  const stream = client.messages.stream({
-    model: process.env.KAMAR_MODEL_CLAUDE || 'claude-opus-5-5',
-    max_tokens: 32000,
-    thinking: {type: 'adaptive'},
-    output_config: {effort: 'medium'},
-    system: promptSistem(pustaka),
-    messages: [{role: 'user', content: `Ide cerita: ${ide}\n${gaya ? `Gaya yang diminta: ${gaya}` : 'Pilih gaya yang paling cocok.'}`}],
-  });
-  const msg = await stream.finalMessage();
-  if (msg.stop_reason === 'refusal') throw new Error('Claude menolak menulis cerita ini. Coba ide lain.');
-  const teks = msg.content.map((b) => (b.type === 'text' ? b.text : '')).join('');
-  const j = ambilJson(teks) as Partial<Storyboard> & {desainBaru?: DesainKarakter[]};
+  const system = promptSistem(pustaka, r);
+  const messages: Anthropic.MessageParam[] = [
+    {role: 'user', content: `Ide cerita: ${ide}\nTarget durasi: ±${fmtDurasi(r.detik)} (${r.karakterMin}–${r.karakterMaks} karakter narasi, ${r.adeganMin}–${r.adeganMaks} adegan).\n${gaya ? `Gaya yang diminta: ${gaya}` : 'Pilih gaya yang paling cocok.'}`},
+  ];
+  let j: (Partial<Storyboard> & {desainBaru?: DesainKarakter[]}) | null = null;
+  for (let percobaan = 1; percobaan <= 2; percobaan++) {
+    const stream = client.messages.stream({
+      model: process.env.KAMAR_MODEL_CLAUDE || 'claude-opus-5-5',
+      max_tokens: 64000,
+      thinking: {type: 'adaptive'},
+      output_config: {effort: 'medium'},
+      system,
+      messages,
+    });
+    const msg = await stream.finalMessage();
+    if (msg.stop_reason === 'refusal') throw new Error('Claude menolak menulis cerita ini. Coba ide lain.');
+    const teks = msg.content.map((b) => (b.type === 'text' ? b.text : '')).join('');
+    j = ambilJson(teks) as Partial<Storyboard> & {desainBaru?: DesainKarakter[]};
+    const n = totalNarasi(j);
+    const nAdegan = j.adegan?.length ?? 0;
+    if (n >= r.karakterMin * 0.85 || percobaan === 2) {
+      log(`Naskah Claude: ${nAdegan} adegan, ${n} karakter narasi (±${Math.round(n / KARAKTER_PER_DETIK)} detik).`);
+      break;
+    }
+    log(`Naskah Claude terlalu pendek (${n} karakter, target ${r.karakterMin}–${r.karakterMaks}). Meminta Claude memperpanjang...`);
+    messages.push({role: 'assistant', content: msg.content});
+    messages.push({
+      role: 'user',
+      content: `Total narasimu baru ${n} karakter dalam ${nAdegan} adegan, padahal target ${r.karakterMin}–${r.karakterMaks} karakter dan ${r.adeganMin}–${r.adeganMaks} adegan (±${fmtDurasi(r.detik)}). Kembangkan ceritanya — tambah adegan konflik, rintangan, dialog, dan kejutan — lalu balas lagi dengan SATU objek JSON lengkap (bukan potongan).`,
+    });
+  }
+  if (!j) throw new Error('Balasan Claude kosong');
   const desainBaru = (j.desainBaru ?? []).filter((d) => d && d.id);
   const sb = normalisasi({...storyboardKosong(j.judul ?? ide, ide, gaya ?? j.gaya), ...j, ide, gaya: gaya ?? j.gaya});
   sb.karakter = [...new Set(sb.adegan.flatMap((a) => a.karakter.map((k) => k.id)))];
@@ -95,15 +166,46 @@ function urai(ide: string): {subjek: string; predikat: string} {
 
 const kapital = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 
+/**
+ * Perpanjang kerangka lokal sampai mendekati target durasi: ambil adegan dari "bank" sisipan
+ * (bergiliran) lalu sisipkan pada posisi alurnya masing-masing.
+ */
+function perpanjang(dasar: Partial<Adegan>[], sisip: Array<{sebelum: number; bank: Partial<Adegan>[]}>, r: RencanaDurasi): Partial<Adegan>[] {
+  const panjang = (xs: Partial<Adegan>[]) => xs.reduce((n, a) => n + (a.narasi ?? '').length, 0);
+  const ambil = sisip.map(() => 0);
+  let total = panjang(dasar);
+  let jumlah = dasar.length;
+  let ada = true;
+  while (ada && total < r.karakterMin && jumlah < r.adeganMaks) {
+    ada = false;
+    for (let i = 0; i < sisip.length && total < r.karakterMin && jumlah < r.adeganMaks; i++) {
+      const b = sisip[i].bank[ambil[i]];
+      if (!b) continue;
+      ambil[i]++;
+      total += (b.narasi ?? '').length;
+      jumlah++;
+      ada = true;
+    }
+  }
+  const hasil: Partial<Adegan>[] = [];
+  dasar.forEach((a, idx) => {
+    sisip.forEach((x, i) => {
+      if (x.sebelum === idx) hasil.push(...x.bank.slice(0, ambil[i]));
+    });
+    hasil.push(a);
+  });
+  return hasil;
+}
+
 /** Kerangka horor ringan 10 adegan yang benar-benar memakai ide sebagai pusat cerita. */
-function tulisHororLokal(ide: string, gaya: string): HasilPenulis {
+function tulisHororLokal(ide: string, gaya: string, r: RencanaDurasi): HasilPenulis {
   const topik = ide.trim().replace(/[.!?]+$/, '');
   const t = topik.toLowerCase();
   const ketuk = /ketuk/.test(t);
   const pro = 'raka';
   const hantu = 'kakek-roh';
   const K = (x: Partial<Adegan>): Partial<Adegan> => x;
-  const adegan: Partial<Adegan>[] = [
+  const dasar: Partial<Adegan>[] = [
     K({narasi: `Jangan pernah abaikan ${t}... karena malam itu, semuanya berubah.`, latar: 'desa', waktu: 'malam', karakter: [{id: pro, x: 0.5, ekspresi: 'takut', aksi: 'diam'}] as Adegan['karakter'], kamera: {gerak: 'zoom-in'}, transisi: 'gelap', partikel: 'kunang', sfx: [{prompt: 'eerie low horror drone with distant wind', pada: 0, durasi: 3, volume: 0.6}]}),
     K({narasi: `Raka tinggal sendirian di ujung desa. Malamnya selalu sunyi... sampai malam ini.`, latar: 'desa', waktu: 'malam', karakter: [{id: pro, x: 0.55, ekspresi: 'netral', aksi: 'berjalan', masuk: 'kiri'}] as Adegan['karakter'], kamera: {gerak: 'pan-kanan'}, transisi: 'pudar', partikel: 'kunang'}),
     K({narasi: ketuk ? `Tok... tok... tok... Pelan, tepat ketika jam menunjukkan pukul tiga.` : `Lalu terdengar sesuatu. Pelan... tapi semakin dekat.`, latar: 'desa', waktu: 'malam', karakter: [{id: pro, x: 0.5, ekspresi: 'terkejut', aksi: 'terkejut'}] as Adegan['karakter'], kamera: {gerak: 'guncang', kekuatan: 0.6}, transisi: 'potong', partikel: 'tidak-ada', sfx: [{prompt: ketuk ? 'three slow knocks on an old wooden door at night' : 'creepy footsteps on dry leaves at night', pada: 0.2, durasi: 3, volume: 0.9}]}),
@@ -115,14 +217,34 @@ function tulisHororLokal(ide: string, gaya: string): HasilPenulis {
     K({narasi: `Saat fajar tiba, semuanya hilang. Tapi di pintunya... ada bekas tangan yang belum kering.`, latar: 'desa', waktu: 'pagi', karakter: [{id: pro, x: 0.5, ekspresi: 'terkejut', aksi: 'menunjuk'}] as Adegan['karakter'], kamera: {gerak: 'zoom-in'}, transisi: 'pudar', partikel: 'debu'}),
     K({narasi: `Jadi kalau malam ini kamu mendengar ${t}... jangan dibuka. Ikuti untuk kisah selanjutnya!`, latar: 'desa', waktu: 'malam', karakter: [{id: pro, x: 0.5, ekspresi: 'takut', aksi: 'menunjuk'}] as Adegan['karakter'], kamera: {gerak: 'zoom-out'}, transisi: 'gelap', partikel: 'kunang', durasiTambahan: 0.8}),
   ];
+  const malam = (narasi: string, x: Partial<Adegan> = {}): Partial<Adegan> => K({narasi, latar: 'desa', waktu: 'malam', karakter: [{id: pro, x: 0.5, ekspresi: 'takut', aksi: 'diam'}] as Adegan['karakter'], kamera: {gerak: 'zoom-in'}, transisi: 'pudar', partikel: 'kunang', ...x});
+  const bank: Partial<Adegan>[] = [
+    K({narasi: `Esok paginya, Raka bertanya pada para tetangga. Tak seorang pun mau menjawab.`, latar: 'desa', waktu: 'pagi', karakter: [{id: pro, x: 0.5, ekspresi: 'sedih', aksi: 'bicara'}] as Adegan['karakter'], kamera: {gerak: 'pan-kanan'}, transisi: 'pudar', partikel: 'debu'}),
+    K({narasi: `Hanya seorang nenek tua yang berbisik: sudah tiga orang menghilang karena ${t}.`, latar: 'desa', waktu: 'siang', karakter: [{id: pro, x: 0.5, ekspresi: 'terkejut', aksi: 'terkejut'}] as Adegan['karakter'], kamera: {gerak: 'zoom-in'}, transisi: 'potong', partikel: 'debu'}),
+    malam(`Malam kedua, suara itu kembali. Kali ini lebih keras... dan lebih dekat.`, {kamera: {gerak: 'guncang', kekuatan: 0.6}, sfx: [{prompt: ketuk ? 'loud knocking on wooden door, horror' : 'creepy whisper in the dark', pada: 0.2, durasi: 3, volume: 0.9}]}),
+    malam(`"Aku tidak takut! Tunjukkan dirimu!"`, {pembicara: pro, karakter: [{id: pro, x: 0.5, ekspresi: 'tekad', aksi: 'siaga', bicara: true}] as Adegan['karakter']}),
+    malam(`Lampu pelita padam. Dalam gelap, sesuatu yang dingin menyentuh pundaknya.`, {kamera: {gerak: 'zoom-guncang'}, transisi: 'kilat', partikel: 'tidak-ada', karakter: [{id: pro, x: 0.5, ekspresi: 'takut', aksi: 'terkejut'}] as Adegan['karakter']}),
+    K({narasi: `Paginya, Raka menemukan jejak kaki basah yang mengarah ke hutan bambu.`, latar: 'hutan-bambu', waktu: 'pagi', karakter: [{id: pro, x: 0.4, ekspresi: 'netral', aksi: 'menunduk'}] as Adegan['karakter'], kamera: {gerak: 'pan-kiri'}, transisi: 'geser', partikel: 'daun'}),
+    K({narasi: `Ia mengikutinya, meski setiap langkah terasa semakin berat.`, latar: 'hutan-bambu', waktu: 'senja', karakter: [{id: pro, x: 0.5, ekspresi: 'takut', aksi: 'berjalan', masuk: 'kiri'}] as Adegan['karakter'], kamera: {gerak: 'pan-kanan'}, transisi: 'pudar', partikel: 'daun'}),
+    K({narasi: `Di ujung jejak, ada sebuah gua yang tak pernah ia lihat seumur hidupnya.`, latar: 'gua', waktu: 'malam', karakter: [{id: pro, x: 0.35, ekspresi: 'terkejut', aksi: 'terkejut', skala: 0.85}] as Adegan['karakter'], kamera: {gerak: 'zoom-in'}, transisi: 'gelap', partikel: 'debu', sfx: [{prompt: 'cave ambience with dripping water, ominous', pada: 0, durasi: 4, volume: 0.6}]}),
+    K({narasi: `Di dinding gua terukir nama-nama... dan nama terakhir adalah namanya sendiri.`, latar: 'gua', waktu: 'malam', karakter: [{id: pro, x: 0.45, ekspresi: 'takut', aksi: 'menunjuk'}] as Adegan['karakter'], kamera: {gerak: 'zoom-guncang'}, transisi: 'kilat', partikel: 'cahaya'}),
+    K({narasi: `"Bukan aku yang memanggilmu, Nak. Kau yang mendengarku."`, pembicara: hantu, latar: 'gua', waktu: 'malam', karakter: [{id: hantu, x: 0.55, y: 0.8, ekspresi: 'sedih', aksi: 'bicara', menghadap: 'kiri', bicara: true}] as Adegan['karakter'], kamera: {gerak: 'zoom-in'}, transisi: 'pudar', partikel: 'cahaya'}),
+    K({narasi: `Ternyata sosok itu tidak ingin menakutinya... ia ingin memperingatkannya.`, latar: 'gua', waktu: 'malam', karakter: [{id: pro, x: 0.3, ekspresi: 'terkejut', aksi: 'diam', skala: 0.9}, {id: hantu, x: 0.7, y: 0.8, ekspresi: 'sedih', aksi: 'diam', menghadap: 'kiri'}] as Adegan['karakter'], kamera: {gerak: 'zoom-out'}, transisi: 'potong', partikel: 'cahaya'}),
+    K({narasi: `"Sebelum malam ketiga, tutup semua pintu... dan jangan pernah menjawab."`, pembicara: hantu, latar: 'gua', waktu: 'malam', karakter: [{id: hantu, x: 0.5, y: 0.8, ekspresi: 'netral', aksi: 'menunjuk', bicara: true}] as Adegan['karakter'], kamera: {gerak: 'zoom-in', kekuatan: 0.7}, transisi: 'potong', partikel: 'kunang'}),
+    malam(`Malam ketiga tiba. Raka duduk diam, menahan napas, menunggu.`, {karakter: [{id: pro, x: 0.5, ekspresi: 'takut', aksi: 'menunduk'}] as Adegan['karakter'], kamera: {gerak: 'zoom-in', kekuatan: 0.5}}),
+    malam(`Lalu... sebuah suara memanggil namanya. Suara ibunya, yang sudah lama tiada.`, {kamera: {gerak: 'guncang'}, transisi: 'kilat', karakter: [{id: pro, x: 0.5, ekspresi: 'sedih', aksi: 'terkejut'}] as Adegan['karakter'], sfx: [{prompt: 'distant female voice calling a name, echo, eerie', pada: 0.3, durasi: 3, volume: 0.7}]}),
+    malam(`Tangannya gemetar di gagang pintu. Satu tarikan lagi... dan semuanya berakhir.`, {karakter: [{id: pro, x: 0.5, ekspresi: 'sedih', aksi: 'menunjuk'}] as Adegan['karakter'], kamera: {gerak: 'zoom-guncang'}}),
+    malam(`Ia melepaskan pintu itu. Di luar, terdengar jeritan panjang... lalu sunyi.`, {kamera: {gerak: 'guncang'}, transisi: 'gelap', karakter: [{id: pro, x: 0.5, ekspresi: 'takut', aksi: 'terkejut'}] as Adegan['karakter'], sfx: [{prompt: 'long ghostly scream fading into silence', pada: 0.4, durasi: 3, volume: 0.8}]}),
+  ];
+  const adegan = perpanjang(dasar, [{sebelum: dasar.length - 2, bank}], r);
   const judul = kapital(topik.split(/\s+/).slice(0, 6).join(' '));
-  const sb = normalisasi({...storyboardKosong(judul, ide, gaya), adegan: adegan as Adegan[], karakter: [pro, hantu], thumbnail: {adegan: 5, teks: judul}});
+  const sb = normalisasi({...storyboardKosong(judul, ide, gaya), adegan: adegan as Adegan[], karakter: [pro, hantu], thumbnail: {adegan: Math.max(0, adegan.indexOf(dasar[5])), teks: judul}});
   return {storyboard: sb, naskah: naskahDariStoryboard(sb), desainBaru: [], sumber: 'lokal'};
 }
 
-function tulisLokal(ide: string, gayaDiminta?: string): HasilPenulis {
+function tulisLokal(ide: string, gayaDiminta: string | undefined, r: RencanaDurasi): HasilPenulis {
   const gaya = gayaDiminta && PRESET[gayaDiminta] ? gayaDiminta : tebakGenre(ide);
-  if (gaya === 'horor-ringan') return tulisHororLokal(ide, gaya);
+  if (gaya === 'horor-ringan') return tulisHororLokal(ide, gaya, r);
   const {subjek, predikat} = urai(ide);
   const topik = ide.trim().replace(/[.!?]+$/, '');
   const pred1 = predikat.split(/\s+dan\s+/i)[0];
@@ -136,7 +258,7 @@ function tulisLokal(ide: string, gayaDiminta?: string): HasilPenulis {
   const musuh = 'bandit';
   const Subjek = subjek.charAt(0).toUpperCase() + subjek.slice(1);
   const A = (x: Partial<Adegan>): Partial<Adegan> => x;
-  const adegan: Partial<Adegan>[] = [
+  const dasar: Partial<Adegan>[] = [
     A({narasi: `Tak ada yang menyangka... ${subjek} ini akan mengubah takdirnya selamanya.`, latar: 'desa', waktu: 'pagi', karakter: [{id: pro, x: 0.5, ekspresi: 'sedih', aksi: 'menunduk'}] as Adegan['karakter'], kamera: {gerak: 'zoom-in'}, transisi: 'kilat', partikel: 'debu', sfx: [{prompt: 'deep cinematic boom hit', pada: 0, durasi: 2, volume: 0.7}]}),
     A({narasi: `Inilah kisah ${subjek}. Hidupnya sederhana, tapi hatinya penuh mimpi.`, latar: 'desa', waktu: 'siang', karakter: [{id: pro, x: 0.55, ekspresi: 'netral', aksi: 'berjalan', masuk: 'kiri'}] as Adegan['karakter'], kamera: {gerak: 'pan-kanan'}, transisi: 'geser', partikel: 'debu'}),
     A({narasi: `Sampai suatu hari, takdir menuntunnya ke tempat yang tak pernah ia bayangkan.`, latar: tempat === 'desa' ? 'hutan-bambu' : tempat, waktu: 'senja', karakter: [{id: pro, x: 0.5, ekspresi: 'takut', aksi: 'terkejut'}] as Adegan['karakter'], kamera: {gerak: 'guncang'}, transisi: 'pudar', partikel: horor ? 'kunang' : 'daun'}),
@@ -148,8 +270,29 @@ function tulisLokal(ide: string, gayaDiminta?: string): HasilPenulis {
     A({narasi: `Satu serangan penuh keberanian... dan kegelapan pun sirna!`, latar: 'desa', waktu: 'malam', karakter: [{id: pro, x: 0.32, ekspresi: 'marah', aksi: 'menyerang', memegang: pedang ? 'pedang' : 'tidak', skala: 0.9}, {id: musuh, x: 0.78, ekspresi: 'takut', aksi: 'berlari', skala: 0.85}] as Adegan['karakter'], kamera: {gerak: 'guncang'}, transisi: 'kilat', partikel: 'energi', sfx: [{prompt: 'powerful sword slash whoosh', pada: 0.3, durasi: 1.5, volume: 0.9}]}),
     A({narasi: predikat ? `Dan begitulah, ${subjek} ${predikat}. Ikuti untuk kisah selanjutnya!` : `Itulah kisah "${topik.toLowerCase()}". Ikuti untuk kisah selanjutnya!`, latar: 'puncak', waktu: 'senja', karakter: [{id: pro, x: 0.5, ekspresi: 'senang', aksi: pedang ? 'angkat-pedang' : 'bicara', memegang: pedang ? 'pedang' : 'tidak'}] as Adegan['karakter'], kamera: {gerak: 'zoom-out'}, transisi: 'pudar', partikel: 'cahaya', durasiTambahan: 0.8}),
   ];
+  const pg = pedang ? 'pedang' : 'tidak';
+  const latihan: Partial<Adegan>[] = [
+    A({narasi: `Sejak hari itu, ia berlatih setiap pagi, jauh sebelum matahari terbit.`, latar: 'puncak', waktu: 'pagi', karakter: [{id: pro, x: 0.5, ekspresi: 'tekad', aksi: 'siaga', memegang: pg}] as Adegan['karakter'], kamera: {gerak: 'zoom-in'}, transisi: 'pudar', partikel: 'salju'}),
+    A({narasi: `Tangannya lecet, tubuhnya remuk... tapi tekadnya tak pernah padam.`, latar: 'puncak', waktu: 'siang', karakter: [{id: pro, x: 0.5, ekspresi: 'sakit', aksi: 'menyerang', memegang: pg}] as Adegan['karakter'], kamera: {gerak: 'guncang', kekuatan: 0.6}, transisi: 'potong', partikel: 'debu'}),
+    A({narasi: `"Lagi! Kekuatan sejati lahir dari seribu kegagalan."`, pembicara: mentor, latar: 'puncak', waktu: 'siang', karakter: [{id: mentor, x: 0.55, y: 0.8, ekspresi: 'tekad', aksi: 'menunjuk', menghadap: 'kiri', bicara: true}] as Adegan['karakter'], kamera: {gerak: 'zoom-in', kekuatan: 0.7}, transisi: 'potong', partikel: 'energi'}),
+    A({narasi: `Orang-orang desa masih menertawakannya. Mereka belum tahu apa yang sedang ia pelajari.`, latar: 'desa', waktu: 'siang', karakter: [{id: pro, x: 0.5, ekspresi: 'sedih', aksi: 'berjalan', masuk: 'kanan'}] as Adegan['karakter'], kamera: {gerak: 'pan-kiri'}, transisi: 'geser', partikel: 'debu'}),
+    A({narasi: `Suatu malam, ia bermimpi tentang api, jeritan, dan desa yang terbakar.`, latar: 'desa', waktu: 'malam', karakter: [{id: pro, x: 0.5, ekspresi: 'takut', aksi: 'terkejut'}] as Adegan['karakter'], properti: [{jenis: 'gubuk-terbakar', x: 0.22, y: 0.8}], kamera: {gerak: 'zoom-guncang'}, transisi: 'kilat', partikel: 'api'}),
+    A({narasi: `"Itu bukan mimpi biasa, anak muda. Itu pertanda."`, pembicara: mentor, latar: tempat, waktu: 'malam', karakter: [{id: mentor, x: 0.55, y: 0.8, ekspresi: 'sedih', aksi: 'bicara', menghadap: 'kiri', bicara: true}] as Adegan['karakter'], kamera: {gerak: 'zoom-in'}, transisi: 'pudar', partikel: 'cahaya'}),
+    A({narasi: `Ujian pertamanya datang: menembus hutan bambu di tengah malam tanpa obor.`, latar: 'hutan-bambu', waktu: 'malam', karakter: [{id: pro, x: 0.45, ekspresi: 'tekad', aksi: 'berjalan', masuk: 'kiri', memegang: pg}] as Adegan['karakter'], kamera: {gerak: 'pan-kanan'}, transisi: 'gelap', partikel: 'kunang'}),
+    A({narasi: `Bayangan bergerak cepat. Satu langkah salah, nyawanya jadi taruhannya.`, latar: 'hutan-bambu', waktu: 'malam', karakter: [{id: pro, x: 0.5, ekspresi: 'terkejut', aksi: 'siaga', memegang: pg}] as Adegan['karakter'], kamera: {gerak: 'guncang'}, transisi: 'kilat', partikel: 'daun', sfx: [{prompt: 'fast whoosh in bamboo forest, tense', pada: 0.3, durasi: 2, volume: 0.8}]}),
+    A({narasi: `Ia berhasil keluar. Untuk pertama kalinya, ia percaya pada dirinya sendiri.`, latar: 'puncak', waktu: 'pagi', karakter: [{id: pro, x: 0.5, ekspresi: 'senang', aksi: pedang ? 'angkat-pedang' : 'bicara', memegang: pg}] as Adegan['karakter'], kamera: {gerak: 'zoom-out'}, transisi: 'pudar', partikel: 'cahaya'}),
+    A({narasi: `Namun kabar buruk datang jauh lebih cepat dari dugaannya.`, latar: 'desa', waktu: 'senja', karakter: [{id: pro, x: 0.5, ekspresi: 'terkejut', aksi: 'terkejut'}] as Adegan['karakter'], kamera: {gerak: 'zoom-in'}, transisi: 'potong', partikel: 'debu'}),
+  ];
+  const klimaks: Partial<Adegan>[] = [
+    A({narasi: `Tapi musuh belum menyerah. Ia kembali... dengan pasukan yang jauh lebih besar.`, latar: 'desa', waktu: 'malam', karakter: [{id: musuh, x: 0.55, ekspresi: 'marah', aksi: 'menunjuk', menghadap: 'kiri'}] as Adegan['karakter'], properti: [{jenis: 'api-unggun', x: 0.2, y: 0.85}], kamera: {gerak: 'pan-kiri'}, transisi: 'gelap', partikel: 'api'}),
+    A({narasi: `"Kau pikir satu bocah bisa menghentikan kami?"`, pembicara: musuh, latar: 'desa', waktu: 'malam', karakter: [{id: musuh, x: 0.55, ekspresi: 'licik', aksi: 'bicara', menghadap: 'kiri', bicara: true}] as Adegan['karakter'], kamera: {gerak: 'zoom-in'}, transisi: 'potong', partikel: 'api'}),
+    A({narasi: `"Aku bukan bocah yang dulu lagi."`, pembicara: pro, latar: 'desa', waktu: 'malam', karakter: [{id: pro, x: 0.45, ekspresi: 'tekad', aksi: 'siaga', memegang: pg, bicara: true}] as Adegan['karakter'], kamera: {gerak: 'zoom-in', kekuatan: 1.2}, transisi: 'potong', partikel: 'energi'}),
+    A({narasi: `Kali ini ia bertarung bukan untuk dirinya... tapi untuk semua orang yang ia cintai.`, latar: 'desa', waktu: 'malam', karakter: [{id: pro, x: 0.3, ekspresi: 'marah', aksi: 'menyerang', memegang: pg, skala: 0.9}, {id: musuh, x: 0.75, ekspresi: 'marah', aksi: 'siaga', menghadap: 'kiri', skala: 0.9}] as Adegan['karakter'], kamera: {gerak: 'zoom-guncang'}, transisi: 'kilat', partikel: 'energi', sfx: [{prompt: 'epic clash of swords with impact', pada: 0.4, durasi: 2, volume: 0.9}]}),
+    A({narasi: `Seluruh desa menyaksikan... dan untuk pertama kalinya, mereka bersorak untuknya.`, latar: 'desa', waktu: 'pagi', karakter: [{id: pro, x: 0.5, ekspresi: 'senang', aksi: pedang ? 'angkat-pedang' : 'bicara', memegang: pg}] as Adegan['karakter'], kamera: {gerak: 'zoom-out'}, transisi: 'pudar', partikel: 'cahaya'}),
+  ];
+  const adegan = perpanjang(dasar, [{sebelum: 6, bank: latihan}, {sebelum: dasar.length - 1, bank: klimaks}], r);
   const judul = predikat ? Subjek.split(' ').slice(0, 5).join(' ') : kapital(topik.split(/\s+/).slice(0, 6).join(' '));
-  const sb = normalisasi({...storyboardKosong(judul, ide, gaya), adegan: adegan as Adegan[], karakter: [pro, mentor, musuh], thumbnail: {adegan: 7, teks: judul}});
+  const sb = normalisasi({...storyboardKosong(judul, ide, gaya), adegan: adegan as Adegan[], karakter: [pro, mentor, musuh], thumbnail: {adegan: Math.max(0, adegan.indexOf(dasar[8])), teks: judul}});
   return {storyboard: sb, naskah: naskahDariStoryboard(sb), desainBaru: [], sumber: 'lokal'};
 }
 
@@ -158,11 +301,12 @@ export function naskahDariStoryboard(sb: Storyboard): string {
   return `# ${sb.judul}\n\n**Ide:** ${sb.ide}\n**Gaya:** ${PRESET[sb.gaya]?.nama ?? sb.gaya} · 9:16\n\n## Naskah narasi\n\n${baris.join('\n')}\n`;
 }
 
-export async function tulisCerita(ide: string, gaya: string | undefined, pustaka: DesainKarakter[], log: (s: string) => void): Promise<HasilPenulis> {
+export async function tulisCerita(ide: string, gaya: string | undefined, pustaka: DesainKarakter[], log: (s: string) => void, durasi = 60): Promise<HasilPenulis> {
+  const r = rencanaDurasi(durasi);
   if ((process.env.ANTHROPIC_API_KEY ?? '').trim()) {
     try {
-      log('Claude sedang menulis naskah & storyboard...');
-      return await tulisDenganClaude(ide, gaya, pustaka);
+      log(`Claude sedang menulis naskah & storyboard (target ±${fmtDurasi(r.detik)}, ${r.adeganMin}–${r.adeganMaks} adegan)...`);
+      return await tulisDenganClaude(ide, gaya, pustaka, r, log);
     } catch (e) {
       logError('penulis claude', e);
       log(`Claude tidak bisa dipakai (${e instanceof Error ? e.message : e}). Beralih ke penulis lokal.`);
@@ -170,5 +314,10 @@ export async function tulisCerita(ide: string, gaya: string | undefined, pustaka
   } else {
     log('ANTHROPIC_API_KEY kosong → memakai penulis lokal (kerangka cerita). Isi kunci di .env agar Claude yang menulis.');
   }
-  return tulisLokal(ide, gaya);
+  const h = tulisLokal(ide, gaya, r);
+  const n = h.storyboard.adegan.reduce((x, a) => x + a.narasi.length, 0);
+  log(`Penulis lokal: ${h.storyboard.adegan.length} adegan, ${n} karakter narasi (±${Math.round(n / KARAKTER_PER_DETIK)} detik).`);
+  if (n < r.karakterMin * 0.85)
+    log(`Catatan: penulis lokal hanya sanggup ±${Math.round(n / KARAKTER_PER_DETIK)} detik, belum ${fmtDurasi(r.detik)}. Isi ANTHROPIC_API_KEY di .env agar Claude menulis cerita sepanjang target, atau tambah adegan sendiri di timeline.`);
+  return h;
 }

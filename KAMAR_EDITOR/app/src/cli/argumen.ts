@@ -7,7 +7,7 @@ export function uraiArgumen(argv: string[]): {posisi: string[]; opsi: Record<str
     if (a.startsWith('--')) {
       const [k, v] = a.slice(2).split(/=(.*)/s);
       if (v !== undefined) opsi[k] = v;
-      else if (argv[i + 1] && !argv[i + 1].startsWith('--') && ['nama', 'gaya', 'voice', 'proyek'].includes(k)) opsi[k] = argv[++i];
+      else if (argv[i + 1] && !argv[i + 1].startsWith('--') && ['nama', 'gaya', 'voice', 'proyek', 'durasi'].includes(k)) opsi[k] = argv[++i];
       else opsi[k] = true;
     } else posisi.push(a);
   }

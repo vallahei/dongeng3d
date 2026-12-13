@@ -152,10 +152,10 @@ async function main() {
   api.post(
     '/proyek',
     bungkus((req) => {
-      const {ide, nama, gaya, voice, tanpaSuara} = req.body ?? {};
+      const {ide, nama, gaya, voice, tanpaSuara, durasi} = req.body ?? {};
       if (!ide || typeof ide !== 'string') throw new Error('Isi ide cerita terlebih dahulu.');
       const n = (nama && String(nama)) || ide;
-      const p = mulaiPekerjaan('buat', n, (log) => buatVideo({ide, nama: n, gaya, voiceNarator: voice, tanpaSuara: Boolean(tanpaSuara), log}));
+      const p = mulaiPekerjaan('buat', n, (log) => buatVideo({ide, nama: n, gaya, voiceNarator: voice, tanpaSuara: Boolean(tanpaSuara), durasi: Number(durasi) || 60, log}));
       return {pekerjaan: p.id};
     }),
   );
