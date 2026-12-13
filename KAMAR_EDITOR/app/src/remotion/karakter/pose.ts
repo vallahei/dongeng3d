@@ -1,0 +1,168 @@
+// Pose karakter bersendi. Sudut dalam derajat: 0 = lurus ke bawah, positif = ke arah hadap (depan).
+import type {Aksi} from '../../shared/tipe';
+
+export interface Lengan {
+  bahu: number;
+  siku: number; // relatif terhadap lengan atas
+}
+export interface Kaki {
+  paha: number;
+  lutut: number; // relatif terhadap paha
+}
+export interface Pose {
+  depan: Lengan; // lengan yang dekat penonton (sisi hadap)
+  belakang: Lengan;
+  kakiDepan: Kaki;
+  kakiBelakang: Kaki;
+  badan: number; // kemiringan badan (derajat, + condong ke depan)
+  kepala: number; // kemiringan kepala
+  naik: number; // offset vertikal seluruh tubuh (negatif = naik)
+  geser: number; // offset horizontal
+  aura: number; // 0..1 cahaya di sekitar tubuh
+  napas: number; // skala napas badan
+}
+
+const mudah = (x: number) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
+
+export function hitungPose(aksi: Aksi, t: number, seed: number): Pose {
+  const fase = seed * 1.7;
+  const napas = 1 + Math.sin(t * 2.4 + fase) * 0.012;
+  const bob = Math.sin(t * 2.4 + fase) * 2;
+  const p: Pose = {
+    depan: {bahu: 10, siku: 10},
+    belakang: {bahu: -10, siku: -10},
+    kakiDepan: {paha: 4, lutut: 0},
+    kakiBelakang: {paha: -4, lutut: 0},
+    badan: 0,
+    kepala: Math.sin(t * 1.3 + fase) * 2,
+    naik: bob,
+    geser: 0,
+    aura: 0,
+    napas,
+  };
+  switch (aksi) {
+    case 'diam':
+      break;
+    case 'bicara': {
+      const g = Math.sin(t * 3.1 + fase);
+      p.depan = {bahu: 30 + g * 14, siku: 55 + Math.sin(t * 4.3) * 15};
+      p.belakang = {bahu: -8 + Math.max(0, -g) * -10, siku: -15};
+      p.kepala = Math.sin(t * 2.6) * 4;
+      break;
+    }
+    case 'berjalan': {
+      const w = t * 7;
+      const s = Math.sin(w);
+      p.kakiDepan = {paha: 24 * s, lutut: -Math.max(0, Math.cos(w)) * 28};
+      p.kakiBelakang = {paha: -24 * s, lutut: -Math.max(0, -Math.cos(w)) * 28};
+      p.depan = {bahu: -22 * s, siku: 18};
+      p.belakang = {bahu: 22 * s, siku: 18};
+      p.naik = -Math.abs(Math.cos(w)) * 8;
+      p.badan = 3;
+      break;
+    }
+    case 'berlari': {
+      const w = t * 12;
+      const s = Math.sin(w);
+      p.kakiDepan = {paha: 45 * s, lutut: -Math.max(0, Math.cos(w)) * 70 - 10};
+      p.kakiBelakang = {paha: -45 * s, lutut: -Math.max(0, -Math.cos(w)) * 70 - 10};
+      p.depan = {bahu: -50 * s, siku: 80};
+      p.belakang = {bahu: 50 * s, siku: 80};
+      p.naik = -Math.abs(Math.cos(w)) * 22;
+      p.badan = 14;
+      break;
+    }
+    case 'menunjuk': {
+      const k = mudah(t / 0.45);
+      p.depan = {bahu: 10 + 82 * k, siku: 10 - 12 * k};
+      p.badan = 3 * k;
+      break;
+    }
+    case 'terkejut': {
+      const k = mudah(t / 0.25);
+      const getar = Math.sin(t * 45) * 3 * Math.max(0, 1 - t);
+      p.depan = {bahu: 10 + 125 * k, siku: 10 + 25 * k};
+      p.belakang = {bahu: -10 - 125 * k, siku: -10 - 25 * k};
+      p.badan = -8 * k;
+      p.naik = -18 * Math.sin(Math.min(1, t / 0.35) * Math.PI) + bob;
+      p.geser = getar - 14 * k;
+      break;
+    }
+    case 'angkat-pedang': {
+      const k = mudah(t / 0.7);
+      p.depan = {bahu: 10 + 165 * k, siku: 10 - 10 * k};
+      p.belakang = {bahu: -10 - 25 * k, siku: -30 * k};
+      p.kakiDepan = {paha: 4 + 10 * k, lutut: 0};
+      p.kakiBelakang = {paha: -4 - 10 * k, lutut: 0};
+      p.badan = -4 * k;
+      p.kepala = -6 * k;
+      p.aura = k;
+      break;
+    }
+    case 'menyerang': {
+      const periode = 0.9;
+      const u = (t % periode) / periode;
+      const ayun = u < 0.35 ? mudah(u / 0.35) : 1 - mudah((u - 0.35) / 0.65) * 0.0;
+      const ang = u < 0.35 ? 160 - 0 * ayun : 160 - 125 * mudah((u - 0.35) / 0.25);
+      p.depan = {bahu: Math.max(35, ang), siku: 5};
+      p.belakang = {bahu: -45, siku: -50};
+      p.kakiDepan = {paha: 32, lutut: -22};
+      p.kakiBelakang = {paha: -34, lutut: 12};
+      p.badan = 10 + 8 * Math.sin(u * Math.PI);
+      p.naik = 18;
+      p.geser = 20 * Math.sin(u * Math.PI);
+      p.aura = 0.4;
+      break;
+    }
+    case 'siaga': {
+      p.depan = {bahu: 55 + Math.sin(t * 2) * 4, siku: 55};
+      p.belakang = {bahu: -40, siku: -75};
+      p.kakiDepan = {paha: 22, lutut: -18};
+      p.kakiBelakang = {paha: -22, lutut: 14};
+      p.naik = 16 + bob;
+      p.badan = 5;
+      break;
+    }
+    case 'menunduk': {
+      p.kepala = 16;
+      p.badan = 8;
+      p.depan = {bahu: 4, siku: 6};
+      p.belakang = {bahu: -4, siku: -4};
+      p.naik = 4 + bob * 0.5;
+      break;
+    }
+    case 'melompat': {
+      const periode = 1.1;
+      const u = (t % periode) / periode;
+      const tinggi = Math.sin(u * Math.PI);
+      p.naik = -150 * tinggi;
+      p.kakiDepan = {paha: 40 * tinggi, lutut: -70 * tinggi};
+      p.kakiBelakang = {paha: -10 * tinggi, lutut: -40 * tinggi};
+      p.depan = {bahu: 40 + 110 * tinggi, siku: 10};
+      p.belakang = {bahu: -40 - 110 * tinggi, siku: -10};
+      break;
+    }
+    case 'meditasi': {
+      p.kakiDepan = {paha: 85, lutut: -150};
+      p.kakiBelakang = {paha: -85, lutut: 150};
+      p.depan = {bahu: 22, siku: 85};
+      p.belakang = {bahu: -22, siku: -85};
+      p.naik = 105 - 18 - Math.sin(t * 1.6) * 12;
+      p.aura = 0.75 + Math.sin(t * 3) * 0.25;
+      p.kepala = 0;
+      break;
+    }
+    case 'jatuh': {
+      const k = mudah(t / 0.5);
+      p.kakiDepan = {paha: 70 * k, lutut: -100 * k};
+      p.kakiBelakang = {paha: -15 * k, lutut: 30 * k};
+      p.badan = 22 * k;
+      p.kepala = 14 * k;
+      p.depan = {bahu: 25 * k, siku: 30 * k};
+      p.belakang = {bahu: -5, siku: -10};
+      p.naik = 62 * k;
+      break;
+    }
+  }
+  return p;
+}

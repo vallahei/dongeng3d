@@ -1,0 +1,39 @@
+{
+  "name": "kamar-editor",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "buat": "tsx src/cli/buat.ts",
+    "studio": "tsx src/server/studio.ts",
+    "tes:elevenlabs": "tsx src/cli/tes-elevenlabs.ts",
+    "tes:render": "tsx src/cli/tes-render.ts",
+    "render": "tsx src/cli/render.ts",
+    "pustaka": "tsx src/cli/ekspor-pustaka.ts",
+    "cek": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.20.0",
+    "@fontsource/baloo-2": "^5.3.1",
+    "@remotion/bundler": "^4.0.549",
+    "@remotion/cli": "^4.0.549",
+    "@remotion/player": "^4.0.549",
+    "@remotion/renderer": "^4.0.549",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "dotenv": "^18.0.10",
+    "express": "^4.22.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "remotion": "^4.0.549",
+    "tsx": "^4.23.16",
+    "typescript": "^7.0.2",
+    "undici": "^7.30.5",
+    "vite": "^8.4.2"
+  },
+  "devDependencies": {
+    "@types/express": "^4.17.25"
+  }
+}

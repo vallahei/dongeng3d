@@ -1,0 +1,87 @@
+import type {Adegan, Storyboard} from './tipe';
+import {AKSI, EKSPRESI, GERAK_KAMERA, LATAR, PARTIKEL, PROPERTI, TRANSISI, WAKTU} from './tipe';
+import {ambilPreset, PRESET_BAWAAN} from './preset';
+
+// Voice "premade" ElevenLabs (bisa dipakai paket gratis lewat API).
+export const VOICE_BAWAAN = {
+  narator: 'JBFqnCBsd6RMkjVDRZzb', // George — Warm, Captivating Storyteller
+};
+
+export function storyboardKosong(judul: string, ide: string, gaya = PRESET_BAWAAN): Storyboard {
+  const preset = ambilPreset(gaya);
+  return {
+    versi: 1,
+    judul,
+    ide,
+    gaya: preset.id,
+    fps: 30,
+    lebar: 1080,
+    tinggi: 1920,
+    bahasa: 'id',
+    model: 'eleven_multilingual_v2',
+    voiceNarator: VOICE_BAWAAN.narator,
+    setelanSuara: {stability: 0.45, similarity_boost: 0.8, style: 0.35, speed: 1},
+    karakter: [],
+    subtitle: {...preset.subtitle},
+    musik: {volume: 0.32, ducking: 0.65},
+    thumbnail: {adegan: 0},
+    adegan: [],
+  };
+}
+
+const pilih = <T extends string>(v: unknown, daftar: readonly T[], bawaan: T): T => (daftar.includes(v as T) ? (v as T) : bawaan);
+const angka = (v: unknown, bawaan: number, min = -Infinity, max = Infinity) => {
+  const n = typeof v === 'number' && Number.isFinite(v) ? v : bawaan;
+  return Math.min(max, Math.max(min, n));
+};
+
+/** Lengkapi & rapikan storyboard (dari Claude, penulis lokal, atau editan dashboard) agar aman dirender. */
+export function normalisasi(input: Partial<Storyboard>): Storyboard {
+  const dasar = storyboardKosong(input.judul ?? 'Tanpa Judul', input.ide ?? '', input.gaya);
+  const sb: Storyboard = {
+    ...dasar,
+    ...input,
+    setelanSuara: {...dasar.setelanSuara, ...(input.setelanSuara ?? {})},
+    subtitle: {...dasar.subtitle, ...(input.subtitle ?? {})},
+    musik: {...dasar.musik, ...(input.musik ?? {})},
+    thumbnail: {...dasar.thumbnail, ...(input.thumbnail ?? {})},
+    adegan: [],
+  } as Storyboard;
+  const ids = new Set<string>();
+  sb.adegan = (input.adegan ?? []).map((a: Partial<Adegan>, i) => {
+    let id = (a.id ?? '').toString().trim() || `adegan-${String(i + 1).padStart(2, '0')}`;
+    while (ids.has(id)) id += 'b';
+    ids.add(id);
+    return {
+      id,
+      narasi: (a.narasi ?? '').toString().trim(),
+      pembicara: a.pembicara || 'narator',
+      voiceId: a.voiceId || undefined,
+      latar: pilih(a.latar, LATAR, 'desa'),
+      waktu: pilih(a.waktu, WAKTU, 'siang'),
+      karakter: (a.karakter ?? []).map((k) => ({
+        id: k.id,
+        x: angka(k.x, 0.5, -0.3, 1.3),
+        y: k.y === undefined ? undefined : angka(k.y, 0.86, 0.3, 1.2),
+        skala: k.skala === undefined ? undefined : angka(k.skala, 1, 0.2, 3),
+        ekspresi: pilih(k.ekspresi, EKSPRESI, 'netral'),
+        aksi: pilih(k.aksi, AKSI, 'diam'),
+        menghadap: k.menghadap === 'kiri' ? 'kiri' : 'kanan',
+        memegang: k.memegang === 'pedang' ? 'pedang' : 'tidak',
+        bicara: Boolean(k.bicara),
+        masuk: k.masuk === 'kiri' || k.masuk === 'kanan' ? k.masuk : 'tidak',
+      })),
+      properti: (a.properti ?? [])
+        .filter((p) => PROPERTI.includes(p.jenis))
+        .map((p) => ({jenis: p.jenis, x: angka(p.x, 0.5), y: p.y, skala: p.skala})),
+      kamera: {gerak: pilih(a.kamera?.gerak, GERAK_KAMERA, 'zoom-in'), kekuatan: angka(a.kamera?.kekuatan, 1, 0, 3)},
+      transisi: pilih(a.transisi, TRANSISI, 'pudar'),
+      partikel: pilih(a.partikel, PARTIKEL, 'tidak-ada'),
+      sfx: (a.sfx ?? []).filter((s) => s && s.prompt).map((s) => ({...s, pada: angka(s.pada, 0, 0), volume: angka(s.volume, 0.8, 0, 1)})),
+      durasiTambahan: a.durasiTambahan ? angka(a.durasiTambahan, 0, 0, 10) : undefined,
+      suara: a.suara,
+    };
+  });
+  sb.thumbnail.adegan = Math.min(Math.max(0, sb.thumbnail.adegan), Math.max(0, sb.adegan.length - 1));
+  return sb;
+}

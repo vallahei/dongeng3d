@@ -1,0 +1,172 @@
+// Tipe data bersama: dipakai oleh pipeline (Node), komposisi Remotion, dan dashboard.
+
+export const EKSPRESI = ['netral', 'senang', 'sedih', 'marah', 'terkejut', 'takut', 'tekad', 'licik', 'sakit'] as const;
+export type Ekspresi = (typeof EKSPRESI)[number];
+
+export const AKSI = [
+  'diam',
+  'bicara',
+  'berjalan',
+  'berlari',
+  'menunjuk',
+  'terkejut',
+  'angkat-pedang',
+  'menyerang',
+  'siaga',
+  'menunduk',
+  'melompat',
+  'meditasi',
+  'jatuh',
+] as const;
+export type Aksi = (typeof AKSI)[number];
+
+export const GERAK_KAMERA = ['diam', 'zoom-in', 'zoom-out', 'pan-kiri', 'pan-kanan', 'naik', 'turun', 'guncang', 'zoom-guncang'] as const;
+export type GerakKamera = (typeof GERAK_KAMERA)[number];
+
+export const TRANSISI = ['potong', 'pudar', 'kilat', 'geser', 'zoom', 'gelap'] as const;
+export type Transisi = (typeof TRANSISI)[number];
+
+export const PARTIKEL = ['tidak-ada', 'debu', 'api', 'salju', 'cahaya', 'daun', 'hujan', 'kunang', 'energi'] as const;
+export type Partikel = (typeof PARTIKEL)[number];
+
+export const LATAR = ['desa', 'gua', 'hutan-bambu', 'puncak'] as const;
+export type JenisLatar = (typeof LATAR)[number];
+
+export const WAKTU = ['pagi', 'siang', 'senja', 'malam'] as const;
+export type Waktu = (typeof WAKTU)[number];
+
+export const PROPERTI = ['pedang-batu', 'pedang-tergeletak', 'api-unggun', 'gubuk-terbakar', 'cahaya-ilahi'] as const;
+export type JenisProperti = (typeof PROPERTI)[number];
+
+/** Desain karakter bersendi (disimpan di pustaka/karakter/*.json). */
+export interface DesainKarakter {
+  id: string;
+  nama: string;
+  deskripsi?: string;
+  kulit: string;
+  rambut: string;
+  gayaRambut: 'acak' | 'ikat' | 'panjang' | 'botak' | 'kepang';
+  jenggot?: 'tidak' | 'panjang' | 'tipis';
+  baju: string;
+  bajuAksen: string;
+  celana: string;
+  sepatu: string;
+  sabuk: string;
+  ikatKepala?: string; // warna, kosong = tidak ada
+  topeng?: boolean; // penutup wajah bawah (bandit)
+  tambalan?: boolean; // baju bertambal (miskin)
+  mata: string;
+  tinggi?: number; // skala relatif, 1 = normal
+  tembus?: boolean; // roh/hantu: semi transparan & bercahaya
+  suara?: string; // voice_id ElevenLabs bawaan untuk dialog
+}
+
+export interface KarakterDiAdegan {
+  id: string;
+  x: number; // 0..1 posisi horizontal
+  y?: number; // 0..1 posisi kaki (bawaan 0.86)
+  skala?: number; // bawaan 1
+  ekspresi: Ekspresi;
+  aksi: Aksi;
+  menghadap?: 'kanan' | 'kiri';
+  memegang?: 'pedang' | 'tidak';
+  bicara?: boolean; // gerak mulut mengikuti audio adegan
+  masuk?: 'kiri' | 'kanan' | 'tidak'; // berjalan masuk dari tepi
+}
+
+export interface PropertiDiAdegan {
+  jenis: JenisProperti;
+  x: number;
+  y?: number;
+  skala?: number;
+}
+
+export interface SfxAdegan {
+  prompt: string; // deskripsi bahasa Inggris untuk ElevenLabs Sound Effects
+  pada?: number; // detik dari awal adegan
+  durasi?: number; // detik (0.5–22), kosong = otomatis
+  volume?: number; // 0..1
+  file?: string; // diisi pipeline: sfx/xxx.mp3
+}
+
+export interface KataWaktu {
+  teks: string;
+  mulai: number; // detik relatif terhadap awal audio adegan
+  akhir: number;
+}
+
+export interface SuaraAdegan {
+  file?: string; // relatif terhadap folder proyek, mis. suara/adegan-01.mp3
+  durasi: number; // detik
+  hash: string; // hash teks+voice+setelan → untuk tahu kapan perlu generate ulang
+  kata: KataWaktu[];
+  perkiraan?: boolean; // true = belum ada audio asli (mode pratinjau tanpa suara)
+}
+
+export interface Adegan {
+  id: string;
+  narasi: string;
+  pembicara: string; // 'narator' atau id karakter
+  voiceId?: string; // override voice untuk adegan ini
+  latar: JenisLatar;
+  waktu: Waktu;
+  karakter: KarakterDiAdegan[];
+  properti?: PropertiDiAdegan[];
+  kamera: {gerak: GerakKamera; kekuatan?: number};
+  transisi: Transisi;
+  partikel: Partikel;
+  sfx?: SfxAdegan[];
+  durasiTambahan?: number; // detik ekstra setelah narasi selesai
+  suara?: SuaraAdegan;
+}
+
+export interface GayaSubtitle {
+  font: string;
+  ukuran: number; // px pada kanvas 1080 lebar
+  warna: string;
+  warnaSorot: string;
+  warnaGaris: string;
+  posisiY: number; // 0..1 dari atas
+  sorotKata: boolean;
+  kataPerBaris: number;
+  hurufBesar: boolean;
+}
+
+export interface Storyboard {
+  versi: 1;
+  judul: string;
+  ide: string;
+  gaya: string; // id preset
+  fps: number;
+  lebar: number;
+  tinggi: number;
+  bahasa: string;
+  model: string; // model TTS ElevenLabs
+  voiceNarator: string;
+  setelanSuara: {stability: number; similarity_boost: number; style: number; speed: number};
+  karakter: string[]; // id desain karakter (pustaka)
+  subtitle: GayaSubtitle;
+  musik: {file?: string; volume: number; ducking: number};
+  thumbnail: {adegan: number; teks?: string};
+  adegan: Adegan[];
+}
+
+/** Props yang dikirim ke komposisi Remotion (hasil siapkanProps). */
+export type PropsVideo = {
+  storyboard: Storyboard;
+  desain: Record<string, DesainKarakter>;
+  baseUrl: string; // prefix URL untuk berkas proyek
+  adegan: Array<{
+    id: string;
+    mulaiFrame: number;
+    durasiFrame: number;
+    offsetAudioFrame: number;
+    audioSrc?: string;
+    amplitudo: number[]; // per frame (relatif awal audio), 0..1
+    kata: KataWaktu[];
+    sfx: Array<{src: string; mulaiFrame: number; volume: number}>;
+  }>;
+  musikSrc?: string;
+  musikGain: number[]; // per frame seluruh video (sudah termasuk ducking)
+  totalFrame: number;
+};

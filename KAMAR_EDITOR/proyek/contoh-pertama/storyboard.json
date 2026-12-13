@@ -1,0 +1,462 @@
+{
+  "versi": 1,
+  "judul": "Pedang Tua di Dasar Gua",
+  "ide": "Pemuda desa miskin menemukan pedang tua di gua dan menjadi pendekar",
+  "gaya": "kultivasi",
+  "fps": 30,
+  "lebar": 1080,
+  "tinggi": 1920,
+  "bahasa": "id",
+  "model": "eleven_multilingual_v2",
+  "voiceNarator": "JBFqnCBsd6RMkjVDRZzb",
+  "setelanSuara": {
+    "stability": 0.45,
+    "similarity_boost": 0.8,
+    "style": 0.35,
+    "speed": 1.05
+  },
+  "karakter": [
+    "raka",
+    "kakek-roh",
+    "bandit"
+  ],
+  "subtitle": {
+    "font": "Baloo 2",
+    "ukuran": 78,
+    "warna": "#FFFFFF",
+    "warnaSorot": "#FFC94A",
+    "warnaGaris": "#111111",
+    "posisiY": 0.74,
+    "sorotKata": true,
+    "kataPerBaris": 3,
+    "hurufBesar": true
+  },
+  "musik": {
+    "file": "musik/latar.mp3",
+    "volume": 0.32,
+    "ducking": 0.65
+  },
+  "thumbnail": {
+    "adegan": 7,
+    "teks": "Pedang Tua di Dasar Gua"
+  },
+  "adegan": [
+    {
+      "id": "adegan-01",
+      "narasi": "Pemuda termiskin di desa ini... kelak jadi pendekar paling ditakuti!",
+      "pembicara": "narator",
+      "latar": "desa",
+      "waktu": "pagi",
+      "karakter": [
+        {
+          "id": "raka",
+          "x": 0.5,
+          "ekspresi": "sedih",
+          "aksi": "menunduk"
+        }
+      ],
+      "kamera": {
+        "gerak": "zoom-in",
+        "kekuatan": 1.1
+      },
+      "transisi": "kilat",
+      "partikel": "debu",
+      "sfx": [
+        {
+          "prompt": "deep cinematic boom hit with soft wind",
+          "pada": 0,
+          "durasi": 2,
+          "volume": 0.7
+        }
+      ]
+    },
+    {
+      "id": "adegan-02",
+      "narasi": "Namanya Raka. Ia selalu diejek karena bajunya penuh tambalan.",
+      "pembicara": "narator",
+      "latar": "desa",
+      "waktu": "siang",
+      "karakter": [
+        {
+          "id": "raka",
+          "x": 0.55,
+          "ekspresi": "sedih",
+          "aksi": "berjalan",
+          "masuk": "kiri"
+        }
+      ],
+      "kamera": {
+        "gerak": "pan-kanan",
+        "kekuatan": 0.8
+      },
+      "transisi": "geser",
+      "partikel": "debu"
+    },
+    {
+      "id": "adegan-03",
+      "narasi": "Suatu senja, ia terperosok ke lubang tersembunyi di hutan!",
+      "pembicara": "narator",
+      "latar": "hutan-bambu",
+      "waktu": "senja",
+      "karakter": [
+        {
+          "id": "raka",
+          "x": 0.5,
+          "ekspresi": "takut",
+          "aksi": "terkejut"
+        }
+      ],
+      "kamera": {
+        "gerak": "guncang",
+        "kekuatan": 1.2
+      },
+      "transisi": "pudar",
+      "partikel": "daun",
+      "sfx": [
+        {
+          "prompt": "rocks crumbling and a person falling into a cave",
+          "pada": 1.6,
+          "durasi": 2.5,
+          "volume": 0.8
+        }
+      ]
+    },
+    {
+      "id": "adegan-04",
+      "narasi": "Di dasar gua, pedang tua tertancap di batu... berpendar biru.",
+      "pembicara": "narator",
+      "latar": "gua",
+      "waktu": "malam",
+      "karakter": [
+        {
+          "id": "raka",
+          "x": 0.22,
+          "ekspresi": "terkejut",
+          "aksi": "terkejut",
+          "skala": 0.9
+        }
+      ],
+      "properti": [
+        {
+          "jenis": "pedang-batu",
+          "x": 0.68,
+          "y": 0.84,
+          "skala": 1.1
+        }
+      ],
+      "kamera": {
+        "gerak": "zoom-in",
+        "kekuatan": 1
+      },
+      "transisi": "gelap",
+      "partikel": "cahaya",
+      "sfx": [
+        {
+          "prompt": "mystical shimmering magical hum, ethereal",
+          "pada": 0.5,
+          "durasi": 4,
+          "volume": 0.6
+        }
+      ]
+    },
+    {
+      "id": "adegan-05",
+      "narasi": "\"Pedang... siapa yang meninggalkanmu di sini?\"",
+      "pembicara": "raka",
+      "latar": "gua",
+      "waktu": "malam",
+      "karakter": [
+        {
+          "id": "raka",
+          "x": 0.4,
+          "ekspresi": "netral",
+          "aksi": "menunjuk",
+          "bicara": true
+        }
+      ],
+      "properti": [
+        {
+          "jenis": "pedang-batu",
+          "x": 0.85,
+          "y": 0.84,
+          "skala": 1
+        }
+      ],
+      "kamera": {
+        "gerak": "pan-kanan",
+        "kekuatan": 0.6
+      },
+      "transisi": "potong",
+      "partikel": "cahaya"
+    },
+    {
+      "id": "adegan-06",
+      "narasi": "Tiba-tiba, roh tua muncul dari dalam cahaya!",
+      "pembicara": "narator",
+      "latar": "gua",
+      "waktu": "malam",
+      "karakter": [
+        {
+          "id": "raka",
+          "x": 0.2,
+          "ekspresi": "takut",
+          "aksi": "terkejut",
+          "skala": 0.85
+        },
+        {
+          "id": "kakek-roh",
+          "x": 0.66,
+          "ekspresi": "netral",
+          "aksi": "meditasi",
+          "menghadap": "kiri",
+          "y": 0.78
+        }
+      ],
+      "properti": [
+        {
+          "jenis": "cahaya-ilahi",
+          "x": 0.66,
+          "y": 0.88
+        }
+      ],
+      "kamera": {
+        "gerak": "zoom-out",
+        "kekuatan": 1
+      },
+      "transisi": "kilat",
+      "partikel": "energi",
+      "sfx": [
+        {
+          "prompt": "ghostly whoosh appearance with magical chime",
+          "pada": 0,
+          "durasi": 2.5,
+          "volume": 0.8
+        }
+      ]
+    },
+    {
+      "id": "adegan-07",
+      "narasi": "\"Seratus tahun aku menunggu hati yang tulus. Cabutlah, Nak!\"",
+      "pembicara": "kakek-roh",
+      "latar": "gua",
+      "waktu": "malam",
+      "karakter": [
+        {
+          "id": "kakek-roh",
+          "x": 0.56,
+          "ekspresi": "senang",
+          "aksi": "bicara",
+          "menghadap": "kiri",
+          "bicara": true,
+          "y": 0.82,
+          "skala": 1.1
+        }
+      ],
+      "properti": [
+        {
+          "jenis": "cahaya-ilahi",
+          "x": 0.56,
+          "y": 0.9
+        }
+      ],
+      "kamera": {
+        "gerak": "zoom-in",
+        "kekuatan": 0.8
+      },
+      "transisi": "pudar",
+      "partikel": "cahaya"
+    },
+    {
+      "id": "adegan-08",
+      "narasi": "Raka menggenggam gagangnya... dan menariknya sekuat tenaga!",
+      "pembicara": "narator",
+      "latar": "gua",
+      "waktu": "malam",
+      "karakter": [
+        {
+          "id": "raka",
+          "x": 0.5,
+          "ekspresi": "tekad",
+          "aksi": "angkat-pedang",
+          "memegang": "pedang"
+        }
+      ],
+      "properti": [
+        {
+          "jenis": "cahaya-ilahi",
+          "x": 0.5,
+          "y": 0.9
+        }
+      ],
+      "kamera": {
+        "gerak": "zoom-guncang",
+        "kekuatan": 1
+      },
+      "transisi": "kilat",
+      "partikel": "energi",
+      "sfx": [
+        {
+          "prompt": "sword pulled from stone with a powerful magical energy burst",
+          "pada": 1.2,
+          "durasi": 3,
+          "volume": 0.9
+        }
+      ]
+    },
+    {
+      "id": "adegan-09",
+      "narasi": "Malam itu, gerombolan bandit menyerbu desanya.",
+      "pembicara": "narator",
+      "latar": "desa",
+      "waktu": "malam",
+      "karakter": [
+        {
+          "id": "bandit",
+          "x": 0.6,
+          "ekspresi": "licik",
+          "aksi": "menunjuk",
+          "menghadap": "kiri"
+        }
+      ],
+      "properti": [
+        {
+          "jenis": "gubuk-terbakar",
+          "x": 0.2,
+          "y": 0.8,
+          "skala": 1
+        }
+      ],
+      "kamera": {
+        "gerak": "pan-kiri",
+        "kekuatan": 0.8
+      },
+      "transisi": "gelap",
+      "partikel": "api",
+      "sfx": [
+        {
+          "prompt": "village raid at night, fire crackling, distant shouting",
+          "pada": 0,
+          "durasi": 4,
+          "volume": 0.7
+        }
+      ]
+    },
+    {
+      "id": "adegan-10",
+      "narasi": "\"Serahkan harta kalian, atau desa ini jadi abu!\"",
+      "pembicara": "bandit",
+      "latar": "desa",
+      "waktu": "malam",
+      "karakter": [
+        {
+          "id": "bandit",
+          "x": 0.5,
+          "ekspresi": "marah",
+          "aksi": "siaga",
+          "memegang": "pedang",
+          "bicara": true,
+          "skala": 1.1
+        }
+      ],
+      "kamera": {
+        "gerak": "zoom-in",
+        "kekuatan": 1
+      },
+      "transisi": "potong",
+      "partikel": "api"
+    },
+    {
+      "id": "adegan-11",
+      "narasi": "Raka menghadang. Pedang tua itu bersinar di tangannya.",
+      "pembicara": "narator",
+      "latar": "desa",
+      "waktu": "malam",
+      "karakter": [
+        {
+          "id": "raka",
+          "x": 0.28,
+          "ekspresi": "tekad",
+          "aksi": "siaga",
+          "memegang": "pedang",
+          "skala": 0.9
+        },
+        {
+          "id": "bandit",
+          "x": 0.72,
+          "ekspresi": "terkejut",
+          "aksi": "terkejut",
+          "menghadap": "kiri",
+          "skala": 0.9
+        }
+      ],
+      "kamera": {
+        "gerak": "zoom-in",
+        "kekuatan": 0.7
+      },
+      "transisi": "geser",
+      "partikel": "api"
+    },
+    {
+      "id": "adegan-12",
+      "narasi": "Satu tebasan... dan para bandit lari terbirit-birit!",
+      "pembicara": "narator",
+      "latar": "desa",
+      "waktu": "malam",
+      "karakter": [
+        {
+          "id": "raka",
+          "x": 0.32,
+          "ekspresi": "marah",
+          "aksi": "menyerang",
+          "memegang": "pedang",
+          "skala": 0.9
+        },
+        {
+          "id": "bandit",
+          "x": 0.76,
+          "ekspresi": "takut",
+          "aksi": "berlari",
+          "menghadap": "kanan",
+          "skala": 0.85
+        }
+      ],
+      "kamera": {
+        "gerak": "guncang",
+        "kekuatan": 1
+      },
+      "transisi": "kilat",
+      "partikel": "energi",
+      "sfx": [
+        {
+          "prompt": "powerful sword slash whoosh with metallic ring",
+          "pada": 0.3,
+          "durasi": 1.5,
+          "volume": 0.9
+        }
+      ]
+    },
+    {
+      "id": "adegan-13",
+      "narasi": "Kini ia dikenal sebagai Pendekar Pedang Biru. Ikuti kisah selanjutnya!",
+      "pembicara": "narator",
+      "latar": "puncak",
+      "waktu": "senja",
+      "karakter": [
+        {
+          "id": "raka",
+          "x": 0.5,
+          "ekspresi": "senang",
+          "aksi": "angkat-pedang",
+          "memegang": "pedang"
+        }
+      ],
+      "kamera": {
+        "gerak": "zoom-out",
+        "kekuatan": 1
+      },
+      "transisi": "pudar",
+      "partikel": "cahaya",
+      "durasiTambahan": 0.8
+    }
+  ]
+}
