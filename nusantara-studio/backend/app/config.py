@@ -17,19 +17,15 @@ for d in (UPLOADS_DIR, OUTPUT_DIR, MUSIC_DIR):
     d.mkdir(parents=True, exist_ok=True)
 
 OPENAI_API_KEY = os.getenv("OPENAI_API_KEY", "").strip()
-FAL_KEY = os.getenv("FAL_KEY", "").strip()
 if OPENAI_API_KEY.startswith("sk-...") or OPENAI_API_KEY == "":
     OPENAI_API_KEY = ""
-if FAL_KEY in ("", "..."):
-    FAL_KEY = ""
-else:
-    os.environ["FAL_KEY"] = FAL_KEY  # dibaca oleh fal-client
 
 OPENAI_MODEL = os.getenv("OPENAI_MODEL", "gpt-4o")
 OPENAI_TTS_MODEL = os.getenv("OPENAI_TTS_MODEL", "gpt-4o-mini-tts")
-FAL_IMAGE_MODEL = os.getenv("FAL_IMAGE_MODEL", "fal-ai/flux/dev")
-FAL_VIDEO_MODEL = os.getenv("FAL_VIDEO_MODEL", "fal-ai/kling-video/v2.1/standard/image-to-video")
-FAL_CONCURRENCY = max(1, int(os.getenv("FAL_CONCURRENCY", "4")))
+# Gambar 3D: dall-e-3 (1024x1792, 9:16 asli) atau gpt-image-1 (1024x1536, dipotong ke 9:16)
+OPENAI_IMAGE_MODEL = os.getenv("OPENAI_IMAGE_MODEL", "dall-e-3").strip()
+OPENAI_IMAGE_QUALITY = os.getenv("OPENAI_IMAGE_QUALITY", "").strip()  # kosong = otomatis per model
+IMAGE_CONCURRENCY = max(1, int(os.getenv("IMAGE_CONCURRENCY", "3")))
 PORT = int(os.getenv("PORT", "8000"))
 
 # Format video terkunci: vertikal 9:16
@@ -45,6 +41,7 @@ WATERMARK_TEXT = "Visual 3D = Ilustrasi"
 # "Art Direction Lock" — gaya visual yang dikunci untuk semua adegan
 STYLE_LOCK = (
     "3D stylized cinematic documentary illustration, Unreal Engine 5 render, "
+    "Pixar-quality stylized 3D characters, "
     "dramatic moody lighting, rich cultural & tropical forest textures, "
     "9:16 vertical aspect ratio"
 )
@@ -90,4 +87,4 @@ BUILTIN_MUSIC = {
 
 
 def demo_mode() -> dict:
-    return {"openai": not OPENAI_API_KEY, "fal": not FAL_KEY}
+    return {"openai": not OPENAI_API_KEY}

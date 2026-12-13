@@ -4,7 +4,7 @@ const MOOD_META = {
   sejarah: { ic: "🏛️", desc: "kerajaan, tokoh, tradisi" },
   alam: { ic: "🌿", desc: "flora, fauna, fenomena" },
 };
-const STEP_LABELS = ["Penulisan Naskah", "Pembuatan Gambar 3D", "Animasi Video", "Voiceover & Subtitle", "Penggabungan Akhir"];
+const STEP_LABELS = ["Penulisan Naskah", "Pembuatan Gambar 3D", "Voiceover & Subtitle", "Animasi Kamera Sinematik", "Penggabungan Akhir"];
 const STATUS = { done: "selesai", error: "gagal", running: "diproses", queued: "antre" };
 let cfg = null, mood = "misteri", pollTimer = null, currentJob = null;
 
@@ -28,11 +28,10 @@ async function init() {
   setMood("misteri");
   renderSteps(STEP_LABELS.map((l) => ({ label: l, state: "pending", detail: "" })));
   // badge mode
-  const missing = [cfg.demo.openai && "OPENAI_API_KEY", cfg.demo.fal && "FAL_KEY"].filter(Boolean);
   const badge = $("#modeBadge");
   badge.hidden = false;
-  if (missing.length) badge.textContent = `Mode demo — isi ${missing.join(" & ")} di file .env untuk hasil asli`;
-  else { badge.textContent = `API aktif · ${cfg.models.video.split("/")[1] || "video"} + Flux`; badge.classList.add("ok"); }
+  if (cfg.demo.openai) badge.textContent = "Mode demo — isi OPENAI_API_KEY di file .env untuk hasil asli";
+  else { badge.textContent = `OpenAI API aktif · ${cfg.models.image}`; badge.classList.add("ok"); }
   loadHistory();
   const last = new URLSearchParams(location.search).get("job");
   if (last) openJob(last);
@@ -159,7 +158,7 @@ function renderThumbs(list) {
   const t = $("#thumbs");
   if (t.childElementCount === list.length) return;
   t.innerHTML = list.slice(0, 15).map((u) => `<img src="${u}" alt="">`).join("");
-  $("#phText").textContent = "Gambar 3D sudah jadi — sedang dianimasikan…";
+  $("#phText").textContent = "Gambar 3D sudah jadi — merekam narasi & menggerakkan kamera…";
 }
 
 function renderScript(s) {
@@ -173,7 +172,7 @@ function showResult(res) {
   v.src = res.video + "?t=" + Date.now();
   $(".phone").classList.add("ready");
   $("#vTitle").textContent = res.title;
-  const demo = res.demo.openai || res.demo.fal ? " · mode demo" : "";
+  const demo = res.demo.openai ? " · mode demo" : "";
   $("#vInfo").textContent = `${res.duration} detik · 1080×1920 · ${res.engines.join(", ")}${demo}`;
   $("#dl").href = res.download; $("#dl").hidden = false;
   $("#srt").href = res.srt; $("#srt").hidden = false;

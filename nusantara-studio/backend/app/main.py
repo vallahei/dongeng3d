@@ -36,7 +36,7 @@ def get_config():
         "format": {"width": config.WIDTH, "height": config.HEIGHT, "ratio": "9:16", "target": "60-90 detik"},
         "demo": config.demo_mode(),
         "models": {"script": config.OPENAI_MODEL, "tts": config.OPENAI_TTS_MODEL,
-                   "image": config.FAL_IMAGE_MODEL, "video": config.FAL_VIDEO_MODEL},
+                   "image": config.OPENAI_IMAGE_MODEL, "video": "FFmpeg camera motion"},
     }
 
 

@@ -1,12 +1,13 @@
 # Nusantara 3D Story Studio
 
-Aplikasi web lokal (FastAPI + HTML/JS) yang mengubah **satu topik atau rangkuman riset** menjadi
+Aplikasi web lokal (FastAPI + HTML/JS) yang hanya membutuhkan **satu kunci: OpenAI API**. Aplikasi ini mengubah **satu topik atau rangkuman riset** menjadi
 video dokumenter TikTok vertikal **9:16 (1080×1920), 60–90 detik**: cerita rakyat, sejarah, dan fakta unik Nusantara.
 
 ```
-Topik ─► Naskah (OpenAI) ─► Art Direction Lock ─► Gambar 3D (Fal.ai Flux)
-      ─► Image-to-Video (Kling / Luma via Fal.ai) ─► Voiceover (OpenAI TTS) + Subtitle .srt
-      ─► Mix musik (auto-loop + fade-out) ─► FFmpeg: gabung, burn-in subtitle, watermark ─► video_tiktok.mp4
+Topik ─► Naskah (OpenAI) ─► Art Direction Lock ─► Gambar 3D (OpenAI Images: dall-e-3 / gpt-image-1)
+      ─► Voiceover (OpenAI TTS) + Subtitle .srt ─► Mix musik (auto-loop + fade-out)
+      ─► Animasi kamera sinematik (zoom-in / pan / zoom-out, durasi = panjang narasi)
+      ─► FFmpeg: gabung, burn-in subtitle, watermark ─► video_tiktok.mp4
 ```
 
 ## Menjalankan
@@ -28,30 +29,39 @@ Manual:
 ```bash
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
-cp .env.example .env   # isi OPENAI_API_KEY dan FAL_KEY
+cp .env.example .env   # isi OPENAI_API_KEY
 python run.py
 ```
 
 ### Kunci API (`.env`)
 
-| Variabel | Dipakai untuk |
-|---|---|
-| `OPENAI_API_KEY` | Naskah (`OPENAI_MODEL`, default `gpt-4o`) dan narasi (`OPENAI_TTS_MODEL`, default `gpt-4o-mini-tts`) |
-| `FAL_KEY` | Gambar Flux (`FAL_IMAGE_MODEL`) dan animasi image-to-video (`FAL_VIDEO_MODEL`, default Kling 2.1; ganti ke `fal-ai/luma-dream-machine/image-to-video` untuk Luma) |
+Hanya `OPENAI_API_KEY` yang wajib diisi. Kunci ini dipakai untuk:
+
+| Bagian | Variabel model (opsional) | Default |
+|---|---|---|
+| Naskah | `OPENAI_MODEL` | `gpt-4o` |
+| Gambar 3D | `OPENAI_IMAGE_MODEL`, `OPENAI_IMAGE_QUALITY` | `dall-e-3` (1024×1792, 9:16 asli, kualitas `hd`) |
+| Narasi | `OPENAI_TTS_MODEL` | `gpt-4o-mini-tts` |
+
+Jika memakai `gpt-image-1`, gambar dibuat 1024×1536 lalu dipotong otomatis ke 9:16.
+`IMAGE_CONCURRENCY` (default 3) mengatur jumlah gambar yang dibuat paralel. Turunkan nilainya jika akun terkena *rate limit*.
 
 **Mode demo:** tanpa kunci, aplikasi tetap menghasilkan video utuh. Naskahnya contoh, gambarnya
-placeholder bersiluet, animasinya Ken Burns via FFmpeg, dan narasinya kosong (hanya musik).
-Cara ini berguna untuk menguji alur sebelum memakai kredit API. Jika satu klip Kling/Luma gagal, adegan itu
-otomatis memakai animasi Ken Burns agar render tetap selesai.
+placeholder bersiluet, dan narasinya kosong (hanya musik). Cara ini berguna untuk menguji alur tanpa memakai saldo API.
+Jika sebuah gambar ditolak filter konten OpenAI, sistem mencoba ulang dengan prompt yang lebih sederhana.
+Jika masih ditolak, adegan itu memakai placeholder agar render tetap selesai.
 
 ## Fitur
 
 - **Naskah dokumenter**: 12–15 adegan × ~5 detik. Adegan 1 berisi hook (≤ 9 kata), lalu isi cerita,
   catatan sumber/disclaimer, dan ditutup pertanyaan interaktif. Ada juga caption dan hashtag TikTok.
 - **Art Direction Lock**: gaya *"3D stylized cinematic documentary illustration, Unreal Engine 5 render,
-  dramatic moody lighting, rich cultural & tropical forest textures, 9:16 vertical aspect ratio"*,
-  pencahayaan sesuai nuansa, *character sheet* tokoh utama, latar, palet warna, dan **seed tetap**
-  dipakai di setiap prompt adegan (`output/<job>/art_lock.json`).
+  Pixar-quality stylized 3D characters, dramatic moody lighting, rich cultural & tropical forest textures,
+  9:16 vertical aspect ratio"*, pencahayaan sesuai nuansa, *character sheet* tokoh utama, latar, dan palet warna
+  disisipkan ke setiap prompt gambar (`output/<job>/art_lock.json`, `image_prompts.json`).
+- **Animasi kamera sinematik**: setiap gambar diberi gerakan kamera bergantian: zoom-in, pan kanan,
+  zoom-out, lalu pan kiri. Gerakannya memakai kurva *ease-in-out* dan dirender sub-piksel sehingga mulus tanpa getar.
+  Durasi tiap klip mengikuti panjang narasi adegannya (minimal 5 detik).
 - **Suara narator**: Pria Berwibawa (onyx), Pria Santai (ash), Wanita Hangat (nova), Wanita Misterius (shimmer),
   dengan kecepatan 0.9x–1.2x (atempo, nada suara tetap).
 - **Subtitle TikTok**: 3–5 kata per tampilan, font Inter Black dengan outline hitam tebal dan efek *pop*,
@@ -73,8 +83,8 @@ nusantara-studio/
 │   └── pipeline/
 │       ├── script.py      # 1. naskah (OpenAI)
 │       ├── artlock.py     #    kunci gaya visual & prompt
-│       ├── visuals.py     # 2–3. Flux + Kling/Luma (Fal.ai), fallback Ken Burns
-│       ├── audio.py       # 4. TTS, subtitle .srt/.ass, mixing musik
+│       ├── visuals.py     # 2. gambar OpenAI Images · 4. animasi kamera sinematik
+│       ├── audio.py       # 3. TTS, subtitle .srt/.ass, mixing musik
 │       ├── assemble.py    # 5. FFmpeg: normalisasi, concat, burn-in, watermark
 │       └── runner.py      #    orkestrasi + progres
 ├── frontend/              # index.html, style.css, app.js (dark mode)
@@ -88,6 +98,6 @@ nusantara-studio/
 
 ## Catatan biaya & waktu
 
-Satu video (13–15 adegan) berarti 13–15 gambar Flux dan 13–15 klip Kling 5 detik. Klip Kling
-memakan biaya terbesar dan memerlukan beberapa menit per klip. Semua klip diproses paralel
-(`FAL_CONCURRENCY`, default 4).
+Satu video (13–15 adegan) memerlukan 1 panggilan naskah, 13–15 gambar, dan 13–15 potongan TTS, semuanya
+dari saldo OpenAI. Gambar `dall-e-3` HD berukuran 1024×1792 adalah komponen termahal. Animasi kamera dirender
+lokal oleh CPU, sekitar 5–10 detik per adegan.

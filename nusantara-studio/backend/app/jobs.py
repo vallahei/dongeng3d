@@ -9,8 +9,8 @@ from .config import OUTPUT_DIR
 STEPS = [
     ("script", "Penulisan Naskah"),
     ("images", "Pembuatan Gambar 3D"),
-    ("video", "Animasi Video"),
     ("audio", "Voiceover & Subtitle"),
+    ("video", "Animasi Kamera Sinematik"),
     ("final", "Penggabungan Akhir"),
 ]
 

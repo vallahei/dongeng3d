@@ -32,8 +32,8 @@ secara visual sangat spesifik dalam BAHASA INGGRIS (usia, pakaian, warna, ciri k
 karena deskripsi ini akan dikunci untuk generator gambar.
 
 Setiap adegan butuh "visual_prompt" BAHASA INGGRIS (1-2 kalimat) yang menjelaskan komposisi
-gambar (subjek, aksi, latar, sudut kamera), TANPA teks/tulisan di gambar, dan "camera" berupa
-salah satu: "slow push in", "slow pan left", "slow pan right", "slow tilt up", "slow pull out".
+gambar (subjek, aksi, latar, sudut kamera), TANPA teks/tulisan di gambar. Hindari kekerasan
+eksplisit/darah agar lolos filter konten generator gambar.
 
 Balas HANYA JSON valid dengan bentuk:
 {{
@@ -45,7 +45,7 @@ Balas HANYA JSON valid dengan bentuk:
     "palette": "palet warna dalam bahasa Inggris"
   }},
   "scenes": [
-    {{"role": "hook|story|source|question", "narration": "...", "visual_prompt": "...", "camera": "..."}}
+    {{"role": "hook|story|source|question", "narration": "...", "visual_prompt": "..."}}
   ],
   "caption": "caption TikTok singkat",
   "hashtags": ["#..."]
@@ -95,7 +95,6 @@ def validate(data: dict) -> dict:
         s["index"] = i
         s["narration"] = re.sub(r"\s+", " ", s["narration"]).strip()
         s.setdefault("visual_prompt", s["narration"])
-        s.setdefault("camera", "slow push in")
         s.setdefault("role", "story")
     data["scenes"] = scenes
     ad = data.setdefault("art_direction", {})
@@ -130,8 +129,7 @@ def demo_script(topic: str, mood: str, n: int) -> dict:
     body, src, q = lines[: n - 2], lines[-2], lines[-1]
     scenes = [
         {"role": r, "narration": txt,
-         "visual_prompt": f"Scene {i + 1}: {txt}", "camera": ["slow push in", "slow pan left",
-                                                               "slow pan right", "slow pull out"][i % 4]}
+         "visual_prompt": f"Scene {i + 1}: {txt}"}
         for i, (r, txt) in enumerate([*body, src, q])
     ]
     return validate({
