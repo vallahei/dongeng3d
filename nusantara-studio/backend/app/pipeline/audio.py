@@ -1,6 +1,9 @@
-"""Tahap 4 — Voiceover (OpenAI TTS), subtitle TikTok (.srt/.ass), dan mixing musik latar."""
+"""Tahap 3 — Voiceover gratis (Microsoft Edge TTS), subtitle TikTok (.srt/.ass), dan mixing musik latar."""
+import asyncio
+import json
 import logging
 import re
+import time
 from pathlib import Path
 
 from .. import config
@@ -12,28 +15,55 @@ TAIL = 0.35     # jeda setelah narasi sebelum adegan berikutnya
 
 
 # ---------------------------------------------------------------- TTS
-def tts_scene(text: str, voice_key: str, speed: float, dest: Path) -> float:
-    """Membuat narasi satu adegan -> WAV 44.1 kHz stereo. Mengembalikan durasi (detik)."""
-    raw = dest.with_suffix(".raw.mp3")
+def edge_params(voice_key: str, speed: float) -> dict:
+    v = config.VOICES[voice_key]
     speed = min(max(speed, 0.9), 1.2)
-    if config.OPENAI_API_KEY:
-        from openai import OpenAI
+    rate = round((speed - 1.0) * 100) + v["rate"]
+    return {"voice": v["voice"], "rate": f"{rate:+d}%", "pitch": f"{v['pitch']:+d}Hz"}
 
-        v = config.VOICES[voice_key]
-        client = OpenAI(api_key=config.OPENAI_API_KEY)
-        kwargs = {"model": config.OPENAI_TTS_MODEL, "voice": v["voice"], "input": text, "response_format": "mp3"}
-        if "gpt-4o" in config.OPENAI_TTS_MODEL:
-            kwargs["instructions"] = v["instructions"]
-        with client.audio.speech.with_streaming_response.create(**kwargs) as resp:
-            resp.stream_to_file(raw)
-        # Kecepatan diterapkan lewat atempo (konsisten untuk semua model TTS, pitch tetap)
-        run(["-i", raw, "-af", f"atempo={speed:.3f},aresample=44100", "-ac", "2", dest])
-        raw.unlink(missing_ok=True)
+
+async def _edge_tts(text: str, params: dict, mp3: Path) -> list[tuple[float, float, str]]:
+    import edge_tts
+
+    comm = edge_tts.Communicate(text, params["voice"], rate=params["rate"], pitch=params["pitch"],
+                                boundary="WordBoundary")
+    words = []
+    with open(mp3, "wb") as f:
+        async for chunk in comm.stream():
+            if chunk["type"] == "audio":
+                f.write(chunk["data"])
+            elif chunk["type"] == "WordBoundary":
+                start = chunk["offset"] / 1e7
+                words.append((start, start + chunk["duration"] / 1e7, chunk["text"]))
+    return words
+
+
+def tts_scene(text: str, voice_key: str, speed: float, dest: Path) -> dict:
+    """Narasi satu adegan via edge-tts -> WAV 44.1 kHz stereo.
+
+    Mengembalikan {"seconds": durasi, "words": [(mulai, selesai, kata), ...]} — waktu tiap kata
+    dipakai agar subtitle 3-5 kata muncul tepat saat diucapkan.
+    """
+    mp3 = dest.with_suffix(".mp3")
+    params = edge_params(voice_key, speed)
+    last = None
+    for attempt in range(4):
+        try:
+            words = asyncio.run(_edge_tts(text, params, mp3))
+            if mp3.exists() and mp3.stat().st_size > 1000:
+                break
+            last = RuntimeError("audio kosong")
+        except Exception as exc:  # noqa: BLE001
+            last = exc
+        log.warning("edge-tts gagal (percobaan %s): %s", attempt + 1, last)
+        time.sleep(2 * (attempt + 1))
     else:
-        # Mode demo: tanpa suara, durasi diperkirakan dari jumlah kata
-        est = max(2.2, len(text.split()) / (2.6 * speed))
-        run(["-f", "lavfi", "-i", "anullsrc=r=44100:cl=stereo", "-t", f"{est:.2f}", dest])
-    return duration(dest)
+        raise RuntimeError(f"Suara narator (edge-tts) gagal dibuat — periksa koneksi internet. Detail: {last}")
+    run(["-i", mp3, "-af", "aresample=44100", "-ac", "2", dest])
+    mp3.unlink(missing_ok=True)
+    seconds = duration(dest)
+    dest.with_suffix(".words.json").write_text(json.dumps(words, ensure_ascii=False), encoding="utf-8")
+    return {"seconds": seconds, "words": words}
 
 
 def scene_length(tts_seconds: float) -> float:
@@ -77,19 +107,34 @@ def chunk_words(text: str, lo: int = 3, hi: int = 5) -> list[str]:
     return [" ".join(c) for c in chunks]
 
 
-def subtitle_cues(scenes: list[dict], tts_secs: list[float], lengths: list[float]) -> list[tuple]:
+def subtitle_cues(scenes: list[dict], tts: list[dict], lengths: list[float]) -> list[tuple]:
+    """Potongan subtitle 3-5 kata, disinkronkan ke waktu kata dari edge-tts (atau proporsional)."""
     cues, t0 = [], 0.0
-    for sc, spoken, L in zip(scenes, tts_secs, lengths):
+    for sc, voice, L in zip(scenes, tts, lengths):
         chunks = chunk_words(sc["narration"])
-        weights = [max(len(c), 6) for c in chunks]
-        total = sum(weights)
-        t = t0 + LEAD_IN
-        for c, w in zip(chunks, weights):
-            d = spoken * w / total
-            cues.append((t, t + d, c))
-            t += d
+        words = voice.get("words") or []
+        base = t0 + LEAD_IN
+        if words and len(words) == sum(len(c.split()) for c in chunks):
+            i = 0
+            for k, c in enumerate(chunks):
+                n = len(c.split())
+                start = words[i][0]
+                # tampil sampai kata berikutnya dimulai (tanpa celah berkedip)
+                end = words[i + n][0] if i + n < len(words) else words[i + n - 1][1] + 0.25
+                cues.append((base + start, base + end, c))
+                i += n
+        else:
+            spoken = voice["seconds"]
+            weights = [max(len(c), 6) for c in chunks]
+            total = sum(weights)
+            t = base
+            for c, w in zip(chunks, weights):
+                d = spoken * w / total
+                cues.append((t, t + d, c))
+                t += d
         t0 += L
-    return cues
+    # jangan melewati batas adegan berikutnya
+    return [(a, min(b, cues[i + 1][0]) if i + 1 < len(cues) else b, c) for i, (a, b, c) in enumerate(cues)]
 
 
 def _srt_time(s: float) -> str:

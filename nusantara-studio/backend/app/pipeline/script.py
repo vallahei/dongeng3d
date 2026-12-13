@@ -1,8 +1,15 @@
-"""Tahap 1 — Penulis naskah bergaya dokumenter TikTok (OpenAI)."""
+"""Tahap 1 — Penulis naskah bergaya dokumenter TikTok (Google Gemini, tier gratis)."""
 import json
+import logging
 import re
+import time
+
+import requests
 
 from .. import config
+
+log = logging.getLogger("studio.script")
+GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
 
 SYSTEM = """Anda adalah penulis naskah video dokumenter pendek TikTok berbahasa Indonesia
 yang ahli cerita rakyat, sejarah, dan fakta unik Nusantara. Anda menulis narasi lisan yang
@@ -61,28 +68,64 @@ def _target_scenes(topic: str) -> int:
 def write_script(topic: str, mood: str) -> dict:
     m = config.MOODS[mood]
     n = _target_scenes(topic)
-    if not config.OPENAI_API_KEY:
+    if not config.GEMINI_API_KEY:
         return demo_script(topic, mood, n)
 
-    from openai import OpenAI
-
-    client = OpenAI(api_key=config.OPENAI_API_KEY)
     prompt = USER_TMPL.format(topic=topic.strip(), mood_label=m["label"], tone=m["tone"],
                               n=n, n_body=n - 2, n_src=n - 1)
     last_err = None
-    for _ in range(3):
-        resp = client.chat.completions.create(
-            model=config.OPENAI_MODEL,
-            temperature=0.8,
-            response_format={"type": "json_object"},
-            messages=[{"role": "system", "content": SYSTEM}, {"role": "user", "content": prompt}],
-        )
+    for attempt in range(4):
         try:
-            data = json.loads(resp.choices[0].message.content)
+            data = json.loads(_strip_fences(gemini_generate(SYSTEM, prompt)))
             return validate(data)
-        except (ValueError, KeyError) as exc:
+        except (ValueError, KeyError, TypeError) as exc:
             last_err = exc
-    raise RuntimeError(f"Naskah dari OpenAI tidak valid: {last_err}")
+            log.warning("Naskah Gemini tidak valid (percobaan %s): %s", attempt + 1, exc)
+    raise RuntimeError(f"Naskah dari Gemini tidak valid: {last_err}")
+
+
+def gemini_generate(system: str, prompt: str) -> str:
+    """Panggil Gemini REST API (JSON mode) dengan retry saat kuota/server sibuk."""
+    body = {
+        "systemInstruction": {"parts": [{"text": system}]},
+        "contents": [{"role": "user", "parts": [{"text": prompt}]}],
+        "generationConfig": {"temperature": 0.8, "responseMimeType": "application/json"},
+    }
+    url = GEMINI_URL.format(model=config.GEMINI_MODEL)
+    for attempt in range(5):
+        try:
+            r = requests.post(url, json=body, timeout=120,
+                              headers={"x-goog-api-key": config.GEMINI_API_KEY})
+        except requests.RequestException as exc:
+            if attempt == 4:
+                raise RuntimeError(f"Tidak bisa menghubungi Gemini: {exc}") from exc
+            time.sleep(3 * (attempt + 1))
+            continue
+        if r.status_code in (429, 500, 502, 503, 504) and attempt < 4:
+            wait = 5 * (attempt + 1)
+            log.warning("Gemini sibuk/kuota (%s), coba lagi dalam %ss.", r.status_code, wait)
+            time.sleep(wait)
+            continue
+        if r.status_code != 200:
+            try:
+                msg = r.json()["error"]["message"]
+            except Exception:  # noqa: BLE001
+                msg = r.text[:300]
+            raise RuntimeError(f"Gemini API error {r.status_code}: {msg}")
+        data = r.json()
+        try:
+            parts = data["candidates"][0]["content"]["parts"]
+        except (KeyError, IndexError) as exc:
+            reason = (data.get("promptFeedback") or {}).get("blockReason") or data.get("candidates", [{}])[0].get("finishReason")
+            raise RuntimeError(f"Gemini tidak mengembalikan naskah (alasan: {reason}).") from exc
+        return "".join(p.get("text", "") for p in parts if not p.get("thought"))
+    raise RuntimeError("Gemini tidak merespons.")
+
+
+def _strip_fences(text: str) -> str:
+    text = text.strip()
+    m = re.search(r"```(?:json)?\s*(.*?)```", text, re.S)
+    return m.group(1) if m else text
 
 
 def validate(data: dict) -> dict:
@@ -107,7 +150,7 @@ def validate(data: dict) -> dict:
 
 
 def demo_script(topic: str, mood: str, n: int) -> dict:
-    """Naskah contoh saat OPENAI_API_KEY belum diisi (untuk menguji alur)."""
+    """Naskah contoh saat GEMINI_API_KEY belum diisi (untuk menguji alur)."""
     t = topic.strip().split("\n")[0][:60] or "Nusantara"
     lines = [
         ("hook", f"Tahukah kamu rahasia di balik {t}?"),
@@ -123,7 +166,7 @@ def demo_script(topic: str, mood: str, n: int) -> dict:
         ("story", "Sejak saat itu, desa mereka menjaga hutan seperti menjaga keluarga sendiri."),
         ("story", "Hingga kini, tradisi itu masih dirayakan dengan tarian dan doa bersama."),
         ("story", "Pesannya sederhana: alam yang dijaga akan menjaga kita kembali."),
-        ("source", "Catatan: ini contoh naskah demo. Isi kunci OpenAI untuk naskah asli."),
+        ("source", "Catatan: ini contoh naskah demo. Isi kunci Gemini untuk naskah asli."),
         ("question", "Menurutmu, apakah legenda seperti ini masih relevan? Tulis di komentar!"),
     ]
     body, src, q = lines[: n - 2], lines[-2], lines[-1]
