@@ -36,7 +36,7 @@ def get_config():
         "format": {"width": config.WIDTH, "height": config.HEIGHT, "ratio": "9:16", "target": "60-90 detik"},
         "demo": config.demo_mode(),
         "models": {"script": config.GEMINI_MODEL, "tts": "edge-tts (id-ID Ardi/Gadis)",
-                   "image": f"pollinations/{config.POLLINATIONS_MODEL}", "video": "FFmpeg camera motion"},
+                   "image": f"pollinations/{config.POLLINATIONS_MODEL}", "video": "efek gerak 2.5D (parallax + atmosfer)"},
         "voice_ids": {k: v["voice"] for k, v in config.VOICES.items()},
     }
 

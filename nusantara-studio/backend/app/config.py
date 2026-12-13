@@ -28,6 +28,11 @@ POLLINATIONS_MODEL = os.getenv("POLLINATIONS_MODEL", "flux").strip()
 IMAGE_CONCURRENCY = max(1, int(os.getenv("IMAGE_CONCURRENCY", "1")))  # tier anonim: 1 permintaan sekaligus
 IMAGE_RETRIES = max(1, int(os.getenv("IMAGE_RETRIES", "6")))
 IMAGE_TIMEOUT = int(os.getenv("IMAGE_TIMEOUT", "180"))
+
+# Efek gerak 2.5D: model kedalaman Depth Anything V2 (ONNX, gratis, diunduh sekali ~27 MB).
+# "auto" = pakai jika bisa diunduh, "off" = selalu perkiraan heuristik.
+DEPTH_MODEL = os.getenv("DEPTH_MODEL", "auto").strip().lower()
+MOTION_WORKERS = max(1, int(os.getenv("MOTION_WORKERS", "2")))  # adegan yang dirender bersamaan
 PORT = int(os.getenv("PORT", "8000"))
 
 # Format video terkunci: vertikal 9:16

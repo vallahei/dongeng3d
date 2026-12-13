@@ -7,3 +7,4 @@ uploads/*
 output/*
 !output/.gitkeep
 assets/music/*.mp3
+assets/models/
