@@ -3,27 +3,33 @@ import {spawn, spawnSync} from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import {CACHE, pastikan} from './jalur';
+import {cariAlat} from './alat';
 
-export function cekFfmpeg(): {ada: boolean; versi?: string} {
-  const r = spawnSync('ffmpeg', ['-version'], {encoding: 'utf8'});
-  if (r.status !== 0) return {ada: false};
-  return {ada: true, versi: r.stdout.split('\n')[0]};
+export function cekFfmpeg(): {ada: boolean; versi?: string; sumber?: string} {
+  const a = cariAlat();
+  if (!a) return {ada: false};
+  const r = spawnSync(a.ffmpeg, ['-version'], {encoding: 'utf8', env: a.env, windowsHide: true});
+  return {ada: true, versi: (r.stdout ?? '').split('\n')[0], sumber: a.sumber};
 }
 
-export const CARA_INSTAL_FFMPEG = `FFmpeg belum terpasang. Cara memasang:
+export const CARA_INSTAL_FFMPEG = `FFmpeg tidak ditemukan. Biasanya FFmpeg ikut terunduh otomatis lewat "npm run pasang".
+Jalankan ulang "npm run pasang", atau pasang manual:
   • Windows : winget install Gyan.FFmpeg   (lalu buka ulang terminal)
   • macOS   : brew install ffmpeg
   • Linux   : sudo apt install ffmpeg   (Debian/Ubuntu)`;
 
-function jalankan(cmd: string, args: string[]): Promise<Buffer> {
+function jalankan(alat: 'ffmpeg' | 'ffprobe', args: string[]): Promise<Buffer> {
+  const a = cariAlat();
+  if (!a) return Promise.reject(new Error(CARA_INSTAL_FFMPEG));
+  const cmd = a[alat];
   return new Promise((resolve, reject) => {
-    const p = spawn(cmd, args, {env: process.env});
+    const p = spawn(cmd, args, {env: a.env, windowsHide: true});
     const out: Buffer[] = [];
     let err = '';
     p.stdout.on('data', (d) => out.push(d));
     p.stderr.on('data', (d) => (err += d.toString()));
     p.on('error', reject);
-    p.on('close', (code) => (code === 0 ? resolve(Buffer.concat(out)) : reject(new Error(`${cmd} gagal (${code}): ${err.slice(-600)}`))));
+    p.on('close', (code) => (code === 0 ? resolve(Buffer.concat(out)) : reject(new Error(`${alat} gagal (${code}): ${err.slice(-600)}`))));
   });
 }
 
@@ -32,10 +38,24 @@ export async function durasiAudio(file: string): Promise<number> {
   return parseFloat(out.toString().trim()) || 0;
 }
 
+/** Ambil isi chunk "data" dari WAV (panjang chunk bisa tak terisi saat ditulis ke pipe). */
+function dataWav(buf: Buffer): Buffer {
+  let i = 12;
+  while (i + 8 <= buf.length) {
+    const id = buf.toString('ascii', i, i + 4);
+    const n = buf.readUInt32LE(i + 4);
+    if (id === 'data') return Buffer.from(buf.subarray(i + 8));
+    i += 8 + n + (n % 2);
+  }
+  return Buffer.alloc(0);
+}
+
 /** Amplitudo (RMS ternormalisasi 0..1) per frame video, untuk lip-sync & ducking. */
 export async function amplitudoPerFrame(file: string, fps: number): Promise<number[]> {
   const sr = 8000;
-  const pcm = await jalankan('ffmpeg', ['-v', 'error', '-i', file, '-ac', '1', '-ar', String(sr), '-f', 's16le', '-']);
+  // WAV (bukan s16le mentah) agar juga jalan dengan FFmpeg ringkas bawaan Remotion.
+  const wav = await jalankan('ffmpeg', ['-v', 'error', '-i', file, '-ac', '1', '-ar', String(sr), '-c:a', 'pcm_s16le', '-f', 'wav', '-']);
+  const pcm = dataWav(wav);
   const sampel = new Int16Array(pcm.buffer, pcm.byteOffset, Math.floor(pcm.length / 2));
   const perFrame = sr / fps;
   const n = Math.ceil(sampel.length / perFrame);

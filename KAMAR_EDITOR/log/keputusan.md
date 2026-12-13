@@ -50,3 +50,8 @@ Keputusan yang diambil selama membangun aplikasi (tanpa bertanya ke user). Entri
 
 ## Entri otomatis
 - 2026-12-13 — Perintah root memakai `cd app && npm ...`, bukan `npm --prefix app`: npm menafsirkan `cache=../cache/npm` di `app/.npmrc` relatif terhadap folder kerja, sehingga `--prefix` sempat membuat folder `cache/` di luar KAMAR_EDITOR.
+- 2026-12-13 — **Unduh otomatis semua kebutuhan.** `MULAI.bat` / `MULAI.command` / `mulai.sh` mengunduh Node.js 22
+  portabel ke `alat/node` (checksum SHA-256 dari nodejs.org) bila Node 20+ tidak ada, lalu `npm install` +
+  `npm run siapkan`. FFmpeg tidak perlu diinstal: dipakai FFmpeg bawaan paket `@remotion/compositor-*`
+  (amplitudo dibaca via WAV karena FFmpeg ringkas itu tidak punya muxer s16le). Browser render diunduh
+  lewat `ensureBrowser()`; bila gagal, Chrome/Edge yang terpasang dipakai (mode chrome-for-testing).

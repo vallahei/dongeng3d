@@ -9,33 +9,47 @@ narasi, subtitle kata-per-kata, efek suara, dan musik latar.
 
 ---
 
-## 1. Pasang sekali
+## 1. Pasang sekali — semuanya terunduh otomatis
 
-### a. Node.js 20+ dan FFmpeg
+**Cukup klik dua kali:**
 
-| Sistem | Perintah |
+| Sistem | Jalankan |
 |---|---|
-| Windows | `winget install OpenJS.NodeJS.LTS` lalu `winget install Gyan.FFmpeg` |
-| macOS | `brew install node ffmpeg` |
-| Linux (Ubuntu/Debian) | `sudo apt install nodejs npm ffmpeg` |
+| Windows | `MULAI.bat` |
+| macOS | `MULAI.command` (pertama kali: klik kanan → Open) |
+| Linux | `bash mulai.sh` |
 
-Tutup lalu buka lagi terminal, cek dengan `node -v` dan `ffmpeg -version`.
+Saat pertama dijalankan, skrip ini mengunduh sendiri semua yang dibutuhkan, **semuanya ke dalam folder
+KAMAR_EDITOR** (tidak ada yang dipasang ke sistem):
 
-### b. Paket aplikasi
+| Yang diunduh | Disimpan di | Keterangan |
+|---|---|---|
+| Node.js 22 portabel | `alat/node/` | hanya bila Node.js 20+ belum ada; checksum diverifikasi |
+| Paket aplikasi (Remotion, React, dll.) | `app/node_modules/` | cache unduhan di `cache/npm/` |
+| FFmpeg & FFprobe | ikut paket Remotion | tidak perlu instal FFmpeg terpisah |
+| Browser render (Chrome Headless Shell ±100 MB) | `app/node_modules/.remotion/` | bila gagal, Chrome/Edge yang sudah terpasang dipakai otomatis |
+| File `.env` | `.env` | disalin dari `.env.example` |
+
+Setelah itu studio terbuka sendiri di browser (http://localhost:3000). Klik berikutnya langsung membuka
+studio tanpa mengunduh ulang. Untuk mengulang/memperbaiki unduhan: `MULAI.bat pasang` atau
+`bash mulai.sh pasang` (atau `npm run pasang` bila Node.js sudah ada).
+
+### a. Cara manual (opsional)
+
+Kalau Node.js 20+ sudah terpasang:
 
 ```bash
 cd KAMAR_EDITOR
 npm run pasang
 ```
 
-(Cache npm disimpan di `cache/npm`, tidak mengotori komputer.) Saat render pertama, Remotion mengunduh
-browser Chrome Headless Shell ±100 MB sekali saja.
+`npm run pasang` = `npm install` + `npm run siapkan` (unduh browser render, cek FFmpeg, buat `.env`).
 
-### c. API key ElevenLabs
+### b. API key ElevenLabs (satu-satunya yang harus diisi sendiri)
 
 1. Buat akun di elevenlabs.io → **Profile → API Keys → Create**. Centang izin *Text to Speech*,
    *Sound Effects* dan *Voices (read)*.
-2. Salin `.env.example` menjadi `.env`, lalu isi:
+2. Buka file `.env` (dibuat otomatis saat pemasangan), lalu isi:
 
 ```
 ELEVENLABS_API_KEY=sk_xxxxxxxxxxxxxxxx
@@ -106,6 +120,7 @@ Semua perubahan tersimpan otomatis ke `storyboard.json`.
 
 | Perintah | Fungsi |
 |---|---|
+| `npm run siapkan` | cek & unduh ulang yang kurang (FFmpeg, browser render, `.env`) |
 | `npm run render -- <nama>` | render ulang proyek (tanpa memanggil ElevenLabs) |
 | `npm run pustaka` | ekspor semua karakter & latar ke `pustaka/` + `pustaka/galeri.html` |
 | `npm run tes:elevenlabs` | cek key, kuota, TTS (±33 karakter), cache, SFX |
@@ -117,6 +132,8 @@ Semua perubahan tersimpan otomatis ke `storyboard.json`.
 
 ```
 KAMAR_EDITOR/
+├── MULAI.bat / MULAI.command / mulai.sh   klik untuk pasang otomatis + buka studio
+├── alat/             Node.js portabel (diunduh otomatis bila perlu)
 ├── app/              kode (Remotion, pipeline, server, dashboard)
 ├── .env              API key (jangan di-commit)
 ├── referensi/        video/gambar contoh gaya + gaya.md
@@ -136,8 +153,8 @@ KAMAR_EDITOR/
 | *Kuota ElevenLabs habis* | tunggu kuota terisi ulang atau upgrade paket; video tetap dirender dalam **mode pratinjau** |
 | *Voice ini dari Voice Library* | voice library butuh paket berbayar — pilih voice "premade" |
 | *API key tidak punya izin* | buat key baru dengan izin Sound Effects; sementara video dibuat tanpa SFX |
-| *FFmpeg tidak ditemukan* | pasang FFmpeg (lihat langkah 1a) |
-| render gagal mengunduh Chrome | isi `REMOTION_BROWSER=` di `.env` dengan path Chrome/Chromium yang sudah ada |
+| *FFmpeg tidak ditemukan* | jalankan ulang `MULAI.bat pasang` / `bash mulai.sh pasang`; atau isi `FFMPEG_PATH` & `FFPROBE_PATH` di `.env` |
+| *Browser render belum ada* | periksa internet lalu ulangi pemasangan, atau pasang Google Chrome / Microsoft Edge (dipakai otomatis), atau isi `REMOTION_BROWSER=` di `.env` |
 
 Detail error selalu dicatat di `log/error.log`.
 

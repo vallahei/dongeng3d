@@ -3,12 +3,13 @@
   "private": true,
   "description": "KAMAR EDITOR — studio video animasi cerita pendek 9:16. Kode aplikasi ada di app/.",
   "scripts": {
-    "pasang": "cd app && npm install",
+    "pasang": "cd app && npm install && npm run siapkan",
     "buat": "cd app && npm run buat --",
     "studio": "cd app && npm run studio",
     "render": "cd app && npm run render --",
     "pustaka": "cd app && npm run pustaka",
     "tes:elevenlabs": "cd app && npm run tes:elevenlabs",
-    "tes:render": "cd app && npm run tes:render --"
+    "tes:render": "cd app && npm run tes:render --",
+    "siapkan": "cd app && npm run siapkan"
   }
 }

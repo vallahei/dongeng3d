@@ -10,7 +10,8 @@
     "tes:render": "tsx src/cli/tes-render.ts",
     "render": "tsx src/cli/render.ts",
     "pustaka": "tsx src/cli/ekspor-pustaka.ts",
-    "cek": "tsc --noEmit"
+    "cek": "tsc --noEmit",
+    "siapkan": "tsx src/cli/siapkan.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.20.0",

@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import http from 'node:http';
 import type {AddressInfo} from 'node:net';
+import {cariBrowser} from './alat';
 import express from 'express';
 import {bundle} from '@remotion/bundler';
 import {renderMedia, renderStill, selectComposition} from '@remotion/renderer';
@@ -32,9 +33,9 @@ async function serverBerkas(): Promise<{base: string; tutup: () => Promise<void>
   return {base: `http://127.0.0.1:${port}`, tutup: () => new Promise((r) => srv.close(() => r()))};
 }
 
-function opsiBrowser() {
-  const b = process.env.REMOTION_BROWSER?.trim();
-  return b ? {browserExecutable: b} : {};
+function opsiBrowser(): {browserExecutable?: string; chromeMode?: 'headless-shell' | 'chrome-for-testing'} {
+  const b = cariBrowser();
+  return b.path ? {browserExecutable: b.path, chromeMode: b.chromeMode} : {};
 }
 
 export interface OpsiRender {
