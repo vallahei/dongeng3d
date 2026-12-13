@@ -15,6 +15,9 @@ Topik ─► Naskah (Google Gemini 2.5 Flash, gratis) ─► Art Direction Lock
 
 ## Menjalankan
 
+Butuh **Python 3.10–3.13** (disarankan 3.12). Python 3.14 ke atas belum didukung `onnxruntime` dan OpenCV.
+Jika memakai Python install manager di Windows, jalankan `py install 3.12`; `start.bat` otomatis memilih versi itu.
+
 **macOS / Linux**
 
 ```bash
