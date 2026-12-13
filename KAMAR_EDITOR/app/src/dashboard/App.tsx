@@ -205,7 +205,7 @@ export const App: React.FC = () => {
         <div className="banner-env">
           {!status.elevenlabs ? (
             <div>
-              ⚠ Kunci ElevenLabs belum terbaca. Buka <code>{status.root}\.env</code> dengan Notepad, isi baris <code>ELEVENLABS_API_KEY=sk_…</code>, lalu simpan (Ctrl+S). Halaman ini mengecek ulang otomatis.
+              ⚠ Kunci ElevenLabs belum terbaca. Buka <code>{status.root + (status.root.includes('\\') ? '\\' : '/') + '.env'}</code> dengan Notepad, isi baris <code>ELEVENLABS_API_KEY=sk_…</code>, lalu simpan (Ctrl+S). Halaman ini mengecek ulang otomatis.
             </div>
           ) : null}
           {status.elevenlabs && status.galatKuota ? <div>⚠ {status.galatKuota}</div> : null}
