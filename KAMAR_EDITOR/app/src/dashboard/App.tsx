@@ -52,7 +52,7 @@ export const App: React.FC = () => {
   }, [muatStatus, muatDaftar]);
 
   // Selama kunci ElevenLabs belum terbaca / belum valid, cek ulang tiap 5 detik (edit .env tanpa restart).
-  const elOk = Boolean(status?.elevenlabs && status.kuota);
+  const elOk = Boolean(status?.elevenlabs && (status.kuota || status.kuotaTakTerbaca));
   useEffect(() => {
     if (elOk) return;
     const t = setInterval(muatStatus, 5000);
@@ -194,7 +194,7 @@ export const App: React.FC = () => {
           <span className="lampu" /> KAMAR <b>EDITOR</b>
         </div>
         <div className="chips">
-          <Chip ok={Boolean(status?.elevenlabs && status.kuota)} label={status?.kuota ? `ElevenLabs · sisa ${status.kuota.sisa.toLocaleString('id')} karakter` : status?.elevenlabs ? 'ElevenLabs · cek kuota gagal' : 'ElevenLabs · isi .env'} judul={status?.galatKuota ?? (status?.kuota?.reset ? `Kuota terisi ulang ${status.kuota.reset}` : '')} />
+          <Chip ok={elOk} label={status?.kuota ? `ElevenLabs · sisa ${status.kuota.sisa.toLocaleString('id')} karakter` : status?.kuotaTakTerbaca ? 'ElevenLabs · siap' : status?.elevenlabs ? 'ElevenLabs · kunci bermasalah' : 'ElevenLabs · isi .env'} judul={status?.galatKuota ?? (status?.kuota?.reset ? `Kuota terisi ulang ${status.kuota.reset}` : '')} />
           <Chip ok={Boolean(status?.claude)} label={status?.claude ? 'Claude · aktif' : 'Penulis lokal'} judul={status?.claude ? 'Naskah ditulis oleh Claude' : 'Isi ANTHROPIC_API_KEY di .env agar Claude yang menulis naskah'} />
           <Chip ok={Boolean(status?.ffmpeg)} label={status?.ffmpeg ? 'FFmpeg siap' : 'FFmpeg belum terpasang'} />
         </div>

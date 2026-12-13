@@ -100,7 +100,10 @@ export async function generateSuara(nama: string, opsi: {ids?: string[]; tanpaSu
           catatan.push(`Kuota ElevenLabs tidak cukup: butuh ${biaya} karakter, sisa ${k.sisa}${k.reset ? ` (terisi ulang ${k.reset})` : ''}. Video dibuat dalam MODE PRATINJAU TANPA SUARA. Setelah kuota cukup, jalankan lagi perintah yang sama — hanya suara yang dibuat ulang.`);
         }
       } catch (e) {
-        if (e instanceof el.ElevenLabsError) {
+        if (e instanceof el.ElevenLabsError && e.kode === 'IZIN_KURANG') {
+          // Key tanpa izin "User: Read" tidak bisa membaca kuota, tapi tetap boleh membuat suara.
+          log('Sisa kuota tidak bisa dibaca (key tanpa izin User → Read). Suara tetap dibuat.');
+        } else if (e instanceof el.ElevenLabsError) {
           bolehApi = false;
           catatan.push(e.message);
         } else throw e;

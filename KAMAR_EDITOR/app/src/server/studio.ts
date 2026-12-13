@@ -131,14 +131,19 @@ async function main() {
       muatEnv(); // .env yang baru diedit langsung terbaca tanpa restart
       let kuota: el.InfoKuota | null = null;
       let galatKuota: string | null = null;
+      let kuotaTakTerbaca = false;
+      const catatan = [...catatanEnv];
       if (el.adaKey()) {
         try {
           kuota = await el.kuota();
         } catch (e) {
-          galatKuota = e instanceof Error ? e.message : String(e);
+          if (e instanceof el.ElevenLabsError && e.kode === 'IZIN_KURANG') {
+            kuotaTakTerbaca = true;
+            catatan.push('Sisa kuota tidak bisa ditampilkan karena API key tidak punya izin "User → Read". Suara tetap bisa dibuat. Agar kuota tampil: elevenlabs.io → API Keys → edit key → User: Read.');
+          } else galatKuota = e instanceof Error ? e.message : String(e);
         }
       }
-      return {elevenlabs: el.adaKey(), catatanEnv: [...catatanEnv], kuota, galatKuota, claude: Boolean((process.env.ANTHROPIC_API_KEY ?? '').trim()), ffmpeg: cekFfmpeg().ada, root: ROOT};
+      return {elevenlabs: el.adaKey(), catatanEnv: catatan, kuotaTakTerbaca, kuota, galatKuota, claude: Boolean((process.env.ANTHROPIC_API_KEY ?? '').trim()), ffmpeg: cekFfmpeg().ada, root: ROOT};
     }),
   );
   api.get('/meta', bungkus(() => ({preset: PRESET, latar: LATAR, waktu: WAKTU, ekspresi: EKSPRESI, aksi: AKSI, kamera: GERAK_KAMERA, transisi: TRANSISI, partikel: PARTIKEL, properti: PROPERTI})));
