@@ -10,7 +10,7 @@ STEPS = [
     ("script", "Penulisan Naskah"),
     ("images", "Pembuatan Gambar 3D"),
     ("audio", "Voiceover & Subtitle"),
-    ("video", "Animasi Kamera Sinematik"),
+    ("video", "Efek Gerak 2.5D"),
     ("final", "Penggabungan Akhir"),
 ]
 

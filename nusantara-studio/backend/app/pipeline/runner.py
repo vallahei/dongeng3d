@@ -1,4 +1,4 @@
-"""Orkestrasi pipeline: Naskah -> Gambar 3D -> Voiceover & Subtitle -> Animasi Kamera -> Final."""
+"""Orkestrasi pipeline: Naskah -> Gambar 3D -> Voiceover & Subtitle -> Efek Gerak 2.5D -> Final."""
 import json
 import logging
 import traceback
@@ -14,7 +14,7 @@ from .script import write_script
 log = logging.getLogger("studio.runner")
 
 # Bobot progres tiap tahap (total 100)
-W = {"script": (0, 8), "images": (8, 55), "audio": (55, 70), "video": (70, 88), "final": (88, 100)}
+W = {"script": (0, 6), "images": (6, 45), "audio": (45, 55), "video": (55, 92), "final": (92, 100)}
 
 
 def _pct(key: str, frac: float) -> float:
@@ -106,18 +106,22 @@ def run_job(jid: str) -> None:
             jobs.log(jid, f"Catatan: durasi {total:.0f} dtk di luar target 60–90 dtk.")
         jobs.step(jid, "audio", "done", f"{total:.0f} detik · {len(cues)} subtitle", _pct("audio", 1))
 
-        # 4. Animasi kamera sinematik (durasi = panjang narasi tiap adegan) ------------------
+        # 4. Efek gerak 2.5D (durasi = panjang narasi tiap adegan) ---------------------------
         current = "video"
-        jobs.step(jid, "video", "active", f"Menggerakkan kamera 0/{len(scenes)}…", _pct("video", 0))
+        jobs.step(jid, "video", "active", f"Menghidupkan adegan 0/{len(scenes)} (efek gerak 2.5D)…", _pct("video", 0))
         moves = [visuals.camera_move_for(s["index"]) for s in scenes]
         clips = [out / f"clip_{s['index']:02d}.mp4" for s in scenes]
-        _parallel(
-            lambda i: visuals.camera_motion(Path(images[i]["path"]), clips[i], moves[i], lengths[i]),
-            list(range(len(scenes))), 3,
-            lambda d, n: jobs.step(jid, "video", "active", f"Menggerakkan kamera {d}/{n}…", _pct("video", d / n)),
+        depth_src = _parallel(
+            lambda i: visuals.camera_motion(Path(images[i]["path"]), clips[i], moves[i], lengths[i],
+                                            p["mood"], lock["seed"] + i),
+            list(range(len(scenes))), config.MOTION_WORKERS,
+            lambda d, n: jobs.step(jid, "video", "active", f"Menghidupkan adegan {d}/{n} (efek gerak 2.5D)…",
+                                   _pct("video", d / n)),
         )
         jobs.log(jid, "Gerakan kamera: " + ", ".join(moves))
-        jobs.step(jid, "video", "done", f"{len(clips)} klip 1080×1920 · zoom & pan bergantian", _pct("video", 1))
+        jobs.log(jid, f"Peta kedalaman: {', '.join(sorted(set(depth_src)))}")
+        jobs.step(jid, "video", "done", f"{len(clips)} klip 1080×1920 · parallax, angin, kabut & partikel",
+                  _pct("video", 1))
 
         # 5. Penggabungan akhir -----------------------------------------------------------
         current = "final"
@@ -136,7 +140,7 @@ def run_job(jid: str) -> None:
             "script": f"/output/{jid}/script.json",
             "caption": script.get("caption", ""),
             "hashtags": script.get("hashtags", []),
-            "engines": [engine, "edge-tts", "ffmpeg camera motion"],
+            "engines": [engine, "edge-tts", "gerak 2.5D"],
             "demo": demo,
         }
         jobs.step(jid, "final", "done", "Video siap!", 100)

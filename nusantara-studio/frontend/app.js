@@ -4,7 +4,7 @@ const MOOD_META = {
   sejarah: { ic: "🏛️", desc: "kerajaan, tokoh, tradisi" },
   alam: { ic: "🌿", desc: "flora, fauna, fenomena" },
 };
-const STEP_LABELS = ["Penulisan Naskah", "Pembuatan Gambar 3D", "Voiceover & Subtitle", "Animasi Kamera Sinematik", "Penggabungan Akhir"];
+const STEP_LABELS = ["Penulisan Naskah", "Pembuatan Gambar 3D", "Voiceover & Subtitle", "Efek Gerak 2.5D", "Penggabungan Akhir"];
 const STATUS = { done: "selesai", error: "gagal", running: "diproses", queued: "antre" };
 let cfg = null, mood = "misteri", pollTimer = null, currentJob = null;
 
@@ -161,7 +161,7 @@ function renderThumbs(list) {
   const t = $("#thumbs");
   if (t.childElementCount === list.length) return;
   t.innerHTML = list.slice(0, 15).map((u) => `<img src="${u}" alt="">`).join("");
-  $("#phText").textContent = "Gambar 3D sudah jadi — merekam narasi & menggerakkan kamera…";
+  $("#phText").textContent = "Gambar 3D sudah jadi — merekam narasi & menghidupkan adegan…";
 }
 
 function renderScript(s) {

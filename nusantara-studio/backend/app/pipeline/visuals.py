@@ -1,9 +1,9 @@
-"""Tahap 2 & 4 — Gambar 3D gratis (Pollinations.ai, model flux) dan animasi kamera sinematik (FFmpeg).
+"""Tahap 2 & 4 — Gambar 3D gratis (Pollinations.ai, model flux) dan efek gerak 2.5D.
 
 Gambar diunduh langsung dalam ukuran 1080x1920 (9:16) tanpa API key. Bila server sibuk,
 unduhan diulang otomatis dengan jeda bertahap. Setiap gambar lalu dinormalisasi ke 1080x1920
-dan dihidupkan dengan gerakan kamera halus (zoom-in, pan, zoom-out bergantian) yang durasinya
-mengikuti panjang narasi adegan masing-masing.
+dan dihidupkan dengan efek gerak 2.5D (kamera parallax, angin, kabut, partikel, cahaya) yang
+durasinya mengikuti panjang narasi adegan masing-masing.
 """
 import io
 import logging
@@ -98,65 +98,14 @@ def camera_move_for(index: int) -> str:
     return CAMERA_MOVES[index % len(CAMERA_MOVES)]
 
 
-def _ease(t: float) -> float:
-    """Kurva ease-in-out (sinus) agar kamera mulai & berhenti dengan lembut."""
-    return (1 - math.cos(math.pi * min(max(t, 0.0), 1.0))) / 2
+def camera_motion(img: Path, dest: Path, move: str, seconds: float, mood: str = "alam", seed: int = 0) -> str:
+    """Hidupkan gambar adegan dengan efek gerak 2.5D (parallax kedalaman + atmosfer), lihat motion.py.
 
-
-def _camera_path(move: str, t: float) -> tuple[float, float, float]:
-    """(zoom, posisi_x 0..1, posisi_y 0..1) pada waktu t (0..1)."""
-    e = _ease(t)
-    if move == "zoom-out":
-        return 1.18 - 0.18 * e, 0.5, 0.5
-    if move == "pan-right":
-        return 1.14 + 0.03 * e, 0.08 + 0.84 * e, 0.5
-    if move == "pan-left":
-        return 1.14 + 0.03 * e, 0.92 - 0.84 * e, 0.5
-    return 1.0 + 0.18 * e, 0.5, 0.45 + 0.05 * e  # zoom-in, sedikit turun ke subjek
-
-
-def camera_motion(img: Path, dest: Path, move: str, seconds: float) -> None:
-    """Hidupkan gambar diam dengan gerakan kamera sinematik halus selama `seconds` (= durasi narasi).
-
-    Setiap frame dirender dengan transformasi sub-piksel (Pillow, sumber di-upscale Lanczos) lalu dialirkan ke FFmpeg,
-    sehingga zoom/pan benar-benar mulus tanpa getaran pembulatan piksel ala filter zoompan.
+    Mengembalikan sumber peta kedalaman ("depth-anything-v2" atau "heuristik").
     """
-    import subprocess
+    from .motion import render_scene
 
-    W, H, fps = config.WIDTH, config.HEIGHT, config.FPS
-    frames = max(int(round(seconds * fps)), 2)
-    src = Image.open(img).convert("RGB")
-    # Area dasar: potongan 9:16 terbesar dari gambar sumber (gpt-image-1 = 2:3 -> dipotong ke 9:16)
-    sw, sh = src.size
-    if sw / sh > W / H:
-        bw, bh = sh * W / H, float(sh)
-    else:
-        bw, bh = float(sw), sw * H / W
-    # Upscale sekali ke resolusi lebih tinggi agar detail tetap tajam saat zoom
-    scale = max(1.0, 1.25 * W / bw)
-    if scale > 1.0:
-        src = src.resize((round(sw * scale), round(sh * scale)), Image.LANCZOS)
-        sw, sh, bw, bh = src.size[0], src.size[1], bw * scale, bh * scale
-    ox, oy = (sw - bw) / 2, (sh - bh) / 2
-
-    cmd = ["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24",
-           "-s", f"{W}x{H}", "-r", str(fps), "-i", "-", "-c:v", "libx264", "-preset", "veryfast",
-           "-crf", "18", "-pix_fmt", "yuv420p", str(dest)]
-    proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stderr=subprocess.PIPE)
-    try:
-        for n in range(frames):
-            z, px, py = _camera_path(move, n / (frames - 1))
-            cw, ch = bw / z, bh / z
-            x0 = ox + (bw - cw) * px
-            y0 = oy + (bh - ch) * py
-            frame = src.transform((W, H), Image.EXTENT, (x0, y0, x0 + cw, y0 + ch), Image.BILINEAR)
-            proc.stdin.write(frame.tobytes())
-        proc.stdin.close()
-    except BrokenPipeError:
-        pass
-    err = proc.stderr.read().decode(errors="ignore")
-    if proc.wait() != 0:
-        raise RuntimeError(f"FFmpeg gagal membuat animasi kamera: {err[-800:]}")
+    return render_scene(img, dest, move, seconds, mood, seed)
 
 
 # ---------------------------------------------------------------- placeholder demo

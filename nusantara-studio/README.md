@@ -9,7 +9,7 @@ Topik ─► Naskah (Google Gemini 2.5 Flash, gratis) ─► Art Direction Lock
       ─► Gambar 3D 1080×1920 (Pollinations.ai / flux, gratis tanpa kunci, retry otomatis)
       ─► Voiceover (edge-tts: id-ID-ArdiNeural / id-ID-GadisNeural, gratis) + Subtitle .srt
       ─► Mix musik (auto-loop + fade-out)
-      ─► Animasi kamera sinematik (zoom-in / pan / zoom-out, durasi = panjang narasi)
+      ─► Efek gerak 2.5D: parallax kedalaman + angin + kabut + partikel + cahaya (durasi = panjang narasi)
       ─► FFmpeg: gabung, burn-in subtitle, watermark ─► video_tiktok.mp4
 ```
 
@@ -49,7 +49,7 @@ Buat kunci gratis di **https://aistudio.google.com/apikey** (tanpa kartu kredit)
 | Naskah | Google Gemini `gemini-2.5-flash` (tier gratis) | `GEMINI_API_KEY` |
 | Gambar 3D | Pollinations.ai, model `flux`, 1080×1920 | tidak perlu |
 | Suara narator | edge-tts: `id-ID-ArdiNeural` (pria), `id-ID-GadisNeural` (wanita) | tidak perlu |
-| Animasi & render | FFmpeg + Pillow (lokal) | tidak perlu |
+| Efek gerak 2.5D & render | OpenCV + Depth Anything V2 (ONNX, CPU) + FFmpeg (lokal) | tidak perlu |
 
 Pengaturan opsional di `.env`:
 - `GEMINI_MODEL` (default `gemini-2.5-flash`)
@@ -57,6 +57,8 @@ Pengaturan opsional di `.env`:
 - `IMAGE_CONCURRENCY` (default 1, sesuai batas tier anonim)
 - `IMAGE_RETRIES` (default 6)
 - `IMAGE_TIMEOUT` (detik, default 180)
+- `DEPTH_MODEL` (`auto` atau `off`)
+- `MOTION_WORKERS` (jumlah adegan yang dirender bersamaan, default 2)
 
 Semua layanan di atas perlu koneksi internet.
 
@@ -76,12 +78,19 @@ Jika sebuah adegan tetap gagal, adegan itu memakai gambar cadangan agar render s
   9:16 vertical aspect ratio"*, pencahayaan sesuai nuansa, *character sheet* tokoh utama, latar, dan palet warna
   disisipkan ke setiap prompt gambar. **Seed yang sama** dipakai di semua adegan agar gaya flux konsisten
   (`output/<job>/art_lock.json`, `image_prompts.json`).
-- **Animasi kamera sinematik**: setiap gambar diberi gerakan kamera bergantian: zoom-in, pan kanan,
-  zoom-out, lalu pan kiri. Gerakannya memakai kurva *ease-in-out* dan dirender sub-piksel sehingga mulus tanpa getar.
-  Durasi tiap klip mengikuti panjang narasi adegannya (minimal 5 detik). Semua klip (Adegan 1–15)
-  dinormalisasi ke 1080×1920 @30fps dan disambung ulang dengan timestamp baru, sehingga tidak ada adegan yang macet.
-- **Suara narator (edge-tts)**: Pria Berwibawa dan Pria Santai memakai Ardi, Wanita Hangat dan Wanita Misterius memakai Gadis,
-  dengan nada dan tempo yang berbeda per karakter. Kecepatan 0.9x–1.2x diatur lewat parameter `rate` edge-tts.
+- **Efek gerak 2.5D (gratis, tanpa AI video)**: setiap gambar diubah menjadi adegan yang terasa hidup, bukan slide foto.
+  - **Kamera parallax 3D**: peta kedalaman dibuat dari model Depth Anything V2 (ONNX ~27 MB, diunduh sekali,
+    berjalan di CPU). Objek dekat bergeser dan membesar lebih cepat daripada latar, sehingga gambar terasa punya ruang.
+    Gerakan kamera bergantian: dolly-in, pan kanan, dolly-out, pan kiri. Jika model tidak bisa diunduh,
+    kedalaman diperkirakan secara heuristik (`DEPTH_MODEL=off` untuk memaksa cara ini).
+  - **Angin**: pepohonan dan latar jauh di bagian atas bergoyang pelan.
+  - **Atmosfer sesuai nuansa**:
+    - Misteri: kabut tebal, kunang-kunang berkedip, kerlip cahaya obor.
+    - Sejarah: debu emas melayang dan berkas cahaya (god rays) yang bergeser.
+    - Alam: kabut tipis, serbuk sari, daun gugur, dan berkas cahaya.
+  - Durasi tiap klip mengikuti panjang narasi adegannya (minimal 5 detik). Semua klip (Adegan 1–15)
+    dinormalisasi ke 1080×1920 @30fps dan disambung ulang dengan timestamp baru, sehingga tidak ada adegan yang macet.
+  - Karakternya sendiri tidak beranimasi, karena itu butuh AI video berbayar atau GPU.
 - **Subtitle TikTok**: 3–5 kata per tampilan, disinkronkan ke waktu tiap kata dari edge-tts, font Inter Black dengan outline hitam tebal dan efek *pop*,
   di-burn-in ke video. File `.srt` juga bisa diunduh.
 - **Musik latar**: unggah `.mp3`/`.wav` (dinormalisasi, di-loop otomatis, fade-in/out) dengan volume
@@ -101,7 +110,8 @@ nusantara-studio/
 │   └── pipeline/
 │       ├── script.py      # 1. naskah (Google Gemini)
 │       ├── artlock.py     #    kunci gaya visual & prompt
-│       ├── visuals.py     # 2. gambar Pollinations.ai · 4. animasi kamera sinematik
+│       ├── visuals.py     # 2. gambar Pollinations.ai
+│       ├── motion.py      # 4. efek gerak 2.5D (parallax, angin, kabut, partikel, cahaya)
 │       ├── audio.py       # 3. edge-tts, subtitle .srt/.ass, mixing musik
 │       ├── assemble.py    # 5. FFmpeg: normalisasi, concat, burn-in, watermark
 │       └── runner.py      #    orkestrasi + progres
@@ -121,4 +131,4 @@ Biayanya **Rp0**. Satu video (13–15 adegan) memerlukan:
 - 13–15 gambar Pollinations, sekitar 10–30 detik per gambar dan diproses berurutan agar tidak terkena batas;
 - 13–15 potongan suara edge-tts.
 
-Animasi kamera dirender lokal oleh CPU, sekitar 5–10 detik per adegan. Total waktu produksi biasanya 5–10 menit.
+Efek gerak 2.5D dirender lokal oleh CPU, sekitar 10–20 detik per adegan. Total waktu produksi biasanya 7–15 menit.
