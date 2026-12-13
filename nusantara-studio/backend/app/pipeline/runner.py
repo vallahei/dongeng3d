@@ -1,4 +1,4 @@
-"""Orkestrasi pipeline: Naskah -> Gambar 3D -> Animasi -> Voiceover & Subtitle -> Final."""
+"""Orkestrasi pipeline: Naskah -> Gambar 3D -> Voiceover & Subtitle -> Animasi Kamera -> Final."""
 import json
 import logging
 import traceback
@@ -14,7 +14,7 @@ from .script import write_script
 log = logging.getLogger("studio.runner")
 
 # Bobot progres tiap tahap (total 100)
-W = {"script": (0, 8), "images": (8, 35), "video": (35, 70), "audio": (70, 85), "final": (85, 100)}
+W = {"script": (0, 8), "images": (8, 55), "audio": (55, 70), "video": (70, 88), "final": (88, 100)}
 
 
 def _pct(key: str, frac: float) -> float:
@@ -43,9 +43,8 @@ def run_job(jid: str) -> None:
     try:
         jobs.update(jid, status="running")
         demo = config.demo_mode()
-        if demo["openai"] or demo["fal"]:
-            missing = [k for k, v in (("OPENAI_API_KEY", demo["openai"]), ("FAL_KEY", demo["fal"])) if v]
-            jobs.log(jid, f"MODE DEMO aktif (belum diisi: {', '.join(missing)}).")
+        if demo["openai"]:
+            jobs.log(jid, "MODE DEMO aktif (OPENAI_API_KEY belum diisi).")
 
         # 1. Naskah + Art Direction Lock -------------------------------------------------
         jobs.step(jid, "script", "active", "Menyusun naskah dokumenter…", _pct("script", 0.1))
@@ -64,25 +63,19 @@ def run_job(jid: str) -> None:
         current = "images"
         jobs.step(jid, "images", "active", f"Membuat gambar 3D 0/{len(scenes)}…", _pct("images", 0))
         images = _parallel(
-            lambda s: visuals.generate_image(lock, s, out), scenes, config.FAL_CONCURRENCY,
+            lambda s: visuals.generate_image(lock, s, out), scenes, config.IMAGE_CONCURRENCY,
             lambda d, n: jobs.step(jid, "images", "active", f"Membuat gambar 3D {d}/{n}…", _pct("images", d / n)),
         )
         jobs.update(jid, previews=[f"/output/{jid}/{Path(i['path']).name}" for i in images])
-        jobs.step(jid, "images", "done", f"{len(images)} gambar 3D", _pct("images", 1))
+        (out / "image_prompts.json").write_text(json.dumps(
+            [{k: (str(v) if isinstance(v, Path) else v) for k, v in i.items()} for i in images],
+            ensure_ascii=False, indent=2), encoding="utf-8")
+        fallback = sum(1 for i in images if i["engine"] == "placeholder")
+        engine = images[0]["engine"] if not fallback else ("placeholder (mode demo)" if fallback == len(images) else f"{config.OPENAI_IMAGE_MODEL} ({fallback} placeholder)")
+        jobs.log(jid, f"Gambar 3D dibuat dengan: {engine}")
+        jobs.step(jid, "images", "done", f"{len(images)} gambar 3D · {engine}", _pct("images", 1))
 
-        # 3. Image-to-video -----------------------------------------------------------------
-        current = "video"
-        jobs.step(jid, "video", "active", f"Menganimasikan klip 0/{len(scenes)}…", _pct("video", 0))
-        clips = _parallel(
-            lambda pair: visuals.generate_clip(lock, pair[0], pair[1], out), list(zip(scenes, images)),
-            config.FAL_CONCURRENCY,
-            lambda d, n: jobs.step(jid, "video", "active", f"Menganimasikan klip {d}/{n}…", _pct("video", d / n)),
-        )
-        engines = sorted({c["engine"] for c in clips})
-        jobs.log(jid, f"Klip video dibuat dengan: {', '.join(engines)}")
-        jobs.step(jid, "video", "done", f"{len(clips)} klip ({', '.join(engines)})", _pct("video", 1))
-
-        # 4. Voiceover, subtitle, musik --------------------------------------------------------
+        # 3. Voiceover, subtitle, musik --------------------------------------------------------
         current = "audio"
         jobs.step(jid, "audio", "active", "Merekam narasi…", _pct("audio", 0))
         vo_paths = [out / f"vo_{s['index']:02d}.wav" for s in scenes]
@@ -109,22 +102,26 @@ def run_job(jid: str) -> None:
             jobs.log(jid, f"Catatan: durasi {total:.0f} dtk di luar target 60–90 dtk.")
         jobs.step(jid, "audio", "done", f"{total:.0f} detik · {len(cues)} subtitle", _pct("audio", 1))
 
+        # 4. Animasi kamera sinematik (durasi = panjang narasi tiap adegan) ------------------
+        current = "video"
+        jobs.step(jid, "video", "active", f"Menggerakkan kamera 0/{len(scenes)}…", _pct("video", 0))
+        moves = [visuals.camera_move_for(s["index"]) for s in scenes]
+        clips = [out / f"clip_{s['index']:02d}.mp4" for s in scenes]
+        _parallel(
+            lambda i: visuals.camera_motion(Path(images[i]["path"]), clips[i], moves[i], lengths[i]),
+            list(range(len(scenes))), 3,
+            lambda d, n: jobs.step(jid, "video", "active", f"Menggerakkan kamera {d}/{n}…", _pct("video", d / n)),
+        )
+        jobs.log(jid, "Gerakan kamera: " + ", ".join(moves))
+        jobs.step(jid, "video", "done", f"{len(clips)} klip · zoom & pan bergantian", _pct("video", 1))
+
         # 5. Penggabungan akhir -----------------------------------------------------------
         current = "final"
-        jobs.step(jid, "final", "active", "Menyelaraskan klip 9:16…", _pct("final", 0))
-        norm = []
-        for i, (c, L) in enumerate(zip(clips, lengths)):
-            dest = out / f"norm_{i:02d}.mp4"
-            assemble.normalize_clip(Path(c["path"]), L, dest)
-            norm.append(dest)
-            jobs.step(jid, "final", "active", f"Menyelaraskan klip {i + 1}/{len(clips)}…",
-                      _pct("final", 0.5 * (i + 1) / len(clips)))
-        assemble.concat_clips(norm, out / "video_silent.mp4")
+        jobs.step(jid, "final", "active", "Menyambung klip 9:16…", _pct("final", 0.1))
+        assemble.concat_clips(clips, out / "video_silent.mp4")
         jobs.step(jid, "final", "active", "Burn-in subtitle, watermark & render akhir…", _pct("final", 0.6))
         final = out / "video_tiktok.mp4"
         assemble.final_render(out, out / "video_silent.mp4", out / "audio_mix.wav", out / "subtitles.ass", final)
-        for f in norm:
-            f.unlink(missing_ok=True)
 
         result = {
             "title": script["title"],
@@ -135,7 +132,7 @@ def run_job(jid: str) -> None:
             "script": f"/output/{jid}/script.json",
             "caption": script.get("caption", ""),
             "hashtags": script.get("hashtags", []),
-            "engines": engines,
+            "engines": [images[0]["engine"], "ffmpeg camera motion"],
             "demo": demo,
         }
         jobs.step(jid, "final", "done", "Video siap!", 100)

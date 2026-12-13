@@ -1,8 +1,10 @@
-"""Tahap 2 & 3 — Gambar 3D (Fal.ai Flux) lalu Image-to-Video (Kling / Luma via Fal.ai).
+"""Tahap 2 & 4 — Gambar 3D (OpenAI Images API) dan animasi kamera sinematik (FFmpeg).
 
-Bila FAL_KEY kosong atau sebuah klip gagal dibuat, sistem memakai fallback
-animasi kamera "Ken Burns" (push/pan halus) dengan FFmpeg agar video tetap jadi.
+Gambar dibuat dengan dall-e-3 (1024x1792, 9:16) atau gpt-image-1 (1024x1536, dipotong ke 9:16).
+Setiap gambar lalu dihidupkan dengan gerakan kamera halus (zoom-in, pan, zoom-out bergantian)
+yang durasinya mengikuti panjang narasi adegan masing-masing.
 """
+import base64
 import logging
 import math
 import random
@@ -12,93 +14,135 @@ import requests
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 from .. import config
-from .artlock import image_prompt, motion_prompt
-from .ffmpeg_utils import run
+from .artlock import image_prompt, simple_prompt
 
 log = logging.getLogger("studio.visuals")
 
-
-def _download(url: str, dest: Path) -> Path:
-    with requests.get(url, stream=True, timeout=300) as r:
-        r.raise_for_status()
-        with open(dest, "wb") as f:
-            for chunk in r.iter_content(1 << 16):
-                f.write(chunk)
-    return dest
+IMAGE_SIZES = {"dall-e-3": "1024x1792"}  # model lain (gpt-image-1, dst.) memakai 1024x1536
+DEFAULT_QUALITY = {"dall-e-3": "hd", "gpt-image-1": "high"}
 
 
 # ---------------------------------------------------------------- gambar 3D
 def generate_image(lock: dict, scene: dict, out_dir: Path) -> dict:
     dest = out_dir / f"scene_{scene['index']:02d}.png"
     prompt = image_prompt(lock, scene)
-    if not config.FAL_KEY:
+    if not config.OPENAI_API_KEY:
         _placeholder_image(scene, lock, dest)
-        return {"path": dest, "url": None, "prompt": prompt}
+        return {"path": dest, "prompt": prompt, "engine": "placeholder"}
 
-    import fal_client
+    from openai import BadRequestError, OpenAI
 
-    result = fal_client.subscribe(
-        config.FAL_IMAGE_MODEL,
-        arguments={
-            "prompt": prompt,
-            "image_size": "portrait_16_9",
-            "num_inference_steps": 28,
-            "guidance_scale": 3.5,
-            "seed": lock["seed"],
-            "num_images": 1,
-            "enable_safety_checker": True,
-            "output_format": "png",
-        },
-    )
-    url = result["images"][0]["url"]
-    _download(url, dest)
-    return {"path": dest, "url": url, "prompt": prompt}
-
-
-# ---------------------------------------------------------------- video
-def generate_clip(lock: dict, scene: dict, image: dict, out_dir: Path) -> dict:
-    dest = out_dir / f"clip_{scene['index']:02d}.mp4"
-    if config.FAL_KEY and image.get("url"):
+    client = OpenAI(api_key=config.OPENAI_API_KEY)
+    model = config.OPENAI_IMAGE_MODEL
+    try:
+        revised = _openai_image(client, model, prompt, dest)
+    except BadRequestError as exc:
+        # Biasanya karena filter konten: coba lagi dengan prompt yang lebih sederhana
+        log.warning("Gambar adegan %s ditolak (%s); mencoba prompt sederhana.", scene["index"], exc)
+        prompt = simple_prompt(lock, scene)
         try:
-            import fal_client
-
-            model = config.FAL_VIDEO_MODEL
-            args = {"prompt": motion_prompt(lock, scene), "image_url": image["url"]}
-            if "kling" in model:
-                args.update({"duration": "5", "negative_prompt": "blur, distort, low quality, text, watermark",
-                             "cfg_scale": 0.5})
-            elif "luma" in model:
-                args.update({"aspect_ratio": "9:16"})
-            result = fal_client.subscribe(model, arguments=args)
-            _download(result["video"]["url"], dest)
-            return {"path": dest, "engine": model.split("/")[1] if "/" in model else model}
-        except Exception as exc:  # noqa: BLE001
-            log.warning("Image-to-video gagal untuk adegan %s (%s); memakai Ken Burns.", scene["index"], exc)
-    ken_burns(image["path"], dest, scene.get("camera", "slow push in"), config.SCENE_SECONDS, scene["index"])
-    return {"path": dest, "engine": "ken-burns"}
+            revised = _openai_image(client, model, prompt, dest)
+        except BadRequestError as exc2:
+            log.warning("Adegan %s tetap ditolak (%s); memakai placeholder.", scene["index"], exc2)
+            _placeholder_image(scene, lock, dest)
+            return {"path": dest, "prompt": prompt, "engine": "placeholder"}
+    return {"path": dest, "prompt": prompt, "revised_prompt": revised, "engine": model}
 
 
-def ken_burns(img: Path, dest: Path, camera: str, seconds: float, idx: int = 0) -> None:
-    W, H, fps = config.WIDTH, config.HEIGHT, config.FPS
-    frames = int(round(seconds * fps))
-    d = max(frames - 1, 1)
-    p = f"(on/{d})"
-    zin = f"1+0.14*{p}"
-    cam = camera.lower()
-    if "pull" in cam:
-        z, x, y = f"1.14-0.14*{p}", "iw/2-(iw/zoom/2)", "ih/2-(ih/zoom/2)"
-    elif "left" in cam:
-        z, x, y = "1.12", f"(iw-iw/zoom)*(1-{p})", "ih/2-(ih/zoom/2)"
-    elif "right" in cam:
-        z, x, y = "1.12", f"(iw-iw/zoom)*{p}", "ih/2-(ih/zoom/2)"
-    elif "tilt" in cam:
-        z, x, y = "1.12", "iw/2-(iw/zoom/2)", f"(ih-ih/zoom)*(1-{p})"
+def _openai_image(client, model: str, prompt: str, dest: Path) -> str | None:
+    kwargs = {
+        "model": model,
+        "prompt": prompt[:3900],
+        "size": IMAGE_SIZES.get(model, "1024x1536"),
+        "n": 1,
+    }
+    quality = config.OPENAI_IMAGE_QUALITY or DEFAULT_QUALITY.get(model)
+    if quality:
+        kwargs["quality"] = quality
+    if model == "dall-e-3":
+        kwargs["style"] = "vivid"
+        kwargs["response_format"] = "b64_json"
+    resp = client.images.generate(**kwargs)
+    item = resp.data[0]
+    if getattr(item, "b64_json", None):
+        dest.write_bytes(base64.b64decode(item.b64_json))
+    elif getattr(item, "url", None):
+        r = requests.get(item.url, timeout=120)
+        r.raise_for_status()
+        dest.write_bytes(r.content)
     else:
-        z, x, y = zin, "iw/2-(iw/zoom/2)", "ih/2-(ih/zoom/2)"
-    vf = (f"scale={W * 2}:{H * 2}:force_original_aspect_ratio=increase,crop={W * 2}:{H * 2},"
-          f"zoompan=z='{z}':x='{x}':y='{y}':d={frames}:s={W}x{H}:fps={fps},format=yuv420p")
-    run(["-loop", "1", "-i", img, "-vf", vf, "-frames:v", frames, "-c:v", "libx264",
-         "-preset", "veryfast", "-crf", "20", dest])
+        raise RuntimeError("OpenAI Images tidak mengembalikan gambar.")
+    return getattr(item, "revised_prompt", None)
+
+
+# ---------------------------------------------------------------- gerakan kamera
+CAMERA_MOVES = ["zoom-in", "pan-right", "zoom-out", "pan-left"]
+
+
+def camera_move_for(index: int) -> str:
+    """Gerakan kamera bergantian per adegan agar video terasa dinamis."""
+    return CAMERA_MOVES[index % len(CAMERA_MOVES)]
+
+
+def _ease(t: float) -> float:
+    """Kurva ease-in-out (sinus) agar kamera mulai & berhenti dengan lembut."""
+    return (1 - math.cos(math.pi * min(max(t, 0.0), 1.0))) / 2
+
+
+def _camera_path(move: str, t: float) -> tuple[float, float, float]:
+    """(zoom, posisi_x 0..1, posisi_y 0..1) pada waktu t (0..1)."""
+    e = _ease(t)
+    if move == "zoom-out":
+        return 1.18 - 0.18 * e, 0.5, 0.5
+    if move == "pan-right":
+        return 1.14 + 0.03 * e, 0.08 + 0.84 * e, 0.5
+    if move == "pan-left":
+        return 1.14 + 0.03 * e, 0.92 - 0.84 * e, 0.5
+    return 1.0 + 0.18 * e, 0.5, 0.45 + 0.05 * e  # zoom-in, sedikit turun ke subjek
+
+
+def camera_motion(img: Path, dest: Path, move: str, seconds: float) -> None:
+    """Hidupkan gambar diam dengan gerakan kamera sinematik halus selama `seconds` (= durasi narasi).
+
+    Setiap frame dirender dengan transformasi sub-piksel (Pillow, sumber di-upscale Lanczos) lalu dialirkan ke FFmpeg,
+    sehingga zoom/pan benar-benar mulus tanpa getaran pembulatan piksel ala filter zoompan.
+    """
+    import subprocess
+
+    W, H, fps = config.WIDTH, config.HEIGHT, config.FPS
+    frames = max(int(round(seconds * fps)), 2)
+    src = Image.open(img).convert("RGB")
+    # Area dasar: potongan 9:16 terbesar dari gambar sumber (gpt-image-1 = 2:3 -> dipotong ke 9:16)
+    sw, sh = src.size
+    if sw / sh > W / H:
+        bw, bh = sh * W / H, float(sh)
+    else:
+        bw, bh = float(sw), sw * H / W
+    # Upscale sekali ke resolusi lebih tinggi agar detail tetap tajam saat zoom
+    scale = max(1.0, 1.25 * W / bw)
+    if scale > 1.0:
+        src = src.resize((round(sw * scale), round(sh * scale)), Image.LANCZOS)
+        sw, sh, bw, bh = src.size[0], src.size[1], bw * scale, bh * scale
+    ox, oy = (sw - bw) / 2, (sh - bh) / 2
+
+    cmd = ["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24",
+           "-s", f"{W}x{H}", "-r", str(fps), "-i", "-", "-c:v", "libx264", "-preset", "veryfast",
+           "-crf", "18", "-pix_fmt", "yuv420p", str(dest)]
+    proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stderr=subprocess.PIPE)
+    try:
+        for n in range(frames):
+            z, px, py = _camera_path(move, n / (frames - 1))
+            cw, ch = bw / z, bh / z
+            x0 = ox + (bw - cw) * px
+            y0 = oy + (bh - ch) * py
+            frame = src.transform((W, H), Image.EXTENT, (x0, y0, x0 + cw, y0 + ch), Image.BILINEAR)
+            proc.stdin.write(frame.tobytes())
+        proc.stdin.close()
+    except BrokenPipeError:
+        pass
+    err = proc.stderr.read().decode(errors="ignore")
+    if proc.wait() != 0:
+        raise RuntimeError(f"FFmpeg gagal membuat animasi kamera: {err[-800:]}")
 
 
 # ---------------------------------------------------------------- placeholder demo

@@ -4,21 +4,7 @@ import shutil
 from pathlib import Path
 
 from .. import config
-from .ffmpeg_utils import duration, run
-
-MAX_SLOWDOWN = 1.6  # klip diperlambat halus maksimal 1.6x, sisanya freeze frame terakhir
-
-
-def normalize_clip(src: Path, length: float, dest: Path) -> None:
-    W, H, fps = config.WIDTH, config.HEIGHT, config.FPS
-    d = duration(src)
-    factor = min(max(length / d, 0.5), MAX_SLOWDOWN) if d > 0 else 1.0
-    vf = (f"setpts={factor:.4f}*PTS,scale={W}:{H}:force_original_aspect_ratio=increase:flags=lanczos,"
-          f"crop={W}:{H},fps={fps},tpad=stop_mode=clone:stop_duration={length:.2f},"
-          f"trim=duration={length:.3f},setpts=PTS-STARTPTS,setsar=1,format=yuv420p")
-    run(["-i", src, "-an", "-vf", vf, "-c:v", "libx264", "-preset", "veryfast", "-crf", "18",
-         "-r", fps, dest])
-
+from .ffmpeg_utils import run
 
 def concat_clips(clips: list[Path], dest: Path) -> None:
     lst = dest.with_suffix(".txt")

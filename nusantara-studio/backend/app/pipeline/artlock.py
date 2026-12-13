@@ -8,7 +8,7 @@ NEGATIVE = "no text, no letters, no watermark, no logo, no subtitles, no frame b
 
 def build_lock(script: dict, mood: str, topic: str) -> dict:
     ad = script.get("art_direction", {})
-    # Seed tetap per proyek -> gaya render & wajah tokoh lebih konsisten antar adegan
+    # Seed tetap per proyek (dipakai untuk placeholder mode demo & pelacakan proyek)
     seed = int(hashlib.sha1(f"{topic}|{ad.get('character_sheet', '')}".encode()).hexdigest()[:8], 16) % 2_000_000_000
     return {
         "style": config.STYLE_LOCK,
@@ -23,20 +23,23 @@ def build_lock(script: dict, mood: str, topic: str) -> dict:
 
 
 def image_prompt(lock: dict, scene: dict) -> str:
+    """Prompt lengkap: gaya terkunci + lembar karakter + latar + palet + adegan."""
     parts = [
-        lock["style"],
-        lock["lighting"],
-        f"Consistent main character ({lock['main_subject']}): {lock['character_sheet']}" if lock["character_sheet"] else "",
+        f"Vertical 9:16 portrait composition. Art style (locked for the whole series): {lock['style']}",
+        f"Lighting: {lock['lighting']}",
+        f"Consistent main character ({lock['main_subject']}), identical in every scene: {lock['character_sheet']}"
+        if lock["character_sheet"] else "",
         f"Setting: {lock['setting']}" if lock["setting"] else "",
         f"Color palette: {lock['palette']}" if lock["palette"] else "",
         f"Scene: {scene['visual_prompt']}",
-        "Same art style, same character design and costume as every other scene in this series",
-        lock["negative"],
+        "Keep exactly the same art style, character face, costume and colors as every other scene in this series",
+        "Full-bleed image filling the whole frame, " + lock["negative"],
     ]
     return ". ".join(p.strip().rstrip(".") for p in parts if p) + "."
 
 
-def motion_prompt(lock: dict, scene: dict) -> str:
-    return (f"{scene.get('camera', 'slow push in')}, smooth cinematic camera movement, subtle ambient motion "
-            f"(drifting fog, swaying leaves, flickering light), keep the character consistent, "
-            f"{lock['style']}. {scene['visual_prompt']}")
+def simple_prompt(lock: dict, scene: dict) -> str:
+    """Prompt cadangan yang lebih aman bila prompt utama ditolak filter konten."""
+    return (f"Vertical 9:16 {lock['style']}. {lock['lighting']}. "
+            f"A peaceful, family-friendly scene from Indonesian folklore and nature: {lock['setting']}. "
+            f"{lock['negative']}.")
