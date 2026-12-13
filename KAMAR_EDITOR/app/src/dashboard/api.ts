@@ -36,6 +36,7 @@ export interface Voice {
 
 export interface Status {
   elevenlabs: boolean;
+  catatanEnv?: string[];
   kuota: {terpakai: number; batas: number; sisa: number; paket: string; reset?: string} | null;
   galatKuota: string | null;
   claude: boolean;

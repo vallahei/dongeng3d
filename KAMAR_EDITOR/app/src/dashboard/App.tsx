@@ -49,8 +49,18 @@ export const App: React.FC = () => {
     muatStatus();
     muatDaftar();
     api.meta().then(setMeta);
-    api.voices().then(setVoices).catch((e) => setGalat(`Daftar voice ElevenLabs gagal dimuat: ${e.message}`));
   }, [muatStatus, muatDaftar]);
+
+  // Selama kunci ElevenLabs belum terbaca / belum valid, cek ulang tiap 5 detik (edit .env tanpa restart).
+  const elOk = Boolean(status?.elevenlabs && status.kuota);
+  useEffect(() => {
+    if (elOk) return;
+    const t = setInterval(muatStatus, 5000);
+    return () => clearInterval(t);
+  }, [elOk, muatStatus]);
+  useEffect(() => {
+    if (status?.elevenlabs && voices.length === 0) api.voices().then(setVoices).catch((e) => setGalat(`Daftar voice ElevenLabs gagal dimuat: ${e.message}`));
+  }, [status?.elevenlabs, voices.length]);
 
   useEffect(() => {
     if (!aktif && daftar.length) setAktif(daftar[0].nama);
@@ -190,6 +200,20 @@ export const App: React.FC = () => {
         </div>
         <div className="simpan">{aktif ? (menyimpan === 'tersimpan' ? '● tersimpan' : menyimpan === 'menyimpan' ? '○ menyimpan…' : '✕ gagal menyimpan') : ''}</div>
       </header>
+
+      {status && (!status.elevenlabs || status.galatKuota || status.catatanEnv?.length) ? (
+        <div className="banner-env">
+          {!status.elevenlabs ? (
+            <div>
+              ⚠ Kunci ElevenLabs belum terbaca. Buka <code>{status.root}\.env</code> dengan Notepad, isi baris <code>ELEVENLABS_API_KEY=sk_…</code>, lalu simpan (Ctrl+S). Halaman ini mengecek ulang otomatis.
+            </div>
+          ) : null}
+          {status.elevenlabs && status.galatKuota ? <div>⚠ {status.galatKuota}</div> : null}
+          {(status.catatanEnv ?? []).map((c) => (
+            <div key={c}>ℹ {c}</div>
+          ))}
+        </div>
+      ) : null}
 
       <aside className="kiri">
         <button className="tombol utama penuh" onClick={() => setModalBaru(true)} disabled={sibuk}>

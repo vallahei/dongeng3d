@@ -1,5 +1,5 @@
 // Dashboard "KAMAR EDITOR": server Express + Vite (mode middleware) di http://localhost:3000
-import '../env-setup';
+import {muatEnv, catatanEnv} from '../env-setup';
 import fs from 'node:fs';
 import path from 'node:path';
 import {spawn} from 'node:child_process';
@@ -128,6 +128,7 @@ async function main() {
   api.get(
     '/status',
     bungkus(async () => {
+      muatEnv(); // .env yang baru diedit langsung terbaca tanpa restart
       let kuota: el.InfoKuota | null = null;
       let galatKuota: string | null = null;
       if (el.adaKey()) {
@@ -137,7 +138,7 @@ async function main() {
           galatKuota = e instanceof Error ? e.message : String(e);
         }
       }
-      return {elevenlabs: el.adaKey(), kuota, galatKuota, claude: Boolean((process.env.ANTHROPIC_API_KEY ?? '').trim()), ffmpeg: cekFfmpeg().ada, root: ROOT};
+      return {elevenlabs: el.adaKey(), catatanEnv: [...catatanEnv], kuota, galatKuota, claude: Boolean((process.env.ANTHROPIC_API_KEY ?? '').trim()), ffmpeg: cekFfmpeg().ada, root: ROOT};
     }),
   );
   api.get('/meta', bungkus(() => ({preset: PRESET, latar: LATAR, waktu: WAKTU, ekspresi: EKSPRESI, aksi: AKSI, kamera: GERAK_KAMERA, transisi: TRANSISI, partikel: PARTIKEL, properti: PROPERTI})));

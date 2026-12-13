@@ -149,3 +149,7 @@ input[type='range'] { padding: 0; accent-color: var(--aksen); }
 .toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: #3a1d1f; border: 1px solid var(--merah); padding: 10px 16px; border-radius: 8px; cursor: pointer; z-index: 20; max-width: 80vw; }
 .dua > *, .tiga > *, .empat > * { min-width: 0; }
 .dua input, .dua select, .tiga input, .tiga select { width: 100%; box-sizing: border-box; }
+.banner-env { position: fixed; top: 58px; left: 50%; transform: translateX(-50%); z-index: 40; max-width: 760px; width: calc(100% - 40px);
+  background: #2a2210; border: 1px solid #6b5520; color: #f4d98a; border-radius: 10px; padding: 10px 14px; font-size: 13px; line-height: 1.5;
+  box-shadow: 0 8px 24px rgba(0,0,0,.4); display: grid; gap: 4px; }
+.banner-env code { background: #00000055; padding: 1px 5px; border-radius: 4px; color: #fff; word-break: break-all; }
