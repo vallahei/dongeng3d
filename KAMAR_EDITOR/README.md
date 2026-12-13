@@ -135,6 +135,7 @@ Semua perubahan tersimpan otomatis ke `storyboard.json`.
 | Perintah | Fungsi |
 |---|---|
 | `npm run siapkan` | cek & unduh ulang yang kurang (FFmpeg, browser render, `.env`) |
+| `npm run render -- <nama> --cepat` | render pratinjau 540×960, ±2× lebih cepat (cek alur) |
 | `npm run render -- <nama>` | render ulang proyek (tanpa memanggil ElevenLabs) |
 | `npm run pustaka` | ekspor semua karakter & latar ke `pustaka/` + `pustaka/galeri.html` |
 | `npm run tes:elevenlabs` | cek key, kuota, TTS (±33 karakter), cache, SFX |
@@ -181,4 +182,5 @@ Detail error selalu dicatat di `log/error.log`.
   menambah latar baru berarti menambah komponen SVG di `app/src/remotion/latar/`.
 - Penulis template lokal (tanpa `ANTHROPIC_API_KEY`) menghasilkan cerita yang lebih generik.
 - Musik prosedural sederhana; untuk hasil terbaik taruh file musik sendiri di `proyek/<nama>/musik/`.
-- Render memakai CPU; video 60 detik butuh ±3–4 menit di laptop biasa.
+- Render memakai CPU: setiap frame (30 per detik) digambar di browser, jadi video 60 detik butuh ±2–4 menit
+  di laptop biasa. Pakai **⚡ Render Cepat** (540×960) untuk mengecek alur, lalu render final sekali saja.

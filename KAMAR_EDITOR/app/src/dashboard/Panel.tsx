@@ -276,7 +276,9 @@ export const PanelPustaka: React.FC<{meta: Meta}> = ({meta}) => {
 };
 
 // ───────────────────────── Render ─────────────────────────
-export const PanelRender: React.FC<{data: DataProyek; sibuk: boolean; render: () => void; buka: () => void}> = ({data, sibuk, render, buka}) => {
+export const PanelRender: React.FC<{data: DataProyek; sibuk: boolean; render: (cepat?: boolean) => void; buka: () => void}> = ({data, sibuk, render, buka}) => {
+  const cepatLebihBaru = Boolean(data.renderCepat && (!data.render || data.renderCepat.waktu > data.render.waktu));
+  const tampil = cepatLebihBaru ? data.renderCepat : data.render;
   const pratinjau = Object.values(data.statusSuara).filter((s) => s !== 'ok').length;
   const l = data.laporan as {durasi?: number; video?: string; karakterTts?: number; catatan?: string[]} | null;
   return (
@@ -285,18 +287,23 @@ export const PanelRender: React.FC<{data: DataProyek; sibuk: boolean; render: ()
       <p className="kecil">MP4 H.264 + AAC, {data.storyboard.lebar}×{data.storyboard.tinggi}, {data.storyboard.fps} fps, lengkap dengan thumbnail.png & subtitle .srt.</p>
       {pratinjau ? <div className="kotak-info awas">{pratinjau} adegan belum punya suara final — adegan itu dirender tanpa narasi (subtitle memakai perkiraan waktu).</div> : null}
       <div className="tombol-baris">
-        <button className="tombol utama besar" disabled={sibuk} onClick={render}>
+        <button className="tombol utama besar" disabled={sibuk} onClick={() => render(false)}>
           ⏺ Render Video
+        </button>
+        <button className="tombol besar" disabled={sibuk} onClick={() => render(true)} title="540×960, ±2× lebih cepat — untuk cek alur sebelum render final">
+          ⚡ Render Cepat
         </button>
         <button className="tombol besar" onClick={buka}>
           📂 Buka Folder Hasil
         </button>
       </div>
-      {data.render ? (
+      <p className="kecil">⚡ Render Cepat = 540×960 (±2× lebih cepat) untuk mengecek alur; hasil final tetap pakai ⏺ Render Video.</p>
+      {tampil ? (
         <div className="hasil-render">
-          <video src={`${data.render.url}?v=${data.render.waktu}`} controls />
+          {cepatLebihBaru ? <div className="kecil">Menampilkan hasil Render Cepat (540×960).</div> : null}
+          <video src={`${tampil.url}?v=${tampil.waktu}`} controls />
           <div className="tombol-baris">
-            <a className="tombol" href={data.render.url} download>
+            <a className="tombol" href={tampil.url} download>
               ⬇ Unduh MP4
             </a>
             <a className="tombol" href={`/berkas/proyek/${encodeURIComponent(data.nama)}/render/thumbnail.png`} target="_blank" rel="noreferrer">

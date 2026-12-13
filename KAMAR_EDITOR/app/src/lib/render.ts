@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import http from 'node:http';
 import net from 'node:net';
+import os from 'node:os';
 import type {AddressInfo} from 'node:net';
 import {cariBrowser} from './alat';
 import express from 'express';
@@ -75,6 +76,8 @@ async function opsiBrowser(): Promise<{browserExecutable?: string; chromeMode?: 
 export interface OpsiRender {
   onProgress?: (persen: number) => void;
   onLog?: (s: string) => void;
+  /** Render pratinjau 540×960 (±2× lebih cepat), disimpan sebagai <nama>-pratinjau.mp4. */
+  cepat?: boolean;
   /** Render sebagian saja (untuk tes cepat): [frameAwal, frameAkhir] */
   rentang?: [number, number];
   keluaran?: string;
@@ -89,7 +92,7 @@ export async function renderProyek(nama: string, opsi: OpsiRender = {}): Promise
     const props = siapkanProps(nama, `${srv.base}/proyek/${encodeURIComponent(nama)}`);
     const inputProps = props as unknown as Record<string, unknown>;
     const comp = await selectComposition({serveUrl, id: 'VideoCerita', inputProps, ...(await opsiBrowser())});
-    const out = opsi.keluaran ?? path.join(pastikan(path.join(dir, 'render')), `${nama}.mp4`);
+    const out = opsi.keluaran ?? path.join(pastikan(path.join(dir, 'render')), `${nama}${opsi.cepat ? '-pratinjau' : ''}.mp4`);
     opsi.onLog?.(`Merender ${comp.durationInFrames} frame (${(comp.durationInFrames / comp.fps).toFixed(1)} detik) → ${path.relative(path.dirname(PROYEK), out)}`);
     let terakhir = -1;
     await renderMedia({
@@ -99,7 +102,12 @@ export async function renderProyek(nama: string, opsi: OpsiRender = {}): Promise
       audioCodec: 'aac',
       audioBitrate: '192k',
       crf: 23,
-      x264Preset: 'medium',
+      // 'veryfast' ±10% lebih cepat dari 'medium' dengan CRF yang sama (file sedikit lebih besar).
+      x264Preset: 'veryfast',
+      // Pakai semua inti CPU (bawaan Remotion hanya separuh).
+      concurrency: Math.max(1, os.cpus().length),
+      // Mode cepat: render 540×960 (±2× lebih cepat) untuk cek alur sebelum render final.
+      ...(opsi.cepat ? {scale: 0.5} : {}),
       pixelFormat: 'yuv420p',
       outputLocation: out,
       inputProps,
@@ -115,7 +123,7 @@ export async function renderProyek(nama: string, opsi: OpsiRender = {}): Promise
       },
     });
     let thumbnail: string | undefined;
-    if (opsi.denganThumbnail !== false) {
+    if (opsi.denganThumbnail !== false && !opsi.cepat) {
       const kompThumb = await selectComposition({serveUrl, id: 'Thumbnail', inputProps, ...(await opsiBrowser())});
       thumbnail = path.join(dir, 'render', 'thumbnail.png');
       await renderStill({composition: kompThumb, serveUrl, output: thumbnail, inputProps, frame: 0, ...(await opsiBrowser())});

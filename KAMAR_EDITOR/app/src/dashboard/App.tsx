@@ -333,7 +333,7 @@ export const App: React.FC = () => {
           ) : tab === 'pustaka' ? (
             <PanelPustaka meta={meta} />
           ) : tab === 'render' ? (
-            <PanelRender data={data} sibuk={sibuk} render={() => jalankan(() => api.render(data.nama), 'render', () => muatProyek(data.nama))} buka={() => api.bukaFolder(data.nama).then((r) => !r.ok && alert(`Buka manual: ${r.folder}`))} />
+            <PanelRender data={data} sibuk={sibuk} render={(cepat) => jalankan(() => api.render(data.nama, cepat), 'render', () => muatProyek(data.nama))} buka={() => api.bukaFolder(data.nama).then((r) => !r.ok && alert(`Buka manual: ${r.folder}`))} />
           ) : null}
         </div>
         {pekerjaan ? <PanelPekerjaan p={pekerjaan} tutup={() => setPekerjaan(null)} /> : null}

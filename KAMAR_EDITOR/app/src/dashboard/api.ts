@@ -10,6 +10,7 @@ export interface DataProyek {
   props: PropsVideo;
   naskah: string;
   render: {url: string; waktu: number} | null;
+  renderCepat?: {url: string; waktu: number} | null;
   laporan: Record<string, unknown> | null;
   pekerjaan: Array<{id: string; jenis: string}>;
 }
@@ -74,7 +75,7 @@ export const api = {
   simpan: (n: string, sb: Storyboard) => minta<DataProyek>(`/api/proyek/${encodeURIComponent(n)}/storyboard`, {method: 'PUT', json: sb}),
   buat: (b: {ide: string; nama?: string; gaya?: string; voice?: string; tanpaSuara?: boolean; durasi?: number}) => minta<{pekerjaan: string}>('/api/proyek', {method: 'POST', json: b}),
   suara: (n: string, ids?: string[], sfx = false) => minta<{pekerjaan: string}>(`/api/proyek/${encodeURIComponent(n)}/suara`, {method: 'POST', json: {ids, sfx}}),
-  render: (n: string) => minta<{pekerjaan: string}>(`/api/proyek/${encodeURIComponent(n)}/render`, {method: 'POST', json: {}}),
+  render: (n: string, cepat = false) => minta<{pekerjaan: string}>(`/api/proyek/${encodeURIComponent(n)}/render`, {method: 'POST', json: {cepat}}),
   bukaFolder: (n: string) => minta<{ok: boolean; folder: string}>(`/api/proyek/${encodeURIComponent(n)}/buka-folder`, {method: 'POST', json: {}}),
   pustaka: () => minta<{karakter: DesainKarakter[]}>('/api/pustaka'),
   simpanKarakter: (d: DesainKarakter) => minta<DesainKarakter>(`/api/pustaka/karakter/${d.id}`, {method: 'PUT', json: d}),

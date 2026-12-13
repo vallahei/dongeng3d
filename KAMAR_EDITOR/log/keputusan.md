@@ -68,3 +68,5 @@ Keputusan yang diambil selama membangun aplikasi (tanpa bertanya ke user). Entri
   (±13,5 karakter per detik video, diukur dari render 2 menit), struktur alur 6 babak untuk video panjang, dan
   diminta memperpanjang sekali bila naskah < 85% target. Penulis lokal menyisipkan adegan dari "bank" alur
   (horor: malam kedua, gua, peringatan; umum: latihan, ujian, klimaks kedua) sampai ±2 menit.
+- 2026-12-13 — Render lebih cepat: semua inti CPU (`concurrency`), x264 `veryfast`. Video 54 detik: ±150 → 100 detik
+  di mesin uji 4 inti. Ditambah **Render Cepat** 540×960 (`scale: 0.5`): 42 detik, untuk cek alur.

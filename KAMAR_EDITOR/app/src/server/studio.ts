@@ -77,14 +77,18 @@ function dataProyek(nama: string) {
   const sb = bacaStoryboard(nama);
   const dir = folderProyek(nama);
   const naskah = fs.existsSync(path.join(dir, 'naskah.md')) ? fs.readFileSync(path.join(dir, 'naskah.md'), 'utf8') : '';
-  const mp4 = path.join(dir, 'render', `${nama}.mp4`);
+  const berkas = (f: string) => {
+    const p = path.join(dir, 'render', f);
+    return fs.existsSync(p) ? {url: `/berkas/proyek/${encodeURIComponent(nama)}/render/${encodeURIComponent(f)}`, waktu: fs.statSync(p).mtimeMs} : null;
+  };
   return {
     nama,
     storyboard: sb,
     statusSuara: statusSuara(sb),
     props: siapkanProps(nama, `/berkas/proyek/${encodeURIComponent(nama)}`),
     naskah,
-    render: fs.existsSync(mp4) ? {url: `/berkas/proyek/${encodeURIComponent(nama)}/render/${encodeURIComponent(nama)}.mp4`, waktu: fs.statSync(mp4).mtimeMs} : null,
+    render: berkas(`${nama}.mp4`),
+    renderCepat: berkas(`${nama}-pratinjau.mp4`),
     laporan: bacaJson(path.join(dir, 'render', 'laporan.json'), null),
     pekerjaan: [...kerja.values()].filter((p) => p.proyek === nama && p.status === 'jalan').map((p) => ({id: p.id, jenis: p.jenis})),
   };
@@ -201,7 +205,9 @@ async function main() {
       const p = mulaiPekerjaan('render', nama, async (log) => {
         await siapkanMusik(nama, log);
         eksporSubtitle(nama);
-        const r = await renderProyek(nama, {onLog: (s) => log(s), onProgress: (x) => log(`Render ${x}%`, 'progres')});
+        const cepat = Boolean(req.body?.cepat);
+        if (cepat) log('Mode cepat: 540×960 untuk cek alur (bukan hasil final).');
+        const r = await renderProyek(nama, {cepat, onLog: (s) => log(s), onProgress: (x) => log(`Render ${x}%`, 'progres')});
         log(`Video siap: ${path.relative(ROOT, r.video)} (${r.durasi.toFixed(1)} detik)`, 'ok');
         return {video: path.relative(ROOT, r.video), thumbnail: r.thumbnail && path.relative(ROOT, r.thumbnail)};
       });
