@@ -2,6 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import http from 'node:http';
+import net from 'node:net';
 import type {AddressInfo} from 'node:net';
 import {cariBrowser} from './alat';
 import express from 'express';
@@ -33,9 +34,42 @@ async function serverBerkas(): Promise<{base: string; tutup: () => Promise<void>
   return {base: `http://127.0.0.1:${port}`, tutup: () => new Promise((r) => srv.close(() => r()))};
 }
 
-function opsiBrowser(): {browserExecutable?: string; chromeMode?: 'headless-shell' | 'chrome-for-testing'} {
+function bisaDengar(port: number, host: string): Promise<boolean> {
+  return new Promise((r) => {
+    const s = net.createServer();
+    s.unref();
+    s.once('error', () => r(false));
+    s.listen({port, host, exclusive: true}, () => s.close(() => r(true)));
+  });
+}
+
+/**
+ * Port kosong untuk server internal Remotion. Tanpa ini Remotion memilih port mulai 3000 dan membuka
+ * http://localhost:PORT — di Windows, port 3000 milik dashboard (IPv6) bisa dianggap kosong oleh
+ * Remotion (IPv4), sehingga render "nyasar" ke halaman dashboard.
+ */
+async function portRender(): Promise<number> {
+  const adaIPv6 = await bisaDengar(0, '::1');
+  for (let i = 0; i < 20; i++) {
+    const p = await new Promise<number>((r, j) => {
+      const s = net.createServer();
+      s.once('error', j);
+      s.listen({port: 0, host: '127.0.0.1'}, () => {
+        const port = (s.address() as AddressInfo).port;
+        s.close(() => r(port));
+      });
+    });
+    const studio = Number(process.env.PORT || 3000);
+    if (p === studio || p === studio + 1) continue;
+    if ((await bisaDengar(p, '127.0.0.1')) && (!adaIPv6 || (await bisaDengar(p, '::1')))) return p;
+  }
+  return 3500 + Math.floor(Math.random() * 400);
+}
+
+async function opsiBrowser(): Promise<{browserExecutable?: string; chromeMode?: 'headless-shell' | 'chrome-for-testing'; port: number}> {
   const b = cariBrowser();
-  return b.path ? {browserExecutable: b.path, chromeMode: b.chromeMode} : {};
+  const port = await portRender();
+  return b.path ? {browserExecutable: b.path, chromeMode: b.chromeMode, port} : {port};
 }
 
 export interface OpsiRender {
@@ -54,7 +88,7 @@ export async function renderProyek(nama: string, opsi: OpsiRender = {}): Promise
   try {
     const props = siapkanProps(nama, `${srv.base}/proyek/${encodeURIComponent(nama)}`);
     const inputProps = props as unknown as Record<string, unknown>;
-    const comp = await selectComposition({serveUrl, id: 'VideoCerita', inputProps, ...opsiBrowser()});
+    const comp = await selectComposition({serveUrl, id: 'VideoCerita', inputProps, ...(await opsiBrowser())});
     const out = opsi.keluaran ?? path.join(pastikan(path.join(dir, 'render')), `${nama}.mp4`);
     opsi.onLog?.(`Merender ${comp.durationInFrames} frame (${(comp.durationInFrames / comp.fps).toFixed(1)} detik) → ${path.relative(path.dirname(PROYEK), out)}`);
     let terakhir = -1;
@@ -71,7 +105,7 @@ export async function renderProyek(nama: string, opsi: OpsiRender = {}): Promise
       inputProps,
       frameRange: opsi.rentang,
       timeoutInMilliseconds: 120_000,
-      ...opsiBrowser(),
+      ...(await opsiBrowser()),
       onProgress: ({progress}) => {
         const p = Math.floor(progress * 100);
         if (p !== terakhir) {
@@ -82,9 +116,9 @@ export async function renderProyek(nama: string, opsi: OpsiRender = {}): Promise
     });
     let thumbnail: string | undefined;
     if (opsi.denganThumbnail !== false) {
-      const kompThumb = await selectComposition({serveUrl, id: 'Thumbnail', inputProps, ...opsiBrowser()});
+      const kompThumb = await selectComposition({serveUrl, id: 'Thumbnail', inputProps, ...(await opsiBrowser())});
       thumbnail = path.join(dir, 'render', 'thumbnail.png');
-      await renderStill({composition: kompThumb, serveUrl, output: thumbnail, inputProps, frame: 0, ...opsiBrowser()});
+      await renderStill({composition: kompThumb, serveUrl, output: thumbnail, inputProps, frame: 0, ...(await opsiBrowser())});
     }
     return {video: out, thumbnail, durasi: comp.durationInFrames / comp.fps};
   } finally {
@@ -99,8 +133,8 @@ export async function renderFrame(nama: string, frame: number, output: string): 
   try {
     const props = siapkanProps(nama, `${srv.base}/proyek/${encodeURIComponent(nama)}`);
     const inputProps = props as unknown as Record<string, unknown>;
-    const comp = await selectComposition({serveUrl, id: 'VideoCerita', inputProps, ...opsiBrowser()});
-    await renderStill({composition: comp, serveUrl, output, inputProps, frame: Math.min(frame, comp.durationInFrames - 1), ...opsiBrowser()});
+    const comp = await selectComposition({serveUrl, id: 'VideoCerita', inputProps, ...(await opsiBrowser())});
+    await renderStill({composition: comp, serveUrl, output, inputProps, frame: Math.min(frame, comp.durationInFrames - 1), ...(await opsiBrowser())});
   } finally {
     await srv.tutup();
   }

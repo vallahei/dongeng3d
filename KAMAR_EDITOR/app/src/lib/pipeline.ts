@@ -211,6 +211,10 @@ export async function siapkanMusik(nama: string, log: Log = logKonsol, paksa = f
 
 // ───────────────────────── Pipeline penuh ─────────────────────────
 export async function buatVideo(o: OpsiBuat): Promise<Laporan> {
+  // "Judul: ketukan di pukul tiga" → "ketukan di pukul tiga"
+  const ideAsli = o.ide;
+  o = {...o, ide: o.ide.trim().replace(/^(judul|ide|cerita|title)\s*[:\-–]\s*/i, '').replace(/^["'“”]+|["'“”]+$/g, '').trim() || o.ide};
+  if (o.nama === ideAsli) o.nama = o.ide;
   const log = o.log ?? logKonsol;
   const ff = cekFfmpeg();
   if (!ff.ada) throw new Error(CARA_INSTAL_FFMPEG);

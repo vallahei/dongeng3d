@@ -55,3 +55,9 @@ Keputusan yang diambil selama membangun aplikasi (tanpa bertanya ke user). Entri
   `npm run siapkan`. FFmpeg tidak perlu diinstal: dipakai FFmpeg bawaan paket `@remotion/compositor-*`
   (amplitudo dibaca via WAV karena FFmpeg ringkas itu tidak punya muxer s16le). Browser render diunduh
   lewat `ensureBrowser()`; bila gagal, Chrome/Edge yang terpasang dipakai (mode chrome-for-testing).
+- 2026-12-13 — Proyek ketukan-di-pukul-tiga: naskah ditulis oleh lokal.
+- 2026-12-13 — Proyek ketukan-di-pukul-tiga: naskah ditulis oleh lokal.
+- 2026-12-13 — Render memakai port bebas yang dicek di IPv4 & IPv6 (`port` untuk Remotion). Di Windows, Remotion
+  sempat memilih port 3000 milik dashboard sehingga render membuka halaman studio ("not a valid Remotion project").
+- 2026-12-13 — Penulis lokal: awalan "Judul:" dibuang, ide berupa topik tidak lagi menghasilkan kalimat rusak,
+  dan ada kerangka horor ringan sendiri (ide seperti "ketukan di pukul tiga" otomatis horor).
