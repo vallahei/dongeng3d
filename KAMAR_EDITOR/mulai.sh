@@ -34,8 +34,9 @@ if ! ver_ok; then
   echo "✔ Node.js $(node -v) siap (alat/node)"
 fi
 
-if [ ! -d "$DIR/app/node_modules" ] || [ "${1:-}" = "pasang" ]; then
-  (cd app && npm install --no-fund --no-audit)
+if [ ! -x "$DIR/app/node_modules/.bin/tsx" ] || [ ! -f "$DIR/app/node_modules/remotion/package.json" ] || [ "${1:-}" = "pasang" ]; then
+  echo "Memasang paket aplikasi… (beberapa menit, jangan tutup jendela ini)"
+  (cd app && npm install --no-fund --no-audit --include=dev)
   (cd app && npm run siapkan) || true
 fi
 [ "${1:-}" = "pasang" ] && exit 0
