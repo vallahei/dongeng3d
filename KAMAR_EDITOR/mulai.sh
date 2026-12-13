@@ -36,7 +36,12 @@ fi
 
 if [ ! -x "$DIR/app/node_modules/.bin/tsx" ] || [ ! -f "$DIR/app/node_modules/remotion/package.json" ] || [ "${1:-}" = "pasang" ]; then
   echo "Memasang paket aplikasi… (beberapa menit, jangan tutup jendela ini)"
-  (cd app && npm install --no-fund --no-audit --include=dev)
+  ok=0
+  for coba in 1 2 3; do
+    if (cd app && npm install --no-fund --no-audit --include=dev); then ok=1; break; fi
+    echo "! Pemasangan terputus (percobaan $coba dari 3). Mencoba lagi dalam 10 detik…"; sleep 10
+  done
+  [ "$ok" = 1 ] || { echo "✖ Pemasangan paket gagal 3 kali. Periksa koneksi internet lalu jalankan lagi."; exit 1; }
   (cd app && npm run siapkan) || true
 fi
 [ "${1:-}" = "pasang" ] && exit 0

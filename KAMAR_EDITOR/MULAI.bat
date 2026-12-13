@@ -35,20 +35,34 @@ set "PASANG="
 if not exist "%DIR%\app\node_modules\.bin\tsx.cmd" set "PASANG=1"
 if not exist "%DIR%\app\node_modules\remotion\package.json" set "PASANG=1"
 if /i "%~1"=="pasang" set "PASANG=1"
-if defined PASANG (
-  echo.
-  echo Memasang paket aplikasi... ^(beberapa menit, JANGAN tutup jendela ini^)
-  pushd app
-  call npm install --no-fund --no-audit --include=dev
-  if errorlevel 1 (
-    echo X npm install gagal. Periksa koneksi internet lalu coba lagi.
-    popd
-    pause
-    exit /b 1
-  )
-  call npm run siapkan
-  popd
-)
+if not defined PASANG goto :sesudah_pasang
+echo.
+echo Memasang paket aplikasi... (beberapa menit, JANGAN tutup jendela ini)
+pushd app
+set /a COBA=0
+:ulang_pasang
+set /a COBA+=1
+call npm install --no-fund --no-audit --include=dev
+if not errorlevel 1 goto :pasang_ok
+if %COBA% GEQ 3 goto :pasang_gagal
+echo.
+echo ! Pemasangan terputus (percobaan %COBA% dari 3). Mencoba lagi dalam 10 detik...
+timeout /t 10 /nobreak >nul
+goto :ulang_pasang
+:pasang_gagal
+echo.
+echo X Pemasangan paket gagal 3 kali. Biasanya karena:
+echo   - koneksi internet putus-putus: coba lagi nanti / pakai jaringan lain
+echo   - antivirus mengunci file: tunggu sebentar lalu klik MULAI lagi
+echo   - lokasi folder terlalu panjang: pindahkan folder KAMAR_EDITOR ke C:\KAMAR_EDITOR
+popd
+pause
+exit /b 1
+:pasang_ok
+call npm run siapkan
+popd
+:sesudah_pasang
+
 if /i "%~1"=="pasang" (
   pause
   exit /b 0
