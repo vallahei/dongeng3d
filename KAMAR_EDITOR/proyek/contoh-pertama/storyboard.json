@@ -32,9 +32,9 @@
     "hurufBesar": true
   },
   "musik": {
-    "file": "musik/latar.mp3",
     "volume": 0.32,
-    "ducking": 0.65
+    "ducking": 0.65,
+    "file": "musik/latar.mp3"
   },
   "thumbnail": {
     "adegan": 7,
@@ -52,9 +52,14 @@
           "id": "raka",
           "x": 0.5,
           "ekspresi": "sedih",
-          "aksi": "menunduk"
+          "aksi": "menunduk",
+          "menghadap": "kanan",
+          "memegang": "tidak",
+          "bicara": false,
+          "masuk": "tidak"
         }
       ],
+      "properti": [],
       "kamera": {
         "gerak": "zoom-in",
         "kekuatan": 1.1
@@ -68,7 +73,64 @@
           "durasi": 2,
           "volume": 0.7
         }
-      ]
+      ],
+      "suara": {
+        "durasi": 4.046,
+        "hash": "ad6cf14f1593ca0197f7",
+        "kata": [
+          {
+            "teks": "Pemuda",
+            "mulai": 0,
+            "akhir": 0.371
+          },
+          {
+            "teks": "termiskin",
+            "mulai": 0.401,
+            "akhir": 0.916
+          },
+          {
+            "teks": "di",
+            "mulai": 0.946,
+            "akhir": 1.127
+          },
+          {
+            "teks": "desa",
+            "mulai": 1.157,
+            "akhir": 1.433
+          },
+          {
+            "teks": "ini...",
+            "mulai": 1.463,
+            "akhir": 1.691
+          },
+          {
+            "teks": "kelak",
+            "mulai": 2.021,
+            "akhir": 2.345
+          },
+          {
+            "teks": "jadi",
+            "mulai": 2.375,
+            "akhir": 2.651
+          },
+          {
+            "teks": "pendekar",
+            "mulai": 2.681,
+            "akhir": 3.148
+          },
+          {
+            "teks": "paling",
+            "mulai": 3.178,
+            "akhir": 3.55
+          },
+          {
+            "teks": "ditakuti!",
+            "mulai": 3.58,
+            "akhir": 4.046
+          }
+        ],
+        "perkiraan": true
+      }
     },
     {
       "id": "adegan-02",
@@ -82,15 +144,72 @@
           "x": 0.55,
           "ekspresi": "sedih",
           "aksi": "berjalan",
+          "menghadap": "kanan",
+          "memegang": "tidak",
+          "bicara": false,
           "masuk": "kiri"
         }
       ],
+      "properti": [],
       "kamera": {
         "gerak": "pan-kanan",
         "kekuatan": 0.8
       },
       "transisi": "geser",
-      "partikel": "debu"
+      "partikel": "debu",
+      "sfx": [],
+      "suara": {
+        "durasi": 3.74,
+        "hash": "9951adf210a40ec265bb",
+        "kata": [
+          {
+            "teks": "Namanya",
+            "mulai": 0,
+            "akhir": 0.419
+          },
+          {
+            "teks": "Raka.",
+            "mulai": 0.449,
+            "akhir": 0.725
+          },
+          {
+            "teks": "Ia",
+            "mulai": 1.055,
+            "akhir": 1.236
+          },
+          {
+            "teks": "selalu",
+            "mulai": 1.266,
+            "akhir": 1.638
+          },
+          {
+            "teks": "diejek",
+            "mulai": 1.668,
+            "akhir": 2.039
+          },
+          {
+            "teks": "karena",
+            "mulai": 2.069,
+            "akhir": 2.44
+          },
+          {
+            "teks": "bajunya",
+            "mulai": 2.47,
+            "akhir": 2.89
+          },
+          {
+            "teks": "penuh",
+            "mulai": 2.92,
+            "akhir": 3.243
+          },
+          {
+            "teks": "tambalan.",
+            "mulai": 3.273,
+            "akhir": 3.74
+          }
+        ],
+        "perkiraan": true
+      }
     },
     {
       "id": "adegan-03",
@@ -103,9 +222,14 @@
           "id": "raka",
           "x": 0.5,
           "ekspresi": "takut",
-          "aksi": "terkejut"
+          "aksi": "terkejut",
+          "menghadap": "kanan",
+          "memegang": "tidak",
+          "bicara": false,
+          "masuk": "tidak"
         }
       ],
+      "properti": [],
       "kamera": {
         "gerak": "guncang",
         "kekuatan": 1.2
@@ -119,7 +243,59 @@
           "durasi": 2.5,
           "volume": 0.8
         }
-      ]
+      ],
+      "suara": {
+        "durasi": 3.477,
+        "hash": "8bc05ad79481502b30dc",
+        "kata": [
+          {
+            "teks": "Suatu",
+            "mulai": 0,
+            "akhir": 0.324
+          },
+          {
+            "teks": "senja,",
+            "mulai": 0.354,
+            "akhir": 0.678
+          },
+          {
+            "teks": "ia",
+            "mulai": 0.888,
+            "akhir": 1.069
+          },
+          {
+            "teks": "terperosok",
+            "mulai": 1.099,
+            "akhir": 1.66
+          },
+          {
+            "teks": "ke",
+            "mulai": 1.69,
+            "akhir": 1.871
+          },
+          {
+            "teks": "lubang",
+            "mulai": 1.901,
+            "akhir": 2.273
+          },
+          {
+            "teks": "tersembunyi",
+            "mulai": 2.303,
+            "akhir": 2.912
+          },
+          {
+            "teks": "di",
+            "mulai": 2.942,
+            "akhir": 3.123
+          },
+          {
+            "teks": "hutan!",
+            "mulai": 3.153,
+            "akhir": 3.477
+          }
+        ],
+        "perkiraan": true
+      }
     },
     {
       "id": "adegan-04",
@@ -131,9 +307,13 @@
         {
           "id": "raka",
           "x": 0.22,
+          "skala": 0.9,
           "ekspresi": "terkejut",
           "aksi": "terkejut",
-          "skala": 0.9
+          "menghadap": "kanan",
+          "memegang": "tidak",
+          "bicara": false,
+          "masuk": "tidak"
         }
       ],
       "properti": [
@@ -157,7 +337,64 @@
           "durasi": 4,
           "volume": 0.6
         }
-      ]
+      ],
+      "suara": {
+        "durasi": 3.845,
+        "hash": "106140a91b1a809bf520",
+        "kata": [
+          {
+            "teks": "Di",
+            "mulai": 0,
+            "akhir": 0.181
+          },
+          {
+            "teks": "dasar",
+            "mulai": 0.211,
+            "akhir": 0.535
+          },
+          {
+            "teks": "gua,",
+            "mulai": 0.565,
+            "akhir": 0.793
+          },
+          {
+            "teks": "pedang",
+            "mulai": 1.003,
+            "akhir": 1.375
+          },
+          {
+            "teks": "tua",
+            "mulai": 1.405,
+            "akhir": 1.633
+          },
+          {
+            "teks": "tertancap",
+            "mulai": 1.663,
+            "akhir": 2.178
+          },
+          {
+            "teks": "di",
+            "mulai": 2.208,
+            "akhir": 2.389
+          },
+          {
+            "teks": "batu...",
+            "mulai": 2.419,
+            "akhir": 2.695
+          },
+          {
+            "teks": "berpendar",
+            "mulai": 3.025,
+            "akhir": 3.539
+          },
+          {
+            "teks": "biru.",
+            "mulai": 3.569,
+            "akhir": 3.845
+          }
+        ],
+        "perkiraan": true
+      }
     },
     {
       "id": "adegan-05",
@@ -171,7 +408,10 @@
           "x": 0.4,
           "ekspresi": "netral",
           "aksi": "menunjuk",
-          "bicara": true
+          "menghadap": "kanan",
+          "memegang": "tidak",
+          "bicara": true,
+          "masuk": "tidak"
         }
       ],
       "properti": [
@@ -187,7 +427,45 @@
         "kekuatan": 0.6
       },
       "transisi": "potong",
-      "partikel": "cahaya"
+      "partikel": "cahaya",
+      "sfx": [],
+      "suara": {
+        "file": "suara/adegan-05.mp3",
+        "durasi": 2.76898,
+        "hash": "d61de2e809aeda3be46b",
+        "kata": [
+          {
+            "teks": "\"Pedang...",
+            "mulai": 0,
+            "akhir": 0.627
+          },
+          {
+            "teks": "siapa",
+            "mulai": 0.894,
+            "akhir": 1.184
+          },
+          {
+            "teks": "yang",
+            "mulai": 1.219,
+            "akhir": 1.324
+          },
+          {
+            "teks": "meninggalkanmu",
+            "mulai": 1.358,
+            "akhir": 1.939
+          },
+          {
+            "teks": "di",
+            "mulai": 1.974,
+            "akhir": 2.032
+          },
+          {
+            "teks": "sini?\"",
+            "mulai": 2.067,
+            "akhir": 2.74
+          }
+        ]
+      }
     },
     {
       "id": "adegan-06",
@@ -199,17 +477,24 @@
         {
           "id": "raka",
           "x": 0.2,
+          "skala": 0.85,
           "ekspresi": "takut",
           "aksi": "terkejut",
-          "skala": 0.85
+          "menghadap": "kanan",
+          "memegang": "tidak",
+          "bicara": false,
+          "masuk": "tidak"
         },
         {
           "id": "kakek-roh",
           "x": 0.66,
+          "y": 0.78,
           "ekspresi": "netral",
           "aksi": "meditasi",
           "menghadap": "kiri",
-          "y": 0.78
+          "memegang": "tidak",
+          "bicara": false,
+          "masuk": "tidak"
         }
       ],
       "properti": [
@@ -232,7 +517,49 @@
           "durasi": 2.5,
           "volume": 0.8
         }
-      ]
+      ],
+      "suara": {
+        "durasi": 2.627,
+        "hash": "7689ef43bed4217e2e88",
+        "kata": [
+          {
+            "teks": "Tiba-tiba,",
+            "mulai": 0,
+            "akhir": 0.467
+          },
+          {
+            "teks": "roh",
+            "mulai": 0.677,
+            "akhir": 0.905
+          },
+          {
+            "teks": "tua",
+            "mulai": 0.935,
+            "akhir": 1.164
+          },
+          {
+            "teks": "muncul",
+            "mulai": 1.194,
+            "akhir": 1.565
+          },
+          {
+            "teks": "dari",
+            "mulai": 1.595,
+            "akhir": 1.871
+          },
+          {
+            "teks": "dalam",
+            "mulai": 1.901,
+            "akhir": 2.225
+          },
+          {
+            "teks": "cahaya!",
+            "mulai": 2.255,
+            "akhir": 2.627
+          }
+        ],
+        "perkiraan": true
+      }
     },
     {
       "id": "adegan-07",
@@ -244,12 +571,14 @@
         {
           "id": "kakek-roh",
           "x": 0.56,
+          "y": 0.82,
+          "skala": 1.1,
           "ekspresi": "senang",
           "aksi": "bicara",
           "menghadap": "kiri",
+          "memegang": "tidak",
           "bicara": true,
-          "y": 0.82,
-          "skala": 1.1
+          "masuk": "tidak"
         }
       ],
       "properti": [
@@ -264,7 +593,60 @@
         "kekuatan": 0.8
       },
       "transisi": "pudar",
-      "partikel": "cahaya"
+      "partikel": "cahaya",
+      "sfx": [],
+      "suara": {
+        "durasi": 3.73,
+        "hash": "e520c2a8682e705d5ac5",
+        "kata": [
+          {
+            "teks": "\"Seratus",
+            "mulai": 0,
+            "akhir": 0.419
+          },
+          {
+            "teks": "tahun",
+            "mulai": 0.449,
+            "akhir": 0.773
+          },
+          {
+            "teks": "aku",
+            "mulai": 0.803,
+            "akhir": 1.031
+          },
+          {
+            "teks": "menunggu",
+            "mulai": 1.061,
+            "akhir": 1.528
+          },
+          {
+            "teks": "hati",
+            "mulai": 1.558,
+            "akhir": 1.834
+          },
+          {
+            "teks": "yang",
+            "mulai": 1.864,
+            "akhir": 2.14
+          },
+          {
+            "teks": "tulus.",
+            "mulai": 2.17,
+            "akhir": 2.494
+          },
+          {
+            "teks": "Cabutlah,",
+            "mulai": 2.824,
+            "akhir": 3.291
+          },
+          {
+            "teks": "Nak!\"",
+            "mulai": 3.501,
+            "akhir": 3.73
+          }
+        ],
+        "perkiraan": true
+      }
     },
     {
       "id": "adegan-08",
@@ -278,7 +660,10 @@
           "x": 0.5,
           "ekspresi": "tekad",
           "aksi": "angkat-pedang",
-          "memegang": "pedang"
+          "menghadap": "kanan",
+          "memegang": "pedang",
+          "bicara": false,
+          "masuk": "tidak"
         }
       ],
       "properti": [
@@ -301,7 +686,49 @@
           "durasi": 3,
           "volume": 0.9
         }
-      ]
+      ],
+      "suara": {
+        "durasi": 3.413,
+        "hash": "dc5ca022ee2b037d5a93",
+        "kata": [
+          {
+            "teks": "Raka",
+            "mulai": 0,
+            "akhir": 0.276
+          },
+          {
+            "teks": "menggenggam",
+            "mulai": 0.306,
+            "akhir": 0.916
+          },
+          {
+            "teks": "gagangnya...",
+            "mulai": 0.946,
+            "akhir": 1.46
+          },
+          {
+            "teks": "dan",
+            "mulai": 1.79,
+            "akhir": 2.019
+          },
+          {
+            "teks": "menariknya",
+            "mulai": 2.049,
+            "akhir": 2.61
+          },
+          {
+            "teks": "sekuat",
+            "mulai": 2.64,
+            "akhir": 3.012
+          },
+          {
+            "teks": "tenaga!",
+            "mulai": 3.042,
+            "akhir": 3.413
+          }
+        ],
+        "perkiraan": true
+      }
     },
     {
       "id": "adegan-09",
@@ -315,7 +742,10 @@
           "x": 0.6,
           "ekspresi": "licik",
           "aksi": "menunjuk",
-          "menghadap": "kiri"
+          "menghadap": "kiri",
+          "memegang": "tidak",
+          "bicara": false,
+          "masuk": "tidak"
         }
       ],
       "properti": [
@@ -339,7 +769,44 @@
           "durasi": 4,
           "volume": 0.7
         }
-      ]
+      ],
+      "suara": {
+        "durasi": 2.701,
+        "hash": "968c47fe8aa039588275",
+        "kata": [
+          {
+            "teks": "Malam",
+            "mulai": 0,
+            "akhir": 0.324
+          },
+          {
+            "teks": "itu,",
+            "mulai": 0.354,
+            "akhir": 0.582
+          },
+          {
+            "teks": "gerombolan",
+            "mulai": 0.792,
+            "akhir": 1.354
+          },
+          {
+            "teks": "bandit",
+            "mulai": 1.384,
+            "akhir": 1.756
+          },
+          {
+            "teks": "menyerbu",
+            "mulai": 1.786,
+            "akhir": 2.252
+          },
+          {
+            "teks": "desanya.",
+            "mulai": 2.282,
+            "akhir": 2.701
+          }
+        ],
+        "perkiraan": true
+      }
     },
     {
       "id": "adegan-10",
@@ -351,19 +818,70 @@
         {
           "id": "bandit",
           "x": 0.5,
+          "skala": 1.1,
           "ekspresi": "marah",
           "aksi": "siaga",
+          "menghadap": "kanan",
           "memegang": "pedang",
           "bicara": true,
-          "skala": 1.1
+          "masuk": "tidak"
         }
       ],
+      "properti": [],
       "kamera": {
         "gerak": "zoom-in",
         "kekuatan": 1
       },
       "transisi": "potong",
-      "partikel": "api"
+      "partikel": "api",
+      "sfx": [],
+      "suara": {
+        "durasi": 2.838,
+        "hash": "591a91eba5e40b7d3825",
+        "kata": [
+          {
+            "teks": "\"Serahkan",
+            "mulai": 0,
+            "akhir": 0.467
+          },
+          {
+            "teks": "harta",
+            "mulai": 0.497,
+            "akhir": 0.82
+          },
+          {
+            "teks": "kalian,",
+            "mulai": 0.85,
+            "akhir": 1.222
+          },
+          {
+            "teks": "atau",
+            "mulai": 1.432,
+            "akhir": 1.708
+          },
+          {
+            "teks": "desa",
+            "mulai": 1.738,
+            "akhir": 2.014
+          },
+          {
+            "teks": "ini",
+            "mulai": 2.044,
+            "akhir": 2.273
+          },
+          {
+            "teks": "jadi",
+            "mulai": 2.303,
+            "akhir": 2.579
+          },
+          {
+            "teks": "abu!\"",
+            "mulai": 2.609,
+            "akhir": 2.838
+          }
+        ],
+        "perkiraan": true
+      }
     },
     {
       "id": "adegan-11",
@@ -375,26 +893,81 @@
         {
           "id": "raka",
           "x": 0.28,
+          "skala": 0.9,
           "ekspresi": "tekad",
           "aksi": "siaga",
+          "menghadap": "kanan",
           "memegang": "pedang",
-          "skala": 0.9
+          "bicara": false,
+          "masuk": "tidak"
         },
         {
           "id": "bandit",
           "x": 0.72,
+          "skala": 0.9,
           "ekspresi": "terkejut",
           "aksi": "terkejut",
           "menghadap": "kiri",
-          "skala": 0.9
+          "memegang": "tidak",
+          "bicara": false,
+          "masuk": "tidak"
         }
       ],
+      "properti": [],
       "kamera": {
         "gerak": "zoom-in",
         "kekuatan": 0.7
       },
       "transisi": "geser",
-      "partikel": "api"
+      "partikel": "api",
+      "sfx": [],
+      "suara": {
+        "durasi": 3.339,
+        "hash": "b37909e77e580cc91c63",
+        "kata": [
+          {
+            "teks": "Raka",
+            "mulai": 0,
+            "akhir": 0.276
+          },
+          {
+            "teks": "menghadang.",
+            "mulai": 0.306,
+            "akhir": 0.868
+          },
+          {
+            "teks": "Pedang",
+            "mulai": 1.198,
+            "akhir": 1.57
+          },
+          {
+            "teks": "tua",
+            "mulai": 1.6,
+            "akhir": 1.828
+          },
+          {
+            "teks": "itu",
+            "mulai": 1.858,
+            "akhir": 2.087
+          },
+          {
+            "teks": "bersinar",
+            "mulai": 2.117,
+            "akhir": 2.583
+          },
+          {
+            "teks": "di",
+            "mulai": 2.613,
+            "akhir": 2.794
+          },
+          {
+            "teks": "tangannya.",
+            "mulai": 2.824,
+            "akhir": 3.339
+          }
+        ],
+        "perkiraan": true
+      }
     },
     {
       "id": "adegan-12",
@@ -406,20 +979,27 @@
         {
           "id": "raka",
           "x": 0.32,
+          "skala": 0.9,
           "ekspresi": "marah",
           "aksi": "menyerang",
+          "menghadap": "kanan",
           "memegang": "pedang",
-          "skala": 0.9
+          "bicara": false,
+          "masuk": "tidak"
         },
         {
           "id": "bandit",
           "x": 0.76,
+          "skala": 0.85,
           "ekspresi": "takut",
           "aksi": "berlari",
           "menghadap": "kanan",
-          "skala": 0.85
+          "memegang": "tidak",
+          "bicara": false,
+          "masuk": "tidak"
         }
       ],
+      "properti": [],
       "kamera": {
         "gerak": "guncang",
         "kekuatan": 1
@@ -433,7 +1013,49 @@
           "durasi": 1.5,
           "volume": 0.9
         }
-      ]
+      ],
+      "suara": {
+        "durasi": 3.032,
+        "hash": "3a0a68c98b646eb93bd8",
+        "kata": [
+          {
+            "teks": "Satu",
+            "mulai": 0,
+            "akhir": 0.276
+          },
+          {
+            "teks": "tebasan...",
+            "mulai": 0.306,
+            "akhir": 0.725
+          },
+          {
+            "teks": "dan",
+            "mulai": 1.055,
+            "akhir": 1.284
+          },
+          {
+            "teks": "para",
+            "mulai": 1.314,
+            "akhir": 1.59
+          },
+          {
+            "teks": "bandit",
+            "mulai": 1.62,
+            "akhir": 1.991
+          },
+          {
+            "teks": "lari",
+            "mulai": 2.021,
+            "akhir": 2.298
+          },
+          {
+            "teks": "terbirit-birit!",
+            "mulai": 2.328,
+            "akhir": 3.032
+          }
+        ],
+        "perkiraan": true
+      }
     },
     {
       "id": "adegan-13",
@@ -447,16 +1069,78 @@
           "x": 0.5,
           "ekspresi": "senang",
           "aksi": "angkat-pedang",
-          "memegang": "pedang"
+          "menghadap": "kanan",
+          "memegang": "pedang",
+          "bicara": false,
+          "masuk": "tidak"
         }
       ],
+      "properti": [],
       "kamera": {
         "gerak": "zoom-out",
         "kekuatan": 1
       },
       "transisi": "pudar",
       "partikel": "cahaya",
-      "durasiTambahan": 0.8
+      "sfx": [],
+      "durasiTambahan": 0.8,
+      "suara": {
+        "durasi": 4.237,
+        "hash": "12e5644df13a074da8d9",
+        "kata": [
+          {
+            "teks": "Kini",
+            "mulai": 0,
+            "akhir": 0.276
+          },
+          {
+            "teks": "ia",
+            "mulai": 0.306,
+            "akhir": 0.487
+          },
+          {
+            "teks": "dikenal",
+            "mulai": 0.517,
+            "akhir": 0.936
+          },
+          {
+            "teks": "sebagai",
+            "mulai": 0.966,
+            "akhir": 1.385
+          },
+          {
+            "teks": "Pendekar",
+            "mulai": 1.415,
+            "akhir": 1.882
+          },
+          {
+            "teks": "Pedang",
+            "mulai": 1.912,
+            "akhir": 2.283
+          },
+          {
+            "teks": "Biru.",
+            "mulai": 2.313,
+            "akhir": 2.59
+          },
+          {
+            "teks": "Ikuti",
+            "mulai": 2.92,
+            "akhir": 3.243
+          },
+          {
+            "teks": "kisah",
+            "mulai": 3.273,
+            "akhir": 3.597
+          },
+          {
+            "teks": "selanjutnya!",
+            "mulai": 3.627,
+            "akhir": 4.237
+          }
+        ],
+        "perkiraan": true
+      }
     }
   ]
 }

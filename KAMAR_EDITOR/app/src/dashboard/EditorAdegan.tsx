@@ -1,0 +1,168 @@
+import React from 'react';
+import type {Adegan, KarakterDiAdegan, Storyboard} from '../shared/tipe';
+import type {Meta, StatusSuara, Voice} from './api';
+
+const LABEL: Record<string, string> = {
+  ok: '✔ Suara siap & sinkron',
+  pratinjau: '◌ Belum bersuara (mode pratinjau)',
+  usang: '⟳ Narasi/voice berubah — generate ulang',
+  belum: '◌ Belum ada suara',
+};
+
+export const Pilih: React.FC<{nilai: string; opsi: string[]; ubah: (v: string) => void; label?: string; kosong?: string}> = ({nilai, opsi, ubah, label, kosong}) => (
+  <label>
+    {label}
+    <select value={nilai} onChange={(e) => ubah(e.target.value)}>
+      {kosong !== undefined ? <option value="">{kosong}</option> : null}
+      {opsi.map((o) => (
+        <option key={o} value={o}>
+          {o}
+        </option>
+      ))}
+    </select>
+  </label>
+);
+
+export const Geser: React.FC<{label: string; nilai: number; min: number; maks: number; langkah?: number; ubah: (v: number) => void}> = ({label, nilai, min, maks, langkah = 0.01, ubah}) => (
+  <label className="geser">
+    <span>
+      {label} <em>{Number.isInteger(langkah) ? nilai : nilai.toFixed(2)}</em>
+    </span>
+    <input type="range" min={min} max={maks} step={langkah} value={nilai} onChange={(e) => ubah(Number(e.target.value))} />
+  </label>
+);
+
+export const EditorAdegan: React.FC<{
+  nomor: number;
+  adegan: Adegan;
+  sb: Storyboard;
+  meta: Meta;
+  voices: Voice[];
+  status?: StatusSuara;
+  sibuk: boolean;
+  ubah: (fn: (a: Adegan) => Adegan) => void;
+  generateSuara: () => void;
+}> = ({nomor, adegan: a, sb, meta, voices, status = 'belum', sibuk, ubah, generateSuara}) => {
+  const set = <K extends keyof Adegan>(k: K, v: Adegan[K]) => ubah((x) => ({...x, [k]: v}));
+  const setK = (i: number, patch: Partial<KarakterDiAdegan>) => ubah((x) => ({...x, karakter: x.karakter.map((k, j) => (j === i ? {...k, ...patch} : k))}));
+  const tokoh = sb.karakter;
+  return (
+    <div className="editor">
+      <h3>Adegan {nomor}</h3>
+      <label>
+        Narasi / dialog
+        <textarea rows={4} value={a.narasi} onChange={(e) => set('narasi', e.target.value)} />
+      </label>
+      <div className={`status-suara ${status}`}>
+        <span>{LABEL[status]}</span>
+        <button className="tombol kecil utama" disabled={sibuk || status === 'ok' || !a.narasi.trim()} onClick={generateSuara} title="Hanya adegan ini yang dikirim ke ElevenLabs">
+          🎙 Generate Ulang Suara ({a.narasi.trim().length} karakter)
+        </button>
+      </div>
+      <div className="dua">
+        <Pilih label="Pembicara" nilai={a.pembicara} opsi={['narator', ...tokoh]} ubah={(v) => set('pembicara', v)} />
+        <label>
+          Voice khusus
+          <select value={a.voiceId ?? ''} onChange={(e) => set('voiceId', e.target.value || undefined)}>
+            <option value="">Otomatis</option>
+            {voices.map((v) => (
+              <option key={v.voice_id} value={v.voice_id}>
+                {v.name.split(' - ')[0]}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+      <div className="dua">
+        <Pilih label="Latar" nilai={a.latar} opsi={meta.latar} ubah={(v) => set('latar', v as Adegan['latar'])} />
+        <Pilih label="Waktu" nilai={a.waktu} opsi={meta.waktu} ubah={(v) => set('waktu', v as Adegan['waktu'])} />
+      </div>
+      <div className="dua">
+        <Pilih label="Gerak kamera" nilai={a.kamera.gerak} opsi={meta.kamera} ubah={(v) => set('kamera', {...a.kamera, gerak: v as Adegan['kamera']['gerak']})} />
+        <Geser label="Kekuatan" nilai={a.kamera.kekuatan ?? 1} min={0} maks={2} ubah={(v) => set('kamera', {...a.kamera, kekuatan: v})} />
+      </div>
+      <div className="dua">
+        <Pilih label="Transisi masuk" nilai={a.transisi} opsi={meta.transisi} ubah={(v) => set('transisi', v as Adegan['transisi'])} />
+        <Pilih label="Partikel" nilai={a.partikel} opsi={meta.partikel} ubah={(v) => set('partikel', v as Adegan['partikel'])} />
+      </div>
+      <Geser label="Durasi tambahan (detik)" nilai={a.durasiTambahan ?? 0} min={0} maks={5} langkah={0.1} ubah={(v) => set('durasiTambahan', v || undefined)} />
+
+      <div className="judul-bagian">
+        Karakter
+        <button className="tombol kecil" disabled={!tokoh.length} onClick={() => set('karakter', [...a.karakter, {id: tokoh[0], x: 0.5, ekspresi: 'netral', aksi: 'diam'}])}>
+          ＋ Tambah
+        </button>
+      </div>
+      {a.karakter.map((k, i) => (
+        <div className="kartu" key={i}>
+          <div className="dua">
+            <Pilih label="Tokoh" nilai={k.id} opsi={tokoh} ubah={(v) => setK(i, {id: v})} />
+            <Pilih label="Ekspresi" nilai={k.ekspresi} opsi={meta.ekspresi} ubah={(v) => setK(i, {ekspresi: v as KarakterDiAdegan['ekspresi']})} />
+          </div>
+          <div className="dua">
+            <Pilih label="Aksi" nilai={k.aksi} opsi={meta.aksi} ubah={(v) => setK(i, {aksi: v as KarakterDiAdegan['aksi']})} />
+            <Pilih label="Masuk dari" nilai={k.masuk ?? 'tidak'} opsi={['tidak', 'kiri', 'kanan']} ubah={(v) => setK(i, {masuk: v as KarakterDiAdegan['masuk']})} />
+          </div>
+          <div className="dua">
+            <Geser label="Posisi X" nilai={k.x} min={0} maks={1} ubah={(v) => setK(i, {x: v})} />
+            <Geser label="Skala" nilai={k.skala ?? 1} min={0.4} maks={1.6} ubah={(v) => setK(i, {skala: v})} />
+          </div>
+          <div className="baris-centang">
+            <label className="centang">
+              <input type="checkbox" checked={k.menghadap === 'kiri'} onChange={(e) => setK(i, {menghadap: e.target.checked ? 'kiri' : 'kanan'})} /> Hadap kiri
+            </label>
+            <label className="centang">
+              <input type="checkbox" checked={k.memegang === 'pedang'} onChange={(e) => setK(i, {memegang: e.target.checked ? 'pedang' : 'tidak'})} /> Pegang pedang
+            </label>
+            <label className="centang">
+              <input type="checkbox" checked={Boolean(k.bicara)} onChange={(e) => setK(i, {bicara: e.target.checked})} /> Gerak mulut
+            </label>
+            <button className="tombol kecil bahaya" onClick={() => set('karakter', a.karakter.filter((_, j) => j !== i))}>
+              ✕
+            </button>
+          </div>
+        </div>
+      ))}
+
+      <div className="judul-bagian">
+        Properti
+        <button className="tombol kecil" onClick={() => set('properti', [...(a.properti ?? []), {jenis: 'api-unggun', x: 0.5}])}>
+          ＋ Tambah
+        </button>
+      </div>
+      {(a.properti ?? []).map((p, i) => (
+        <div className="kartu" key={i}>
+          <div className="dua">
+            <Pilih label="Jenis" nilai={p.jenis} opsi={meta.properti} ubah={(v) => set('properti', (a.properti ?? []).map((x, j) => (j === i ? {...x, jenis: v as typeof p.jenis} : x)))} />
+            <Geser label="Posisi X" nilai={p.x} min={0} maks={1} ubah={(v) => set('properti', (a.properti ?? []).map((x, j) => (j === i ? {...x, x: v} : x)))} />
+          </div>
+          <button className="tombol kecil bahaya" onClick={() => set('properti', (a.properti ?? []).filter((_, j) => j !== i))}>
+            Hapus properti
+          </button>
+        </div>
+      ))}
+
+      <div className="judul-bagian">
+        Efek suara (ElevenLabs)
+        <button className="tombol kecil" onClick={() => set('sfx', [...(a.sfx ?? []), {prompt: 'sword clash', pada: 0, durasi: 1.5, volume: 0.8}])}>
+          ＋ Tambah
+        </button>
+      </div>
+      {(a.sfx ?? []).map((s, i) => (
+        <div className="kartu" key={i}>
+          <label>
+            Deskripsi (bahasa Inggris) {s.file ? <em className="hijau">✔ sudah dibuat</em> : <em>belum dibuat</em>}
+            <input value={s.prompt} onChange={(e) => set('sfx', (a.sfx ?? []).map((x, j) => (j === i ? {...x, prompt: e.target.value, file: undefined} : x)))} />
+          </label>
+          <div className="dua">
+            <Geser label="Mulai (detik)" nilai={s.pada ?? 0} min={0} maks={10} langkah={0.1} ubah={(v) => set('sfx', (a.sfx ?? []).map((x, j) => (j === i ? {...x, pada: v} : x)))} />
+            <Geser label="Volume" nilai={s.volume ?? 0.8} min={0} maks={1} ubah={(v) => set('sfx', (a.sfx ?? []).map((x, j) => (j === i ? {...x, volume: v} : x)))} />
+          </div>
+          <button className="tombol kecil bahaya" onClick={() => set('sfx', (a.sfx ?? []).filter((_, j) => j !== i))}>
+            Hapus SFX
+          </button>
+        </div>
+      ))}
+    </div>
+  );
+};

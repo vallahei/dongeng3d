@@ -88,7 +88,7 @@ export const VideoCerita: React.FC<PropsVideo> = (props) => {
         if (!a) return null;
         return (
           <Sequence key={info.id} from={info.mulaiFrame} durationInFrames={info.durasiFrame} name={`Adegan ${i + 1}`}>
-            {Math.abs(i - aktif) <= 0 ? <AdeganView adegan={a} info={info} desain={props.desain} preset={preset} f={frame - info.mulaiFrame} fps={fps} /> : null}
+            {Math.abs(i - aktif) <= 0 ? <AdeganView adegan={a} info={info} desain={props.desain} preset={preset} f={frame - info.mulaiFrame} fps={fps} denganTransisi={i > 0} /> : null}
             {info.audioSrc ? (
               <Sequence from={info.offsetAudioFrame} layout="none">
                 <Audio src={info.audioSrc} />

@@ -16,16 +16,22 @@ async function main() {
   const voices = await daftarVoice();
   console.log(`• ${voices.length} voice tersedia. Contoh: ${voices.slice(0, 3).map((v) => v.name).join(' | ')}`);
   const teks = 'Halo, ini tes suara Kamar Editor.';
-  const indah = voices.find((v) => v.voice_id === 'JBFqnCBsd6RMkjVDRZzb') ?? voices.find((v) => v.category === 'premade') ?? voices[0];
-  console.log(`• TTS (${teks.length} karakter) dengan voice "${indah.name}"...`);
-  const h = await tts(teks, indah.voice_id, {model: 'eleven_multilingual_v2', stability: 0.45, similarity_boost: 0.8, style: 0.3, speed: 1});
+  const narator = voices.find((v) => v.voice_id === 'JBFqnCBsd6RMkjVDRZzb') ?? voices.find((v) => v.category === 'premade') ?? voices[0];
+  console.log(`• TTS (${teks.length} karakter) dengan voice "${narator.name}"...`);
+  const h = await tts(teks, narator.voice_id, {model: 'eleven_multilingual_v2', stability: 0.45, similarity_boost: 0.8, style: 0.3, speed: 1});
   console.log(`✔ ${h.dariCache ? '(cache) ' : ''}${path.relative(CACHE, h.fileMp3)} | durasi timestamp ${h.durasi.toFixed(2)}s | ffprobe ${(await durasiAudio(h.fileMp3)).toFixed(2)}s`);
   console.log('  kata:', h.kata.map((w) => `${w.teks}@${w.mulai.toFixed(2)}`).join(' '));
-  const h2 = await tts(teks, indah.voice_id, {model: 'eleven_multilingual_v2', stability: 0.45, similarity_boost: 0.8, style: 0.3, speed: 1});
+  const h2 = await tts(teks, narator.voice_id, {model: 'eleven_multilingual_v2', stability: 0.45, similarity_boost: 0.8, style: 0.3, speed: 1});
   console.log(`✔ Panggilan kedua dari cache: ${h2.dariCache}`);
   if (!process.argv.includes('--tanpa-sfx')) {
-    const s = await sfx('metal sword unsheathing with a bright ring', 1);
-    console.log(`✔ SFX ${s.dariCache ? '(cache) ' : ''}${path.relative(CACHE, s.fileMp3)} ${fs.statSync(s.fileMp3).size} byte`);
+    try {
+      const s = await sfx('metal sword unsheathing with a bright ring', 1);
+      console.log(`✔ SFX ${s.dariCache ? '(cache) ' : ''}${path.relative(CACHE, s.fileMp3)} ${fs.statSync(s.fileMp3).size} byte`);
+    } catch (e) {
+      if (!(e instanceof ElevenLabsError)) throw e;
+      console.log(`⚠ SFX dilewati [${e.kode}] ${e.message}`);
+      console.log('  (Video tetap bisa dibuat tanpa efek suara.)');
+    }
   }
 }
 

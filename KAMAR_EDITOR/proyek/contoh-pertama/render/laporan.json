@@ -1,0 +1,16 @@
+{
+  "nama": "contoh-pertama",
+  "folder": "proyek/contoh-pertama",
+  "durasi": 54.4,
+  "karakterTts": 0,
+  "kreditSfx": 0,
+  "adeganTanpaSuara": 12,
+  "catatan": [
+    "Kuota ElevenLabs tidak cukup: butuh 681 karakter, sisa 68 (terisi ulang 2027-01-07). Video dibuat dalam MODE PRATINJAU TANPA SUARA. Setelah kuota cukup, jalankan lagi perintah yang sama — hanya suara yang dibuat ulang.",
+    "SFX dilewati: API key ElevenLabs Anda tidak punya izin untuk fitur ini. Di elevenlabs.io → API Keys, edit key dan aktifkan izinnya (mis. Sound Effects / sound_generation). (The API key you used is missing the permission sound_generation to execute this operation.)"
+  ],
+  "srt": "proyek/contoh-pertama/subtitle/contoh-pertama.srt",
+  "video": "proyek/contoh-pertama/render/contoh-pertama.mp4",
+  "thumbnail": "proyek/contoh-pertama/render/thumbnail.png",
+  "dibuat": "2026-12-13T07:39:09.346Z"
+}

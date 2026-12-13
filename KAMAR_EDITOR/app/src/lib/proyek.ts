@@ -74,8 +74,13 @@ export function siapkanProps(nama: string, baseUrl: string): PropsVideo {
   const dir = folderProyek(nama);
   const sb = bacaStoryboard(nama);
   const amplitudo = bacaJson<Record<string, number[]>>(path.join(dir, 'suara', 'amplitudo.json'), {});
-  // Abaikan amplitudo yang tidak cocok lagi dengan suara adegan (narasi sudah diubah)
-  for (const a of sb.adegan) if (!a.suara?.file || a.suara.perkiraan) delete amplitudo[a.id];
+  // Adegan yang narasi/voice-nya sudah diubah tetapi suaranya belum dibuat ulang → pakai perkiraan waktu
+  // (tanpa audio lama) supaya teks subtitle & suara tidak pernah tidak cocok.
+  const status = statusSuara(sb);
+  for (const a of sb.adegan) {
+    if (status[a.id] === 'usang') a.suara = undefined;
+    if (!a.suara?.file || a.suara.perkiraan) delete amplitudo[a.id];
+  }
   const musik = sb.musik.file && fs.existsSync(path.join(dir, sb.musik.file)) ? sb.musik.file : undefined;
   return susunProps({storyboard: sb, desain: bacaDesain(nama, idKarakterDipakai(sb)), baseUrl, amplitudo, musikFile: musik});
 }

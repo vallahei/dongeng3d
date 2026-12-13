@@ -1,0 +1,51 @@
+# Catatan Keputusan — Kamar Editor
+
+Keputusan yang diambil selama membangun aplikasi (tanpa bertanya ke user). Entri baru dari
+`npm run buat` ditambahkan otomatis di bagian bawah.
+
+## Fondasi
+- 2026-12-13 — **Semua di dalam `KAMAR_EDITOR/`.** `app/src/env-setup.ts` diimpor pertama oleh setiap
+  perintah: mengatur `TMPDIR/TMP/TEMP` ke `cache/tmp`, cache npm ke `cache/npm` (juga lewat `app/.npmrc`),
+  cache Vite ke `cache/vite`, bundle Remotion ke `cache/remotion`, cache ElevenLabs ke `cache/elevenlabs`.
+- 2026-12-13 — **Node 22 + TypeScript lewat `tsx`** (tanpa langkah build). Remotion 4.0.549 untuk
+  animasi/render, Express + Vite untuk dashboard, React 19.
+- 2026-12-13 — **Browser Remotion:** Remotion biasanya mengunduh Chrome Headless Shell sendiri. Di mesin
+  pengembangan unduhan itu diblokir, jadi `REMOTION_BROWSER` (opsional, di `.env`) bisa menunjuk ke Chrome
+  yang sudah ada. Di komputer biasa variabel ini dikosongkan dan Remotion mengunduh sendiri.
+- 2026-12-13 — **Proxy jaringan:** `fetch` bawaan Node mengabaikan `HTTPS_PROXY`; dipasang
+  `undici.EnvHttpProxyAgent` hanya jika variabel proxy ada.
+
+## ElevenLabs
+- 2026-12-13 — Endpoint: `POST /v1/text-to-speech/{voice}/with-timestamps` (model `eleven_multilingual_v2`),
+  `POST /v1/sound-generation`, `GET /v1/voices`, `GET /v1/user/subscription` untuk kuota.
+- 2026-12-13 — **Cache by hash** (teks + voice + model + setelan) → tidak ada kredit terbuang saat render ulang.
+- 2026-12-13 — **Narator bawaan "George" (premade).** Voice dari Voice Library (mis. "Indah") ditolak 402
+  untuk paket gratis; aplikasi mendeteksinya (`VOICE_TERKUNCI`) dan memberi pesan jelas.
+- 2026-12-13 — Kuota diperiksa **sebelum** generate (semua-atau-tidak untuk adegan yang belum di-cache) agar
+  video tidak setengah bersuara secara acak. Adegan yang sudah di-cache selalu dipakai.
+- 2026-12-13 — **Mode pratinjau tanpa suara:** jika kuota kurang, video tetap dirender dengan timing kata
+  perkiraan (kalibrasi dari hasil TTS nyata) dan gerak mulut sintetis; storyboard menandai `suara.perkiraan`.
+  Saat kuota tersedia, `npm run buat` / tombol dashboard hanya membuat audio yang kurang.
+- 2026-12-13 — API key yang dipakai saat pengembangan tidak punya izin `sound_generation` (401
+  `missing_permissions`) → SFX dilewati dengan peringatan (`IZIN_KURANG`), video tetap jadi.
+- 2026-12-13 — API key tidak pernah dicetak: `lib/log.ts` menyensor nilai key dari setiap teks log.
+
+## Visual & animasi
+- 2026-12-13 — `referensi/` kosong dan link TikTok tidak bisa diunduh otomatis → gaya bawaan
+  (lihat `referensi/gaya.md`). Preset awal proyek contoh: **Cerita Kultivasi / Fantasi Timur**.
+- 2026-12-13 — Karakter = SVG bersendi (kepala, badan, lengan & kaki 2 segmen) yang dipose per frame dari
+  `aksi`; ekspresi lewat alis/mata/mulut; kedip acak deterministik; napas idle; lip-sync dari amplitudo RMS
+  per frame (ffmpeg → PCM 8 kHz).
+- 2026-12-13 — Latar 4 jenis (desa, gua, hutan bambu, puncak) × 4 waktu, berlapis untuk parallax.
+- 2026-12-13 — Grain dimatikan di preset kultivasi dan CRF 23 dipakai: grain membuat file 43 MB untuk 54 detik.
+
+## Naskah & musik
+- 2026-12-13 — Penulis naskah: Claude API (`claude-opus-5-5`) **jika** `ANTHROPIC_API_KEY` diisi; jika tidak,
+  penulis template lokal (10 adegan, hook 3 detik). Naskah `contoh-pertama` ditulis langsung oleh Claude
+  Code saat pengembangan.
+- 2026-12-13 — Musik latar disintesis prosedural (pad akor, arpeggio petik, taiko, delay) → gratis dan
+  bebas hak cipta. File milik user di `proyek/<nama>/musik/` selalu didahulukan.
+- 2026-12-13 — Ducking musik dihitung per frame dari amplitudo narasi (bukan sidechain FFmpeg) agar
+  pratinjau di dashboard sama dengan hasil render.
+
+## Entri otomatis

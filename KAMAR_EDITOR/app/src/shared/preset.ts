@@ -55,7 +55,7 @@ export const PRESET: Record<string, PresetGaya> = {
     tintBlend: 'soft-light',
     tintOpacity: 0.28,
     vignette: 0.45,
-    grain: 0.04,
+    grain: 0,
     saturasi: 1.1,
     kontras: 1.06,
     garisTepi: 5,

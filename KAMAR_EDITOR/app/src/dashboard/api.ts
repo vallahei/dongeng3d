@@ -1,0 +1,98 @@
+import type {DesainKarakter, PropsVideo, Storyboard} from '../shared/tipe';
+import type {PresetGaya} from '../shared/preset';
+
+export type StatusSuara = 'ok' | 'usang' | 'belum' | 'pratinjau';
+
+export interface DataProyek {
+  nama: string;
+  storyboard: Storyboard;
+  statusSuara: Record<string, StatusSuara>;
+  props: PropsVideo;
+  naskah: string;
+  render: {url: string; waktu: number} | null;
+  laporan: Record<string, unknown> | null;
+  pekerjaan: Array<{id: string; jenis: string}>;
+}
+
+export interface Meta {
+  preset: Record<string, PresetGaya>;
+  latar: string[];
+  waktu: string[];
+  ekspresi: string[];
+  aksi: string[];
+  kamera: string[];
+  transisi: string[];
+  partikel: string[];
+  properti: string[];
+}
+
+export interface Voice {
+  voice_id: string;
+  name: string;
+  preview_url?: string;
+  labels?: Record<string, string>;
+  category?: string;
+}
+
+export interface Status {
+  elevenlabs: boolean;
+  kuota: {terpakai: number; batas: number; sisa: number; paket: string; reset?: string} | null;
+  galatKuota: string | null;
+  claude: boolean;
+  ffmpeg: boolean;
+  root: string;
+}
+
+export interface ItemProyek {
+  nama: string;
+  judul: string;
+  adegan: number;
+  render?: string;
+  thumbnail?: string;
+  diubah: string;
+}
+
+async function minta<T>(url: string, init?: RequestInit & {json?: unknown}): Promise<T> {
+  const res = await fetch(url, {
+    ...init,
+    headers: init?.json !== undefined ? {'Content-Type': 'application/json'} : undefined,
+    body: init?.json !== undefined ? JSON.stringify(init.json) : init?.body,
+  });
+  const j = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error((j as {galat?: string}).galat ?? `HTTP ${res.status}`);
+  return j as T;
+}
+
+export const api = {
+  status: () => minta<Status>('/api/status'),
+  meta: () => minta<Meta>('/api/meta'),
+  voices: () => minta<Voice[]>('/api/voices'),
+  daftar: () => minta<ItemProyek[]>('/api/proyek'),
+  proyek: (n: string) => minta<DataProyek>(`/api/proyek/${encodeURIComponent(n)}`),
+  simpan: (n: string, sb: Storyboard) => minta<DataProyek>(`/api/proyek/${encodeURIComponent(n)}/storyboard`, {method: 'PUT', json: sb}),
+  buat: (b: {ide: string; nama?: string; gaya?: string; voice?: string; tanpaSuara?: boolean}) => minta<{pekerjaan: string}>('/api/proyek', {method: 'POST', json: b}),
+  suara: (n: string, ids?: string[], sfx = false) => minta<{pekerjaan: string}>(`/api/proyek/${encodeURIComponent(n)}/suara`, {method: 'POST', json: {ids, sfx}}),
+  render: (n: string) => minta<{pekerjaan: string}>(`/api/proyek/${encodeURIComponent(n)}/render`, {method: 'POST', json: {}}),
+  bukaFolder: (n: string) => minta<{ok: boolean; folder: string}>(`/api/proyek/${encodeURIComponent(n)}/buka-folder`, {method: 'POST', json: {}}),
+  pustaka: () => minta<{karakter: DesainKarakter[]}>('/api/pustaka'),
+  simpanKarakter: (d: DesainKarakter) => minta<DesainKarakter>(`/api/pustaka/karakter/${d.id}`, {method: 'PUT', json: d}),
+};
+
+export interface PesanAliran {
+  tipe: 'log' | 'progres' | 'selesai' | 'gagal';
+  pesan?: string;
+  jenis?: string;
+  progres?: number;
+  hasil?: unknown;
+}
+
+export function ikutiPekerjaan(id: string, onPesan: (p: PesanAliran) => void): () => void {
+  const es = new EventSource(`/api/pekerjaan/${id}/aliran`);
+  es.onmessage = (e) => {
+    const p = JSON.parse(e.data) as PesanAliran;
+    onPesan(p);
+    if (p.tipe === 'selesai' || p.tipe === 'gagal') es.close();
+  };
+  es.onerror = () => es.close();
+  return () => es.close();
+}

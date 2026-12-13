@@ -1,0 +1,642 @@
+{
+  "fps": 30,
+  "jedaAwal": 0.25,
+  "kata": [
+    {
+      "teks": "Pemuda",
+      "mulai": 0.267,
+      "akhir": 0.638,
+      "adegan": "adegan-01"
+    },
+    {
+      "teks": "termiskin",
+      "mulai": 0.668,
+      "akhir": 1.183,
+      "adegan": "adegan-01"
+    },
+    {
+      "teks": "di",
+      "mulai": 1.213,
+      "akhir": 1.394,
+      "adegan": "adegan-01"
+    },
+    {
+      "teks": "desa",
+      "mulai": 1.424,
+      "akhir": 1.7,
+      "adegan": "adegan-01"
+    },
+    {
+      "teks": "ini...",
+      "mulai": 1.73,
+      "akhir": 1.958,
+      "adegan": "adegan-01"
+    },
+    {
+      "teks": "kelak",
+      "mulai": 2.288,
+      "akhir": 2.612,
+      "adegan": "adegan-01"
+    },
+    {
+      "teks": "jadi",
+      "mulai": 2.642,
+      "akhir": 2.918,
+      "adegan": "adegan-01"
+    },
+    {
+      "teks": "pendekar",
+      "mulai": 2.948,
+      "akhir": 3.415,
+      "adegan": "adegan-01"
+    },
+    {
+      "teks": "paling",
+      "mulai": 3.445,
+      "akhir": 3.817,
+      "adegan": "adegan-01"
+    },
+    {
+      "teks": "ditakuti!",
+      "mulai": 3.847,
+      "akhir": 4.313,
+      "adegan": "adegan-01"
+    },
+    {
+      "teks": "Namanya",
+      "mulai": 5.067,
+      "akhir": 5.486,
+      "adegan": "adegan-02"
+    },
+    {
+      "teks": "Raka.",
+      "mulai": 5.516,
+      "akhir": 5.792,
+      "adegan": "adegan-02"
+    },
+    {
+      "teks": "Ia",
+      "mulai": 6.122,
+      "akhir": 6.303,
+      "adegan": "adegan-02"
+    },
+    {
+      "teks": "selalu",
+      "mulai": 6.333,
+      "akhir": 6.705,
+      "adegan": "adegan-02"
+    },
+    {
+      "teks": "diejek",
+      "mulai": 6.735,
+      "akhir": 7.106,
+      "adegan": "adegan-02"
+    },
+    {
+      "teks": "karena",
+      "mulai": 7.136,
+      "akhir": 7.507,
+      "adegan": "adegan-02"
+    },
+    {
+      "teks": "bajunya",
+      "mulai": 7.537,
+      "akhir": 7.957,
+      "adegan": "adegan-02"
+    },
+    {
+      "teks": "penuh",
+      "mulai": 7.987,
+      "akhir": 8.31,
+      "adegan": "adegan-02"
+    },
+    {
+      "teks": "tambalan.",
+      "mulai": 8.34,
+      "akhir": 8.807,
+      "adegan": "adegan-02"
+    },
+    {
+      "teks": "Suatu",
+      "mulai": 9.567,
+      "akhir": 9.891,
+      "adegan": "adegan-03"
+    },
+    {
+      "teks": "senja,",
+      "mulai": 9.921,
+      "akhir": 10.245,
+      "adegan": "adegan-03"
+    },
+    {
+      "teks": "ia",
+      "mulai": 10.455,
+      "akhir": 10.636,
+      "adegan": "adegan-03"
+    },
+    {
+      "teks": "terperosok",
+      "mulai": 10.666,
+      "akhir": 11.227,
+      "adegan": "adegan-03"
+    },
+    {
+      "teks": "ke",
+      "mulai": 11.257,
+      "akhir": 11.438,
+      "adegan": "adegan-03"
+    },
+    {
+      "teks": "lubang",
+      "mulai": 11.468,
+      "akhir": 11.84,
+      "adegan": "adegan-03"
+    },
+    {
+      "teks": "tersembunyi",
+      "mulai": 11.87,
+      "akhir": 12.479,
+      "adegan": "adegan-03"
+    },
+    {
+      "teks": "di",
+      "mulai": 12.509,
+      "akhir": 12.69,
+      "adegan": "adegan-03"
+    },
+    {
+      "teks": "hutan!",
+      "mulai": 12.72,
+      "akhir": 13.044,
+      "adegan": "adegan-03"
+    },
+    {
+      "teks": "Di",
+      "mulai": 13.8,
+      "akhir": 13.981,
+      "adegan": "adegan-04"
+    },
+    {
+      "teks": "dasar",
+      "mulai": 14.011,
+      "akhir": 14.335,
+      "adegan": "adegan-04"
+    },
+    {
+      "teks": "gua,",
+      "mulai": 14.365,
+      "akhir": 14.593,
+      "adegan": "adegan-04"
+    },
+    {
+      "teks": "pedang",
+      "mulai": 14.803,
+      "akhir": 15.175,
+      "adegan": "adegan-04"
+    },
+    {
+      "teks": "tua",
+      "mulai": 15.205,
+      "akhir": 15.433,
+      "adegan": "adegan-04"
+    },
+    {
+      "teks": "tertancap",
+      "mulai": 15.463,
+      "akhir": 15.978,
+      "adegan": "adegan-04"
+    },
+    {
+      "teks": "di",
+      "mulai": 16.008,
+      "akhir": 16.189,
+      "adegan": "adegan-04"
+    },
+    {
+      "teks": "batu...",
+      "mulai": 16.219,
+      "akhir": 16.495,
+      "adegan": "adegan-04"
+    },
+    {
+      "teks": "berpendar",
+      "mulai": 16.825,
+      "akhir": 17.339,
+      "adegan": "adegan-04"
+    },
+    {
+      "teks": "biru.",
+      "mulai": 17.369,
+      "akhir": 17.645,
+      "adegan": "adegan-04"
+    },
+    {
+      "teks": "\"Pedang...",
+      "mulai": 18.4,
+      "akhir": 19.027,
+      "adegan": "adegan-05"
+    },
+    {
+      "teks": "siapa",
+      "mulai": 19.294,
+      "akhir": 19.584,
+      "adegan": "adegan-05"
+    },
+    {
+      "teks": "yang",
+      "mulai": 19.619,
+      "akhir": 19.724,
+      "adegan": "adegan-05"
+    },
+    {
+      "teks": "meninggalkanmu",
+      "mulai": 19.758,
+      "akhir": 20.339,
+      "adegan": "adegan-05"
+    },
+    {
+      "teks": "di",
+      "mulai": 20.374,
+      "akhir": 20.432,
+      "adegan": "adegan-05"
+    },
+    {
+      "teks": "sini?\"",
+      "mulai": 20.467,
+      "akhir": 21.14,
+      "adegan": "adegan-05"
+    },
+    {
+      "teks": "Tiba-tiba,",
+      "mulai": 21.933,
+      "akhir": 22.4,
+      "adegan": "adegan-06"
+    },
+    {
+      "teks": "roh",
+      "mulai": 22.61,
+      "akhir": 22.838,
+      "adegan": "adegan-06"
+    },
+    {
+      "teks": "tua",
+      "mulai": 22.868,
+      "akhir": 23.097,
+      "adegan": "adegan-06"
+    },
+    {
+      "teks": "muncul",
+      "mulai": 23.127,
+      "akhir": 23.498,
+      "adegan": "adegan-06"
+    },
+    {
+      "teks": "dari",
+      "mulai": 23.528,
+      "akhir": 23.804,
+      "adegan": "adegan-06"
+    },
+    {
+      "teks": "dalam",
+      "mulai": 23.834,
+      "akhir": 24.158,
+      "adegan": "adegan-06"
+    },
+    {
+      "teks": "cahaya!",
+      "mulai": 24.188,
+      "akhir": 24.56,
+      "adegan": "adegan-06"
+    },
+    {
+      "teks": "\"Seratus",
+      "mulai": 25.3,
+      "akhir": 25.719,
+      "adegan": "adegan-07"
+    },
+    {
+      "teks": "tahun",
+      "mulai": 25.749,
+      "akhir": 26.073,
+      "adegan": "adegan-07"
+    },
+    {
+      "teks": "aku",
+      "mulai": 26.103,
+      "akhir": 26.331,
+      "adegan": "adegan-07"
+    },
+    {
+      "teks": "menunggu",
+      "mulai": 26.361,
+      "akhir": 26.828,
+      "adegan": "adegan-07"
+    },
+    {
+      "teks": "hati",
+      "mulai": 26.858,
+      "akhir": 27.134,
+      "adegan": "adegan-07"
+    },
+    {
+      "teks": "yang",
+      "mulai": 27.164,
+      "akhir": 27.44,
+      "adegan": "adegan-07"
+    },
+    {
+      "teks": "tulus.",
+      "mulai": 27.47,
+      "akhir": 27.794,
+      "adegan": "adegan-07"
+    },
+    {
+      "teks": "Cabutlah,",
+      "mulai": 28.124,
+      "akhir": 28.591,
+      "adegan": "adegan-07"
+    },
+    {
+      "teks": "Nak!\"",
+      "mulai": 28.801,
+      "akhir": 29.03,
+      "adegan": "adegan-07"
+    },
+    {
+      "teks": "Raka",
+      "mulai": 29.767,
+      "akhir": 30.043,
+      "adegan": "adegan-08"
+    },
+    {
+      "teks": "menggenggam",
+      "mulai": 30.073,
+      "akhir": 30.683,
+      "adegan": "adegan-08"
+    },
+    {
+      "teks": "gagangnya...",
+      "mulai": 30.713,
+      "akhir": 31.227,
+      "adegan": "adegan-08"
+    },
+    {
+      "teks": "dan",
+      "mulai": 31.557,
+      "akhir": 31.786,
+      "adegan": "adegan-08"
+    },
+    {
+      "teks": "menariknya",
+      "mulai": 31.816,
+      "akhir": 32.377,
+      "adegan": "adegan-08"
+    },
+    {
+      "teks": "sekuat",
+      "mulai": 32.407,
+      "akhir": 32.779,
+      "adegan": "adegan-08"
+    },
+    {
+      "teks": "tenaga!",
+      "mulai": 32.809,
+      "akhir": 33.18,
+      "adegan": "adegan-08"
+    },
+    {
+      "teks": "Malam",
+      "mulai": 33.933,
+      "akhir": 34.257,
+      "adegan": "adegan-09"
+    },
+    {
+      "teks": "itu,",
+      "mulai": 34.287,
+      "akhir": 34.515,
+      "adegan": "adegan-09"
+    },
+    {
+      "teks": "gerombolan",
+      "mulai": 34.725,
+      "akhir": 35.287,
+      "adegan": "adegan-09"
+    },
+    {
+      "teks": "bandit",
+      "mulai": 35.317,
+      "akhir": 35.689,
+      "adegan": "adegan-09"
+    },
+    {
+      "teks": "menyerbu",
+      "mulai": 35.719,
+      "akhir": 36.185,
+      "adegan": "adegan-09"
+    },
+    {
+      "teks": "desanya.",
+      "mulai": 36.215,
+      "akhir": 36.634,
+      "adegan": "adegan-09"
+    },
+    {
+      "teks": "\"Serahkan",
+      "mulai": 37.4,
+      "akhir": 37.867,
+      "adegan": "adegan-10"
+    },
+    {
+      "teks": "harta",
+      "mulai": 37.897,
+      "akhir": 38.22,
+      "adegan": "adegan-10"
+    },
+    {
+      "teks": "kalian,",
+      "mulai": 38.25,
+      "akhir": 38.622,
+      "adegan": "adegan-10"
+    },
+    {
+      "teks": "atau",
+      "mulai": 38.832,
+      "akhir": 39.108,
+      "adegan": "adegan-10"
+    },
+    {
+      "teks": "desa",
+      "mulai": 39.138,
+      "akhir": 39.414,
+      "adegan": "adegan-10"
+    },
+    {
+      "teks": "ini",
+      "mulai": 39.444,
+      "akhir": 39.673,
+      "adegan": "adegan-10"
+    },
+    {
+      "teks": "jadi",
+      "mulai": 39.703,
+      "akhir": 39.979,
+      "adegan": "adegan-10"
+    },
+    {
+      "teks": "abu!\"",
+      "mulai": 40.009,
+      "akhir": 40.238,
+      "adegan": "adegan-10"
+    },
+    {
+      "teks": "Raka",
+      "mulai": 41,
+      "akhir": 41.276,
+      "adegan": "adegan-11"
+    },
+    {
+      "teks": "menghadang.",
+      "mulai": 41.306,
+      "akhir": 41.868,
+      "adegan": "adegan-11"
+    },
+    {
+      "teks": "Pedang",
+      "mulai": 42.198,
+      "akhir": 42.57,
+      "adegan": "adegan-11"
+    },
+    {
+      "teks": "tua",
+      "mulai": 42.6,
+      "akhir": 42.828,
+      "adegan": "adegan-11"
+    },
+    {
+      "teks": "itu",
+      "mulai": 42.858,
+      "akhir": 43.087,
+      "adegan": "adegan-11"
+    },
+    {
+      "teks": "bersinar",
+      "mulai": 43.117,
+      "akhir": 43.583,
+      "adegan": "adegan-11"
+    },
+    {
+      "teks": "di",
+      "mulai": 43.613,
+      "akhir": 43.794,
+      "adegan": "adegan-11"
+    },
+    {
+      "teks": "tangannya.",
+      "mulai": 43.824,
+      "akhir": 44.339,
+      "adegan": "adegan-11"
+    },
+    {
+      "teks": "Satu",
+      "mulai": 45.1,
+      "akhir": 45.376,
+      "adegan": "adegan-12"
+    },
+    {
+      "teks": "tebasan...",
+      "mulai": 45.406,
+      "akhir": 45.825,
+      "adegan": "adegan-12"
+    },
+    {
+      "teks": "dan",
+      "mulai": 46.155,
+      "akhir": 46.384,
+      "adegan": "adegan-12"
+    },
+    {
+      "teks": "para",
+      "mulai": 46.414,
+      "akhir": 46.69,
+      "adegan": "adegan-12"
+    },
+    {
+      "teks": "bandit",
+      "mulai": 46.72,
+      "akhir": 47.091,
+      "adegan": "adegan-12"
+    },
+    {
+      "teks": "lari",
+      "mulai": 47.121,
+      "akhir": 47.398,
+      "adegan": "adegan-12"
+    },
+    {
+      "teks": "terbirit-birit!",
+      "mulai": 47.428,
+      "akhir": 48.132,
+      "adegan": "adegan-12"
+    },
+    {
+      "teks": "Kini",
+      "mulai": 48.867,
+      "akhir": 49.143,
+      "adegan": "adegan-13"
+    },
+    {
+      "teks": "ia",
+      "mulai": 49.173,
+      "akhir": 49.354,
+      "adegan": "adegan-13"
+    },
+    {
+      "teks": "dikenal",
+      "mulai": 49.384,
+      "akhir": 49.803,
+      "adegan": "adegan-13"
+    },
+    {
+      "teks": "sebagai",
+      "mulai": 49.833,
+      "akhir": 50.252,
+      "adegan": "adegan-13"
+    },
+    {
+      "teks": "Pendekar",
+      "mulai": 50.282,
+      "akhir": 50.749,
+      "adegan": "adegan-13"
+    },
+    {
+      "teks": "Pedang",
+      "mulai": 50.779,
+      "akhir": 51.15,
+      "adegan": "adegan-13"
+    },
+    {
+      "teks": "Biru.",
+      "mulai": 51.18,
+      "akhir": 51.457,
+      "adegan": "adegan-13"
+    },
+    {
+      "teks": "Ikuti",
+      "mulai": 51.787,
+      "akhir": 52.11,
+      "adegan": "adegan-13"
+    },
+    {
+      "teks": "kisah",
+      "mulai": 52.14,
+      "akhir": 52.464,
+      "adegan": "adegan-13"
+    },
+    {
+      "teks": "selanjutnya!",
+      "mulai": 52.494,
+      "akhir": 53.104,
+      "adegan": "adegan-13"
+    }
+  ]
+}

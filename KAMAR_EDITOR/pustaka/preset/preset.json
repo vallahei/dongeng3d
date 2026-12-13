@@ -1,0 +1,122 @@
+{
+  "kartun-flat": {
+    "id": "kartun-flat",
+    "nama": "Kartun Flat",
+    "deskripsi": "Animasi 2D flat yang rapi, warna cerah, outline tegas.",
+    "tint": "#ffffff",
+    "tintBlend": "soft-light",
+    "tintOpacity": 0,
+    "vignette": 0.25,
+    "grain": 0,
+    "saturasi": 1.05,
+    "kontras": 1,
+    "garisTepi": 5,
+    "partikelBawaan": "debu",
+    "subtitle": {
+      "font": "Baloo 2",
+      "ukuran": 78,
+      "warna": "#FFFFFF",
+      "warnaSorot": "#FFD23F",
+      "warnaGaris": "#111111",
+      "posisiY": 0.72,
+      "sorotKata": true,
+      "kataPerBaris": 3,
+      "hurufBesar": true
+    },
+    "musik": {
+      "skala": "mayor",
+      "tempo": 90,
+      "drum": false
+    }
+  },
+  "kultivasi": {
+    "id": "kultivasi",
+    "nama": "Cerita Kultivasi / Fantasi Timur",
+    "deskripsi": "Nuansa fantasi timur: emas, giok, kabut, cahaya energi.",
+    "tint": "#ffb347",
+    "tintBlend": "soft-light",
+    "tintOpacity": 0.28,
+    "vignette": 0.45,
+    "grain": 0,
+    "saturasi": 1.1,
+    "kontras": 1.06,
+    "garisTepi": 5,
+    "partikelBawaan": "cahaya",
+    "subtitle": {
+      "font": "Baloo 2",
+      "ukuran": 78,
+      "warna": "#FFFFFF",
+      "warnaSorot": "#FFC94A",
+      "warnaGaris": "#111111",
+      "posisiY": 0.72,
+      "sorotKata": true,
+      "kataPerBaris": 3,
+      "hurufBesar": true
+    },
+    "musik": {
+      "skala": "pentatonik",
+      "tempo": 72,
+      "drum": true
+    }
+  },
+  "horor-ringan": {
+    "id": "horor-ringan",
+    "nama": "Horor Ringan",
+    "deskripsi": "Gelap kebiruan, vignette kuat, grain film, musik mencekam.",
+    "tint": "#2b4a7a",
+    "tintBlend": "multiply",
+    "tintOpacity": 0.35,
+    "vignette": 0.7,
+    "grain": 0.09,
+    "saturasi": 0.75,
+    "kontras": 1.12,
+    "garisTepi": 5,
+    "partikelBawaan": "debu",
+    "subtitle": {
+      "font": "Baloo 2",
+      "ukuran": 78,
+      "warna": "#FFFFFF",
+      "warnaSorot": "#FF4D4D",
+      "warnaGaris": "#111111",
+      "posisiY": 0.72,
+      "sorotKata": true,
+      "kataPerBaris": 3,
+      "hurufBesar": true
+    },
+    "musik": {
+      "skala": "horor",
+      "tempo": 60,
+      "drum": true
+    }
+  },
+  "dongeng-anak": {
+    "id": "dongeng-anak",
+    "nama": "Dongeng Anak",
+    "deskripsi": "Pastel lembut, ceria, subtitle bulat besar.",
+    "tint": "#ffd6e8",
+    "tintBlend": "soft-light",
+    "tintOpacity": 0.3,
+    "vignette": 0.12,
+    "grain": 0,
+    "saturasi": 1.15,
+    "kontras": 0.96,
+    "garisTepi": 6,
+    "partikelBawaan": "kunang",
+    "subtitle": {
+      "font": "Baloo 2",
+      "ukuran": 82,
+      "warna": "#FFFFFF",
+      "warnaSorot": "#7CF7C5",
+      "warnaGaris": "#111111",
+      "posisiY": 0.72,
+      "sorotKata": true,
+      "kataPerBaris": 3,
+      "hurufBesar": false
+    },
+    "musik": {
+      "skala": "mayor",
+      "tempo": 100,
+      "drum": false
+    }
+  }
+}

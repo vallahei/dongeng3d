@@ -1,0 +1,17 @@
+{
+  "id": "bandit",
+  "nama": "Ketua Bandit",
+  "deskripsi": "Ketua perampok bertopeng kain merah tua, rambut diikat, baju hitam.",
+  "kulit": "#c98b5e",
+  "rambut": "#141014",
+  "gayaRambut": "ikat",
+  "jenggot": "tidak",
+  "baju": "#2e2a33",
+  "bajuAksen": "#8e1e24",
+  "celana": "#1e1b22",
+  "sepatu": "#140f12",
+  "sabuk": "#8e1e24",
+  "topeng": true,
+  "mata": "#2a1a10",
+  "suara": "N2lVS1w4EtoT3dr4eOWO"
+}
