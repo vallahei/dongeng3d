@@ -5,6 +5,7 @@ import {
   DURASI_MAKS,
   DURASI_MIN,
   KARAKTER_PER_DETIK,
+  JENIS_INSPIRASI,
   NADA,
   detikBaris,
   estimasiNaskah,
@@ -123,6 +124,8 @@ export const RuangNaskah: React.FC<{
   const setelahTulis = async (p: PesanAliran) => {
     await muatDaftar();
     const id = (p.hasil as {id?: string} | undefined)?.id;
+    const nama = (p.hasil as {nama?: string} | undefined)?.nama;
+    if (p.tipe === 'selesai' && nama) return keStudio(nama);
     if (p.tipe === 'selesai' && id) {
       setN(null);
       setAktif(id);
@@ -321,6 +324,27 @@ export const RuangNaskah: React.FC<{
                 </div>
               </div>
 
+              {n.riset ? (
+                <div className="kartu riset">
+                  <b>🔎 Sumber inspirasi</b>
+                  <div className="kecil">
+                    {n.riset.mesin === 'claude-web' ? 'Dicari Claude di internet' : 'Dari Wikipedia bahasa Indonesia'}
+                    {n.riset.tema ? ` · tema “${n.riset.tema}”` : ' · tema dipilih otomatis'}
+                  </div>
+                  {n.riset.ringkasan ? <div className="ringkasan-riset">{n.riset.ringkasan}</div> : null}
+                  <ul className="daftar-sumber">
+                    {n.riset.sumber.map((x) => (
+                      <li key={x.url}>
+                        <a href={x.url} target="_blank" rel="noreferrer noopener">
+                          {x.judul}
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                  <div className="kecil">Naskah diceritakan ulang dari sumber di atas. Cek kembali fakta & hak cipta sebelum diunggah.</div>
+                </div>
+              ) : null}
+
               <PetaNaskah n={n} />
 
               <div className="kartu">
@@ -411,6 +435,10 @@ export const RuangNaskah: React.FC<{
           tulis={(b) => {
             setModal(false);
             jalankan(() => api.tulisNaskah(b), 'naskah', setelahTulis);
+          }}
+          inspirasi={(b) => {
+            setModal(false);
+            jalankan(() => api.inspirasi(b), 'inspirasi', setelahTulis);
           }}
           buatLangsung={async (pr) => {
             try {
@@ -578,9 +606,14 @@ const ModalNaskahBaru: React.FC<{
   status: Status | null;
   tutup: () => void;
   tulis: (b: {ide: string; gaya?: string; durasi: number; nada?: string; tokoh?: string; catatan?: string}) => void;
+  inspirasi: (b: {tema?: string; jenis?: string; durasi: number; gaya?: string; nada?: string; catatan?: string; video?: {tanpaSuara?: boolean; render?: boolean} | null}) => void;
   buatLangsung: (p: Promise<Naskah>) => void;
-}> = ({meta, status, tutup, tulis, buatLangsung}) => {
-  const [mode, setMode] = useState<'ide' | 'tempel' | 'kosong'>('ide');
+}> = ({meta, status, tutup, tulis, inspirasi, buatLangsung}) => {
+  const [mode, setMode] = useState<'cari' | 'ide' | 'tempel' | 'kosong'>('cari');
+  const [tema, setTema] = useState('');
+  const [jenis, setJenis] = useState('cerita-rakyat');
+  const [jadiVideo, setJadiVideo] = useState(false);
+  const [tanpaSuara, setTanpaSuara] = useState(!status?.elevenlabs);
   const [ide, setIde] = useState('');
   const [gaya, setGaya] = useState('');
   const [durasi, setDurasi] = useState(60);
@@ -597,7 +630,8 @@ const ModalNaskahBaru: React.FC<{
         <nav className="tab">
           {(
             [
-              ['ide', '✨ Tulis dari ide'],
+              ['cari', '🔎 Cari inspirasi'],
+              ['ide', '✨ Dari ide'],
               ['tempel', '📋 Tempel naskah'],
               ['kosong', '✍ Mulai kosong'],
             ] as const
@@ -607,7 +641,80 @@ const ModalNaskahBaru: React.FC<{
             </button>
           ))}
         </nav>
-        {mode === 'ide' ? (
+        {mode === 'cari' ? (
+          <>
+            <label>
+              Tema / kata kunci (opsional)
+              <input value={tema} onChange={(e) => setTema(e.target.value)} placeholder="kosongkan = dipilihkan otomatis · mis. legenda danau, siluman harimau, Malin Kundang" autoFocus />
+            </label>
+            <div className="dua">
+              <label>
+                Jenis cerita
+                <select value={jenis} onChange={(e) => setJenis(e.target.value)}>
+                  {Object.entries(JENIS_INSPIRASI).map(([k, v]) => (
+                    <option key={k} value={k}>
+                      {v.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                Gaya video
+                <select value={gaya} onChange={(e) => setGaya(e.target.value)}>
+                  <option value="">Otomatis</option>
+                  {Object.values(meta.preset).map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.nama}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+            <PilihDurasi durasi={durasi} setDurasi={setDurasi} />
+            <div className="dua">
+              <label>
+                Nada
+                <select value={nada} onChange={(e) => setNada(e.target.value)}>
+                  <option value="">Bebas</option>
+                  {NADA.map((x) => (
+                    <option key={x} value={x}>
+                      {x}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                Permintaan lain (opsional)
+                <input value={catatan} onChange={(e) => setCatatan(e.target.value)} placeholder="mis. untuk anak-anak, akhir mengejutkan" />
+              </label>
+            </div>
+            <label className="centang">
+              <input type="checkbox" checked={jadiVideo} onChange={(e) => setJadiVideo(e.target.checked)} /> Setelah naskah jadi, langsung buatkan proyek videonya
+            </label>
+            {jadiVideo ? (
+              <label className="centang">
+                <input type="checkbox" checked={tanpaSuara} onChange={(e) => setTanpaSuara(e.target.checked)} /> Tanpa suara dulu (hemat kredit ElevenLabs)
+              </label>
+            ) : null}
+            <p className="catatan">
+              {status?.claude
+                ? 'Claude akan mencari di internet (web search), membaca beberapa sumber, lalu menulis naskah sepanjang target. ±1–3 menit. Ada biaya pencarian kecil di akun Anthropic.'
+                : 'Tanpa ANTHROPIC_API_KEY: bahan dicari di Wikipedia bahasa Indonesia (gratis), lalu kalimatnya disusun menjadi naskah narator. Isi kunci Claude agar riset memakai pencarian web & naskahnya ditulis ulang dengan dramatis.'}{' '}
+              Sumber yang dipakai dicantumkan di naskah.
+            </p>
+            <div className="tombol-baris">
+              <button className="tombol" onClick={tutup}>
+                Batal
+              </button>
+              <button
+                className="tombol utama"
+                onClick={() => inspirasi({tema: tema || undefined, jenis, durasi, gaya: gaya || undefined, nada: nada || undefined, catatan: catatan || undefined, video: jadiVideo ? {tanpaSuara} : null})}
+              >
+                🔎 Cari & Tulis Otomatis
+              </button>
+            </div>
+          </>
+        ) : mode === 'ide' ? (
           <>
             <label>
               Ide cerita / judul

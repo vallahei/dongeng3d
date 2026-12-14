@@ -73,7 +73,32 @@ export interface Naskah {
   dibuat: string;
   diubah: string;
   proyek?: string; // nama proyek video terakhir yang dibuat dari naskah ini
+  riset?: RisetNaskah; // bahan dari "Cari Inspirasi Otomatis"
 }
+
+export interface SumberRiset {
+  judul: string;
+  url: string;
+}
+
+export interface RisetNaskah {
+  mesin: 'claude-web' | 'wikipedia';
+  tema?: string;
+  jenis?: string;
+  judul: string;
+  ringkasan: string;
+  sumber: SumberRiset[];
+}
+
+/** Jenis cerita untuk "Cari Inspirasi Otomatis" (kunci = kata pencarian tambahan). */
+export const JENIS_INSPIRASI: Record<string, {label: string; kunci: string}> = {
+  'cerita-rakyat': {label: 'Cerita rakyat & legenda Nusantara', kunci: 'cerita rakyat legenda'},
+  misteri: {label: 'Misteri, mitos & kisah seram', kunci: 'legenda misteri mitos'},
+  fabel: {label: 'Fabel / dongeng hewan', kunci: 'fabel dongeng hewan'},
+  sejarah: {label: 'Kisah sejarah & tokoh', kunci: 'kisah sejarah tokoh'},
+  inspiratif: {label: 'Kisah nyata inspiratif', kunci: 'kisah nyata inspiratif'},
+  mitologi: {label: 'Mitologi & fantasi dunia', kunci: 'mitologi'},
+};
 
 export const NADA = ['dramatis', 'menegangkan', 'lucu', 'menyentuh', 'misterius', 'epik', 'santai'] as const;
 
@@ -129,7 +154,11 @@ export function naskahKeMarkdown(n: Naskah): string {
 ## Naskah narasi
 
 ${baris.join('\n')}
-${tokoh.length ? `\n## Tokoh\n${tokoh.join('\n')}\n` : ''}`;
+${tokoh.length ? `\n## Tokoh\n${tokoh.join('\n')}\n` : ''}${
+    n.riset
+      ? `\n## Sumber inspirasi\n${n.riset.ringkasan ? `${n.riset.ringkasan}\n\n` : ''}${n.riset.sumber.map((x) => `- [${x.judul}](${x.url})`).join('\n')}\n`
+      : ''
+  }`;
 }
 
 /** Teks polos untuk dibaca / teleprompter / ditempel ke aplikasi lain. */

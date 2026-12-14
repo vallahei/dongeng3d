@@ -20,6 +20,7 @@ import {normalisasi} from '../shared/storyboard';
 import {slug} from '../lib/jalur';
 import {bacaNaskah, daftarNaskah, hapusNaskah, naskahKeStoryboard, normalisasiNaskah, sesuaikanDurasi, simpanNaskah, tulisNaskah} from '../lib/naskah';
 import {naskahKeMarkdown, naskahKeTeks, uraiTeksNaskah, type Naskah} from '../shared/naskah';
+import {cariInspirasiDanTulis} from '../lib/inspirasi';
 
 const PORT = Number(process.env.PORT || 3000);
 
@@ -305,31 +306,49 @@ async function main() {
       res.status((e as {status?: number}).status ?? 400).send(e instanceof Error ? e.message : String(e));
     }
   });
+  const namaProyekBaru = (judul: string) => {
+    const dasar = slug(judul);
+    let nama = dasar;
+    for (let i = 2; fs.existsSync(path.join(folderProyek(nama), 'storyboard.json')); i++) nama = `${dasar}-${i}`;
+    return nama;
+  };
+  async function videoDariNaskah(n: Naskah, nama: string, b: {voice?: string; tanpaSuara?: boolean; render?: boolean}, log: Log) {
+    log(`Naskah "${n.judul}" → proyek video "${nama}"`);
+    const arahan = await naskahKeStoryboard(n, log);
+    if (b.voice) arahan.storyboard.voiceNarator = String(b.voice);
+    const laporan = await buatVideo({
+      ide: n.ide || n.judul,
+      nama,
+      tanpaSuara: Boolean(b.tanpaSuara),
+      tanpaRender: !b.render,
+      storyboardAwal: {storyboard: arahan.storyboard, naskah: naskahKeMarkdown(n), desainBaru: arahan.desainBaru, sumber: arahan.sumber},
+      log,
+    });
+    simpanNaskah({...bacaNaskah(n.id), proyek: laporan.nama});
+    if (!b.render) log('Proyek siap. Cek di Studio Video, lalu klik Render.', 'ok');
+    return laporan;
+  }
   api.post(
     '/naskah/:id/video',
     bungkus((req) => {
       const n = bacaNaskah(req.params.id);
       if (!n.baris.some((b) => b.teks.trim())) throw new Error('Naskah masih kosong.');
-      const dasar = slug((typeof req.body?.nama === 'string' && req.body.nama.trim()) || n.judul);
-      let nama = dasar;
-      for (let i = 2; fs.existsSync(path.join(folderProyek(nama), 'storyboard.json')); i++) nama = `${dasar}-${i}`;
-      const p = mulaiPekerjaan('buat', nama, async (log) => {
-        log(`Naskah "${n.judul}" → proyek video "${nama}"`);
-        const arahan = await naskahKeStoryboard(n, log);
-        if (req.body?.voice) arahan.storyboard.voiceNarator = String(req.body.voice);
-        const laporan = await buatVideo({
-          ide: n.ide || n.judul,
-          nama,
-          tanpaSuara: Boolean(req.body?.tanpaSuara),
-          tanpaRender: !req.body?.render,
-          storyboardAwal: {storyboard: arahan.storyboard, naskah: naskahKeMarkdown(n), desainBaru: arahan.desainBaru, sumber: arahan.sumber},
-          log,
-        });
-        simpanNaskah({...bacaNaskah(n.id), proyek: laporan.nama});
-        if (!req.body?.render) log('Proyek siap. Cek di Studio Video, lalu klik Render.', 'ok');
-        return laporan;
-      });
+      const nama = namaProyekBaru((typeof req.body?.nama === 'string' && req.body.nama.trim()) || n.judul);
+      const p = mulaiPekerjaan('buat', nama, (log) => videoDariNaskah(n, nama, req.body ?? {}, log));
       return {pekerjaan: p.id, nama};
+    }),
+  );
+  api.post(
+    '/naskah/inspirasi',
+    bungkus((req) => {
+      const {tema, jenis, durasi, gaya, nada, catatan, video} = req.body ?? {};
+      const p = mulaiPekerjaan('inspirasi', `naskah:${Date.now()}`, async (log) => {
+        const n = await cariInspirasiDanTulis({tema: tema || undefined, jenis: jenis || undefined, durasi: Number(durasi) || 60, gaya: gaya || undefined, nada: nada || undefined, catatan: catatan || undefined}, log);
+        if (!video) return {id: n.id};
+        const laporan = await videoDariNaskah(n, namaProyekBaru(n.judul), video, log);
+        return {id: n.id, nama: laporan.nama};
+      });
+      return {pekerjaan: p.id};
     }),
   );
   // Pustaka

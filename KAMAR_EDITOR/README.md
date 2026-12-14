@@ -114,7 +114,13 @@ Patokan: ±13,5 kredit ElevenLabs per detik narasi (1 menit ≈ 800, 2 menit ≈
 Klik dua kali **PENULIS-NASKAH.bat** (Windows) / **PENULIS-NASKAH.command** (macOS) / `bash penulis-naskah.sh`
 (Linux), atau klik tombol **📝 Penulis Naskah** di bagian atas dashboard (alamat: http://localhost:3000/#naskah).
 
-- **Naskah Baru** dengan 3 cara: ✨ *tulis dari ide* (Claude, atau penulis lokal tanpa key), 📋 *tempel naskah
+- **🔎 Cari inspirasi otomatis**: isi tema (atau kosongkan agar dipilihkan), pilih jenis cerita (cerita rakyat,
+  misteri, fabel, sejarah, kisah inspiratif, mitologi) dan durasi → aplikasi mencari bahan di internet lalu menulis
+  naskahnya sendiri. Dengan `ANTHROPIC_API_KEY`, Claude memakai **pencarian web** (membaca beberapa sumber, lalu
+  menceritakan ulang dengan kata-katanya sendiri). Tanpa key, bahan diambil gratis dari **Wikipedia bahasa
+  Indonesia** dan kalimatnya disusun menjadi naskah narator. Sumber selalu dicantumkan di naskah. Centang
+  *langsung buatkan proyek videonya* agar sekalian jadi proyek video.
+- Cara lain membuat **Naskah Baru**: ✨ *tulis dari ide* (Claude, atau penulis lokal tanpa key), 📋 *tempel naskah
   sendiri* (satu baris = satu adegan, dialog ditulis `NAMA: kalimat`; format `naskah.md` juga dikenali),
   atau ✍ *mulai kosong*.
 - **Durasi bebas 30 detik – 5 menit** (geser per 15 detik, atau tombol cepat 30d / 45d / 1m / 1½m / 2m / 3m / 4m / 5m).
@@ -136,6 +142,8 @@ Lewat terminal:
 npm run naskah -- "anak penjual kayu menemukan naga kecil" --durasi 90
 npm run naskah -- --impor naskahku.txt --durasi 2m
 npm run naskah -- --sesuaikan <id-naskah> --durasi 3m
+npm run naskah -- --inspirasi "legenda danau" --jenis misteri --durasi 2m
+npm run naskah -- --inspirasi --durasi 90        # tema dipilihkan otomatis
 npm run naskah -- --daftar
 npm run buat -- --naskah <id-naskah>
 ```

@@ -95,6 +95,8 @@ export const api = {
   simpanNaskah: (n: Naskah) => minta<Naskah>(`/api/naskah/${encodeURIComponent(n.id)}`, {method: 'PUT', json: n}),
   hapusNaskah: (id: string) => minta<{ok: boolean}>(`/api/naskah/${encodeURIComponent(id)}`, {method: 'DELETE'}),
   tulisNaskah: (b: {ide: string; gaya?: string; durasi: number; nada?: string; tokoh?: string; catatan?: string}) => minta<{pekerjaan: string}>('/api/naskah/tulis', {method: 'POST', json: b}),
+  inspirasi: (b: {tema?: string; jenis?: string; durasi: number; gaya?: string; nada?: string; catatan?: string; video?: {tanpaSuara?: boolean; render?: boolean; voice?: string} | null}) =>
+    minta<{pekerjaan: string}>('/api/naskah/inspirasi', {method: 'POST', json: b}),
   imporNaskah: (b: {teks: string; judul?: string; durasi?: number; gaya?: string}) => minta<Naskah>('/api/naskah/impor', {method: 'POST', json: b}),
   naskahKosong: (b: {judul?: string; durasi: number; gaya?: string}) => minta<Naskah>('/api/naskah/kosong', {method: 'POST', json: b}),
   sesuaikanNaskah: (id: string, durasi: number) => minta<{pekerjaan: string}>(`/api/naskah/${encodeURIComponent(id)}/sesuaikan`, {method: 'POST', json: {durasi}}),

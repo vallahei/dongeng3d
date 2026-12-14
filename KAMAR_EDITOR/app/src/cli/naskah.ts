@@ -2,6 +2,7 @@
 //   npm run naskah -- "ide cerita" [--durasi 2m] [--gaya horor-ringan] [--nada menegangkan]
 //   npm run naskah -- --impor file.txt [--judul "Judul"]       (tempel naskah sendiri)
 //   npm run naskah -- --sesuaikan <id> --durasi 90               (perpanjang/persingkat)
+//   npm run naskah -- --inspirasi ["tema"] [--jenis misteri] --durasi 2m   (cari bahan di internet, tulis otomatis)
 //   npm run naskah -- --daftar
 // Lalu jadikan video:  npm run buat -- --naskah <id>
 import '../env-setup';
@@ -10,7 +11,8 @@ import path from 'node:path';
 import {uraiArgumen, bacaDurasi} from './argumen';
 import {daftarNaskah, normalisasiNaskah, sesuaikanDurasi, simpanNaskah, tulisNaskah} from '../lib/naskah';
 import {logKonsol} from '../lib/pipeline';
-import {estimasiNaskah, fmtDurasi, fmtJam, uraiTeksNaskah} from '../shared/naskah';
+import {JENIS_INSPIRASI, estimasiNaskah, fmtDurasi, fmtJam, uraiTeksNaskah} from '../shared/naskah';
+import {cariInspirasiDanTulis} from '../lib/inspirasi';
 import {PRESET} from '../shared/preset';
 import {logError} from '../lib/log';
 import {ROOT} from '../lib/jalur';
@@ -25,7 +27,13 @@ async function main() {
     return;
   }
   let id: string;
-  if (typeof opsi.sesuaikan === 'string') {
+  if (opsi.inspirasi !== undefined) {
+    const tema = [typeof opsi.inspirasi === 'string' ? opsi.inspirasi : '', ...posisi].join(' ').trim();
+    const jenis = typeof opsi.jenis === 'string' && JENIS_INSPIRASI[opsi.jenis] ? opsi.jenis : 'cerita-rakyat';
+    if (typeof opsi.jenis === 'string' && !JENIS_INSPIRASI[opsi.jenis]) console.log(`⚠ --jenis "${opsi.jenis}" tidak dikenal. Pilihan: ${Object.keys(JENIS_INSPIRASI).join(', ')}`);
+    const gaya = typeof opsi.gaya === 'string' && PRESET[opsi.gaya] ? opsi.gaya : undefined;
+    id = (await cariInspirasiDanTulis({tema: tema || undefined, jenis, durasi: durasi ?? 60, gaya, nada: typeof opsi.nada === 'string' ? opsi.nada : undefined, catatan: typeof opsi.catatan === 'string' ? opsi.catatan : undefined}, logKonsol)).id;
+  } else if (typeof opsi.sesuaikan === 'string') {
     if (!durasi) throw new Error('Sebutkan target baru, mis. --durasi 2m');
     id = (await sesuaikanDurasi(opsi.sesuaikan, durasi, logKonsol)).id;
   } else if (typeof opsi.impor === 'string') {
@@ -43,6 +51,7 @@ async function main() {
   npm run naskah -- "ide cerita"  [--durasi 30d|1m|90|2m|5m] [--gaya ${Object.keys(PRESET).join('|')}] [--nada dramatis]
   npm run naskah -- --impor naskahku.txt [--judul "Judul"] [--durasi 2m]
   npm run naskah -- --sesuaikan <id> --durasi 2m
+  npm run naskah -- --inspirasi ["tema"] [--jenis ${Object.keys(JENIS_INSPIRASI).join('|')}] [--durasi 2m]
   npm run naskah -- --daftar
 Lalu: npm run buat -- --naskah <id>   (atau buka Penulis Naskah di dashboard)`);
       process.exit(1);

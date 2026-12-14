@@ -77,3 +77,9 @@ Keputusan yang diambil selama membangun aplikasi (tanpa bertanya ke user). Entri
   menambahkan arahan visual tanpa mengubah teks. Naskah dari penulis lokal membawa arahan visual aslinya.
   Persingkat tanpa Claude membuang baris tengah; perpanjang tanpa Claude hanya untuk naskah lokal (menyisipkan
   adegan dari kerangka yang sama) agar tidak mencampur cerita lain ke naskah buatan sendiri.
+- 2026-12-14 — **Cari Inspirasi Otomatis**: riset memakai alat *web search + web fetch* bawaan Claude API (berjalan
+  di server Anthropic, tanpa key tambahan; `pause_turn` dilanjutkan maks 5×), lalu naskah ditulis ulang dengan
+  durasi target. Bukan mengikis Google langsung (melanggar ketentuan Google dan mudah diblokir); Google Custom
+  Search API juga tidak dipakai karena butuh key terpisah dan sudah ditutup untuk pengguna baru. Tanpa key Claude:
+  Wikipedia bahasa Indonesia (API publik gratis), kalimat dipilih berdasarkan bobot peristiwa + awal/akhir cerita
+  sampai pas durasi; atribusi CC BY-SA dicantumkan.

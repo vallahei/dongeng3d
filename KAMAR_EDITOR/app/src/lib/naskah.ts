@@ -88,6 +88,16 @@ export function hapusNaskah(id: string) {
 
 const tanpaKutip = (t: string) => t.trim().replace(/^["“”']+|["“”']+$/g, '').trim();
 
+function rapikanRiset(r: unknown): Naskah['riset'] {
+  if (!r || typeof r !== 'object') return undefined;
+  const x = r as NonNullable<Naskah['riset']>;
+  const sumber = (Array.isArray(x.sumber) ? x.sumber : [])
+    .filter((s) => s && typeof s.url === 'string' && /^https?:\/\//.test(s.url))
+    .map((s) => ({judul: String(s.judul || s.url).slice(0, 160), url: s.url}))
+    .slice(0, 10);
+  return {mesin: x.mesin === 'wikipedia' ? 'wikipedia' : 'claude-web', tema: x.tema || undefined, jenis: x.jenis || undefined, judul: String(x.judul ?? ''), ringkasan: String(x.ringkasan ?? ''), sumber};
+}
+
 export function normalisasiNaskah(input: Partial<Naskah>): Naskah {
   const kini = new Date().toISOString();
   const tokoh: TokohNaskah[] = [];
@@ -138,13 +148,14 @@ export function normalisasiNaskah(input: Partial<Naskah>): Naskah {
     dibuat: input.dibuat || kini,
     diubah: input.diubah || kini,
     proyek: input.proyek || undefined,
+    riset: rapikanRiset(input.riset),
   };
 }
 
 // ───────────────────────── Claude ─────────────────────────
 export const adaClaude = () => Boolean((process.env.ANTHROPIC_API_KEY ?? '').trim());
 
-async function tanyaClaude(system: string, messages: Anthropic.MessageParam[]): Promise<Anthropic.Message> {
+export async function tanyaClaude(system: string, messages: Anthropic.MessageParam[]): Promise<Anthropic.Message> {
   const client = new Anthropic();
   const stream = client.messages.stream({
     model: process.env.KAMAR_MODEL_CLAUDE || 'claude-opus-5-5',
@@ -159,9 +170,9 @@ async function tanyaClaude(system: string, messages: Anthropic.MessageParam[]): 
   return msg;
 }
 
-const teksBalasan = (m: Anthropic.Message) => m.content.map((b) => (b.type === 'text' ? b.text : '')).join('');
+export const teksBalasan = (m: Anthropic.Message) => m.content.map((b) => (b.type === 'text' ? b.text : '')).join('');
 
-const DUNIA_VISUAL = `Dunia visual Kamar Editor (animasi 2D, karakter bersendi) TERBATAS pada:
+export const DUNIA_VISUAL = `Dunia visual Kamar Editor (animasi 2D, karakter bersendi) TERBATAS pada:
 - Latar: desa (rumah kayu, jalan tanah), gua (batu, kristal), hutan-bambu, puncak (gunung/tebing). Waktu: pagi, siang, senja, malam.
 - Properti: pedang tertancap di batu, pedang tergeletak, api unggun, gubuk terbakar, cahaya ilahi/ajaib.
 - Ekspresi tokoh: ${EKSPRESI.join(', ')}. Gerakan: ${AKSI.join(', ')}.
@@ -210,6 +221,7 @@ export interface OpsiTulisNaskah {
   nada?: string;
   tokoh?: string; // permintaan bebas: "Raka dan neneknya", dst.
   catatan?: string; // keinginan tambahan
+  bahan?: string; // bahan riset (Cari Inspirasi): diceritakan ulang, bukan disalin
 }
 
 function hasilKeNaskah(j: Partial<Naskah> & {baris?: Array<Partial<BarisNaskah>>}, o: OpsiTulisNaskah, r: RencanaDurasi, sumber: Naskah['sumber']): Naskah {
@@ -253,7 +265,7 @@ async function claudeSampaiPas(system: string, pesan: string, r: RencanaDurasi, 
   return j;
 }
 
-async function tulisDenganClaude(o: OpsiTulisNaskah, r: RencanaDurasi, log: Log): Promise<Naskah> {
+export async function tulisDenganClaude(o: OpsiTulisNaskah, r: RencanaDurasi, log: Log): Promise<Naskah> {
   const pustaka = daftarDesainPustaka();
   const system = `Kamu adalah penulis naskah video cerita vertikal (TikTok/Reels/Shorts) berbahasa Indonesia untuk aplikasi "Kamar Editor".
 Naskahmu akan diubah otomatis menjadi video animasi: setiap baris menjadi satu adegan bersuara (ElevenLabs) dengan subtitle.
@@ -276,6 +288,9 @@ ${bentukJson()}`;
     o.nada ? `Nada cerita: ${o.nada}.` : '',
     o.tokoh ? `Tokoh yang diinginkan: ${o.tokoh}.` : '',
     o.catatan ? `Permintaan tambahan: ${o.catatan}` : '',
+    o.bahan
+      ? `\nBAHAN RISET (dari sumber di internet). Ceritakan ulang dengan kata-katamu sendiri — JANGAN menyalin kalimat sumber. Pertahankan inti kisah & tokoh-tokohnya, boleh disederhanakan/diadaptasi agar cocok dengan dunia visual dan durasi:\n${o.bahan}`
+      : '',
   ]
     .filter(Boolean)
     .join('\n');

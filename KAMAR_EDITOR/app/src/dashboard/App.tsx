@@ -424,7 +424,7 @@ const PanelPekerjaan: React.FC<{p: StatePekerjaan; tutup: () => void}> = ({p, tu
   useEffect(() => {
     ref.current?.scrollTo(0, ref.current.scrollHeight);
   }, [p.log.length]);
-  const nama = {buat: 'Membuat video', suara: 'Generate suara', render: 'Render video', naskah: 'Menulis naskah', sesuaikan: 'Menyesuaikan durasi naskah'}[p.jenis] ?? p.jenis;
+  const nama = {buat: 'Membuat video', suara: 'Generate suara', render: 'Render video', naskah: 'Menulis naskah', inspirasi: 'Cari inspirasi & tulis naskah', sesuaikan: 'Menyesuaikan durasi naskah'}[p.jenis] ?? p.jenis;
   return (
     <div className={`pekerjaan ${p.status}`}>
       <div className="pekerjaan-atas">
