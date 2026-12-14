@@ -1,5 +1,6 @@
 import type {DesainKarakter, PropsVideo, Storyboard} from '../shared/tipe';
 import type {PresetGaya} from '../shared/preset';
+import type {Naskah} from '../shared/naskah';
 
 export type StatusSuara = 'ok' | 'usang' | 'belum' | 'pratinjau';
 
@@ -46,6 +47,17 @@ export interface Status {
   root: string;
 }
 
+export interface ItemNaskah {
+  id: string;
+  judul: string;
+  durasi: number;
+  detik: number;
+  baris: number;
+  sumber: Naskah['sumber'];
+  diubah: string;
+  proyek?: string;
+}
+
 export interface ItemProyek {
   nama: string;
   judul: string;
@@ -78,6 +90,15 @@ export const api = {
   render: (n: string, cepat = false) => minta<{pekerjaan: string}>(`/api/proyek/${encodeURIComponent(n)}/render`, {method: 'POST', json: {cepat}}),
   bukaFolder: (n: string) => minta<{ok: boolean; folder: string}>(`/api/proyek/${encodeURIComponent(n)}/buka-folder`, {method: 'POST', json: {}}),
   pustaka: () => minta<{karakter: DesainKarakter[]}>('/api/pustaka'),
+  daftarNaskah: () => minta<ItemNaskah[]>('/api/naskah'),
+  naskah: (id: string) => minta<Naskah>(`/api/naskah/${encodeURIComponent(id)}`),
+  simpanNaskah: (n: Naskah) => minta<Naskah>(`/api/naskah/${encodeURIComponent(n.id)}`, {method: 'PUT', json: n}),
+  hapusNaskah: (id: string) => minta<{ok: boolean}>(`/api/naskah/${encodeURIComponent(id)}`, {method: 'DELETE'}),
+  tulisNaskah: (b: {ide: string; gaya?: string; durasi: number; nada?: string; tokoh?: string; catatan?: string}) => minta<{pekerjaan: string}>('/api/naskah/tulis', {method: 'POST', json: b}),
+  imporNaskah: (b: {teks: string; judul?: string; durasi?: number; gaya?: string}) => minta<Naskah>('/api/naskah/impor', {method: 'POST', json: b}),
+  naskahKosong: (b: {judul?: string; durasi: number; gaya?: string}) => minta<Naskah>('/api/naskah/kosong', {method: 'POST', json: b}),
+  sesuaikanNaskah: (id: string, durasi: number) => minta<{pekerjaan: string}>(`/api/naskah/${encodeURIComponent(id)}/sesuaikan`, {method: 'POST', json: {durasi}}),
+  naskahKeVideo: (id: string, b: {voice?: string; tanpaSuara?: boolean; render?: boolean}) => minta<{pekerjaan: string; nama: string}>(`/api/naskah/${encodeURIComponent(id)}/video`, {method: 'POST', json: b}),
   simpanKarakter: (d: DesainKarakter) => minta<DesainKarakter>(`/api/pustaka/karakter/${d.id}`, {method: 'PUT', json: d}),
 };
 

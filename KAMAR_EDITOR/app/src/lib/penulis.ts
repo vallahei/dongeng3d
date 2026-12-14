@@ -7,6 +7,7 @@ import {AKSI, EKSPRESI, GERAK_KAMERA, LATAR, PARTIKEL, PROPERTI, TRANSISI, WAKTU
 import {normalisasi, storyboardKosong} from '../shared/storyboard';
 import {PRESET} from '../shared/preset';
 import {logError} from './log';
+import {KARAKTER_PER_DETIK, rencanaDurasi, type RencanaDurasi} from '../shared/naskah';
 
 export interface HasilPenulis {
   storyboard: Storyboard;
@@ -16,33 +17,10 @@ export interface HasilPenulis {
 }
 
 // ───────────────────────── Target durasi ─────────────────────────
-/** ±13,5 karakter narasi per detik video (termasuk jeda antaradegan; diukur dari render 2 menit). */
-export const KARAKTER_PER_DETIK = 13.5;
+export {KARAKTER_PER_DETIK, rencanaDurasi, type RencanaDurasi};
 export const DURASI_PILIHAN = [60, 120, 180] as const;
 
-export interface RencanaDurasi {
-  detik: number;
-  adeganMin: number;
-  adeganMaks: number;
-  karakterMin: number;
-  karakterMaks: number;
-  sfxMaks: number;
-}
-
-export function rencanaDurasi(detik = 60): RencanaDurasi {
-  const d = Math.min(300, Math.max(30, Math.round(detik)));
-  const adegan = d / 4.6;
-  return {
-    detik: d,
-    adeganMin: Math.max(8, Math.floor(adegan * 0.85)),
-    adeganMaks: Math.max(12, Math.ceil(adegan * 1.15)),
-    karakterMin: Math.round(d * KARAKTER_PER_DETIK * 0.97),
-    karakterMaks: Math.round(d * KARAKTER_PER_DETIK * 1.12),
-    sfxMaks: Math.max(6, Math.round((d / 60) * 5)),
-  };
-}
-
-const fmtDurasi = (d: number) => (d % 60 === 0 ? `${d / 60} menit` : `${d} detik`);
+const fmtDurasi = (d: number) => (d % 60 === 0 ? `${d / 60} menit` : d > 60 ? `${Math.floor(d / 60)} menit ${d % 60} detik` : `${d} detik`);
 
 // ───────────────────────── Claude ─────────────────────────
 function aturanNarasi(r: RencanaDurasi): string {
@@ -98,7 +76,7 @@ Tokoh yang sudah ada di pustaka (pakai ulang bila cocok supaya konsisten antar v
 ${pustaka.map((d) => `- ${d.id}: ${d.nama} — ${d.deskripsi ?? ''}`).join('\n')}`;
 }
 
-function ambilJson(teks: string): unknown {
+export function ambilJson(teks: string): unknown {
   const a = teks.indexOf('{');
   const b = teks.lastIndexOf('}');
   if (a < 0 || b <= a) throw new Error('Balasan Claude tidak berisi JSON');
@@ -148,7 +126,7 @@ async function tulisDenganClaude(ide: string, gaya: string | undefined, pustaka:
 }
 
 // ───────────────────────── Penulis lokal ─────────────────────────
-function tebakGenre(ide: string): 'kultivasi' | 'horor-ringan' | 'dongeng-anak' | 'kartun-flat' {
+export function tebakGenre(ide: string): 'kultivasi' | 'horor-ringan' | 'dongeng-anak' | 'kartun-flat' {
   const s = ide.toLowerCase();
   if (/(pedang|pendekar|silat|kultivasi|sekte|naga|dewa|jurus|kerajaan|ksatria)/.test(s)) return 'kultivasi';
   if (/(hantu|horor|seram|angker|kuntilanak|pocong|arwah|misteri|gaib|ketuk|tengah malam|pukul (tiga|tiga pagi|dua belas)|jam (3|tiga|12)|bayangan|kuburan|makam|teror)/.test(s)) return 'horor-ringan';
@@ -242,7 +220,7 @@ function tulisHororLokal(ide: string, gaya: string, r: RencanaDurasi): HasilPenu
   return {storyboard: sb, naskah: naskahDariStoryboard(sb), desainBaru: [], sumber: 'lokal'};
 }
 
-function tulisLokal(ide: string, gayaDiminta: string | undefined, r: RencanaDurasi): HasilPenulis {
+export function tulisLokal(ide: string, gayaDiminta: string | undefined, r: RencanaDurasi): HasilPenulis {
   const gaya = gayaDiminta && PRESET[gayaDiminta] ? gayaDiminta : tebakGenre(ide);
   if (gaya === 'horor-ringan') return tulisHororLokal(ide, gaya, r);
   const {subjek, predikat} = urai(ide);

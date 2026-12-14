@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "buat": "tsx src/cli/buat.ts",
+    "naskah": "tsx src/cli/naskah.ts",
     "studio": "tsx src/server/studio.ts",
     "tes:elevenlabs": "tsx src/cli/tes-elevenlabs.ts",
     "tes:render": "tsx src/cli/tes-render.ts",

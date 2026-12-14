@@ -1,0 +1,704 @@
+// Penulis Naskah (sisi Node): simpan/baca naskah, tulis dengan Claude atau penulis lokal,
+// sesuaikan durasi, lalu ubah naskah menjadi storyboard Kamar Editor (arahan visual).
+import fs from 'node:fs';
+import path from 'node:path';
+import Anthropic from '@anthropic-ai/sdk';
+import {CACHE, ROOT, bacaJson, pastikan, slug, tulisJson} from './jalur';
+import {logError} from './log';
+import {ambilJson, tebakGenre, tulisLokal} from './penulis';
+import {daftarDesainPustaka} from './proyek';
+import {PRESET} from '../shared/preset';
+import {normalisasi, storyboardKosong} from '../shared/storyboard';
+import {AKSI, EKSPRESI, GERAK_KAMERA, LATAR, PARTIKEL, PROPERTI, TRANSISI, WAKTU} from '../shared/tipe';
+import type {Adegan, Aksi, DesainKarakter, Ekspresi, GerakKamera, JenisLatar, JenisProperti, KarakterDiAdegan, Partikel, SfxAdegan, Storyboard, Transisi, Waktu} from '../shared/tipe';
+import {
+  KARAKTER_PER_DETIK,
+  estimasiNaskah,
+  fmtDurasi,
+  idBaris,
+  naskahKeMarkdown,
+  rencanaDurasi,
+  slugTokoh,
+  type BarisNaskah,
+  type Naskah,
+  type RencanaDurasi,
+  type TokohNaskah,
+} from '../shared/naskah';
+
+export const FOLDER_NASKAH = path.join(ROOT, 'naskah');
+type Log = (pesan: string, jenis?: 'info' | 'ok' | 'peringatan' | 'error' | 'progres') => void;
+
+// ───────────────────────── Penyimpanan ─────────────────────────
+function fileNaskah(id: string, ext = 'json'): string {
+  if (!/^[a-z0-9][a-z0-9-]{0,80}$/.test(id)) throw Object.assign(new Error('Id naskah tidak valid'), {status: 400});
+  return path.join(FOLDER_NASKAH, `${id}.${ext}`);
+}
+
+export function adaNaskah(id: string): boolean {
+  try {
+    return fs.existsSync(fileNaskah(id));
+  } catch {
+    return false;
+  }
+}
+
+export function idNaskahBaru(judul: string): string {
+  const dasar = slug(judul || 'naskah').slice(0, 40) || 'naskah';
+  let id = dasar;
+  for (let i = 2; adaNaskah(id); i++) id = `${dasar}-${i}`;
+  return id;
+}
+
+export function daftarNaskah() {
+  if (!fs.existsSync(FOLDER_NASKAH)) return [];
+  return fs
+    .readdirSync(FOLDER_NASKAH)
+    .filter((f) => f.endsWith('.json'))
+    .map((f) => {
+      const n = bacaJson<Naskah | null>(path.join(FOLDER_NASKAH, f), null);
+      if (!n) return null;
+      const e = estimasiNaskah(n);
+      return {id: n.id, judul: n.judul, durasi: n.durasi, detik: Math.round(e.detik), baris: n.baris.length, sumber: n.sumber, diubah: n.diubah, proyek: n.proyek};
+    })
+    .filter((x): x is NonNullable<typeof x> => Boolean(x))
+    .sort((a, b) => b.diubah.localeCompare(a.diubah));
+}
+
+export function bacaNaskah(id: string): Naskah {
+  const f = fileNaskah(id);
+  if (!fs.existsSync(f)) throw Object.assign(new Error('Naskah tidak ditemukan'), {status: 404});
+  return normalisasiNaskah(bacaJson<Naskah>(f));
+}
+
+export function simpanNaskah(n: Naskah): Naskah {
+  const rapi = normalisasiNaskah({...n, diubah: new Date().toISOString()});
+  tulisJson(fileNaskah(rapi.id), rapi);
+  fs.writeFileSync(fileNaskah(rapi.id, 'md'), naskahKeMarkdown(rapi));
+  return rapi;
+}
+
+/** Naskah tidak benar-benar dihapus: dipindah ke cache/naskah-terhapus (bisa dikembalikan manual). */
+export function hapusNaskah(id: string) {
+  const sampah = pastikan(path.join(CACHE, 'naskah-terhapus'));
+  for (const ext of ['json', 'md']) {
+    const f = fileNaskah(id, ext);
+    if (fs.existsSync(f)) fs.renameSync(f, path.join(sampah, `${id}-${Date.now()}.${ext}`));
+  }
+}
+
+const tanpaKutip = (t: string) => t.trim().replace(/^["“”']+|["“”']+$/g, '').trim();
+
+export function normalisasiNaskah(input: Partial<Naskah>): Naskah {
+  const kini = new Date().toISOString();
+  const tokoh: TokohNaskah[] = [];
+  for (const t of input.tokoh ?? []) {
+    if (!t || !(t.nama || t.id)) continue;
+    const id = slugTokoh(t.id || t.nama);
+    if (id === 'narator' || tokoh.some((x) => x.id === id)) continue;
+    tokoh.push({id, nama: (t.nama || t.id).toString().trim(), peran: t.peran?.toString().trim() || undefined, deskripsi: t.deskripsi?.toString().trim() || undefined});
+  }
+  const ids = new Set<string>();
+  const baris: BarisNaskah[] = [];
+  for (const b of input.baris ?? []) {
+    if (!b || typeof b.teks !== 'string') continue;
+    let id = (b.id ?? '').toString() || idBaris();
+    while (ids.has(id)) id = idBaris();
+    ids.add(id);
+    let pembicara = (b.pembicara ?? 'narator').toString().trim() || 'narator';
+    if (/^(narator|narasi|narrator)$/i.test(pembicara)) pembicara = 'narator';
+    if (pembicara !== 'narator') {
+      const cocok = tokoh.find((t) => t.id === pembicara || t.id === slugTokoh(pembicara) || t.nama.toLowerCase() === pembicara.toLowerCase());
+      if (cocok) pembicara = cocok.id;
+      else {
+        const baru = {id: slugTokoh(pembicara), nama: pembicara.charAt(0).toUpperCase() + pembicara.slice(1)};
+        tokoh.push(baru);
+        pembicara = baru.id;
+      }
+    }
+    baris.push({
+      id,
+      pembicara,
+      teks: pembicara === 'narator' ? b.teks.trim() : tanpaKutip(b.teks),
+      catatan: b.catatan?.toString().trim() || undefined,
+      visual: b.visual && typeof b.visual === 'object' ? b.visual : undefined,
+    });
+  }
+  const judul = (input.judul ?? '').toString().trim() || 'Naskah Tanpa Judul';
+  return {
+    versi: 1,
+    id: input.id && /^[a-z0-9][a-z0-9-]{0,80}$/.test(input.id) ? input.id : idNaskahBaru(judul),
+    judul,
+    ide: (input.ide ?? '').toString().trim(),
+    gaya: input.gaya && PRESET[input.gaya] ? input.gaya : tebakGenre(`${input.ide ?? ''} ${judul}`),
+    durasi: rencanaDurasi(Number(input.durasi) || 60).detik,
+    nada: input.nada?.toString().trim() || undefined,
+    tokoh,
+    baris,
+    sumber: input.sumber === 'claude' || input.sumber === 'lokal' ? input.sumber : 'manual',
+    dibuat: input.dibuat || kini,
+    diubah: input.diubah || kini,
+    proyek: input.proyek || undefined,
+  };
+}
+
+// ───────────────────────── Claude ─────────────────────────
+export const adaClaude = () => Boolean((process.env.ANTHROPIC_API_KEY ?? '').trim());
+
+async function tanyaClaude(system: string, messages: Anthropic.MessageParam[]): Promise<Anthropic.Message> {
+  const client = new Anthropic();
+  const stream = client.messages.stream({
+    model: process.env.KAMAR_MODEL_CLAUDE || 'claude-opus-5-5',
+    max_tokens: 64000,
+    thinking: {type: 'adaptive'},
+    output_config: {effort: 'medium'},
+    system,
+    messages,
+  });
+  const msg = await stream.finalMessage();
+  if (msg.stop_reason === 'refusal') throw new Error('Claude menolak permintaan ini. Coba ubah ide atau isi naskahnya.');
+  return msg;
+}
+
+const teksBalasan = (m: Anthropic.Message) => m.content.map((b) => (b.type === 'text' ? b.text : '')).join('');
+
+const DUNIA_VISUAL = `Dunia visual Kamar Editor (animasi 2D, karakter bersendi) TERBATAS pada:
+- Latar: desa (rumah kayu, jalan tanah), gua (batu, kristal), hutan-bambu, puncak (gunung/tebing). Waktu: pagi, siang, senja, malam.
+- Properti: pedang tertancap di batu, pedang tergeletak, api unggun, gubuk terbakar, cahaya ilahi/ajaib.
+- Ekspresi tokoh: ${EKSPRESI.join(', ')}. Gerakan: ${AKSI.join(', ')}.
+- Efek partikel: ${PARTIKEL.filter((p) => p !== 'tidak-ada').join(', ')}.
+Tulis cerita yang adegannya bisa digambarkan dengan unsur-unsur itu (hindari kota modern, mobil, ponsel, kerumunan besar, monster raksasa).`;
+
+function aturanDurasi(r: RencanaDurasi): string {
+  const panjang = r.detik > 75;
+  return `TARGET DURASI: ±${fmtDurasi(r.detik)}. Durasi video = panjang teks yang diucapkan TTS (±${KARAKTER_PER_DETIK} karakter per detik), jadi panjang naskah WAJIB tepat:
+- Jumlah baris (= adegan): ${r.adeganMin}–${r.adeganMaks}.
+- Total karakter seluruh "teks" (narasi + dialog): ${r.karakterMin}–${r.karakterMaks}. Hitung sebelum menjawab.
+- Satu baris = satu momen visual, 1–2 kalimat (±40–90 karakter).
+- Baris 1 adalah HOOK 3 detik pertama: pendek, emosional, memancing rasa penasaran. Baris terakhir: penutup + ajakan mengikuti.${
+    panjang
+      ? `
+- Alur: hook (±5%) → pengenalan tokoh & dunia (±15%) → masalah (±15%) → konflik bertingkat, minimal 2 rintangan yang makin berat (±35%) → klimaks (±15%) → penyelesaian + kail episode berikutnya (±15%).
+- Taruh kejutan kecil / mini-cliffhanger kira-kira tiap 30 detik. Variasikan latar & waktu antarbagian, seimbangkan narasi dan dialog.`
+      : ''
+  }`;
+}
+
+const ATURAN_TTS = `Aturan teks (dibacakan ElevenLabs TTS bahasa Indonesia):
+- Kalimat pendek, mudah diucapkan, tanpa emoji, tanpa simbol, tanpa singkatan; tulis angka dengan huruf.
+- Pakai "..." untuk jeda dramatis dan "!" untuk penekanan (jangan berlebihan).
+- Dialog tokoh ditulis sebagai baris tersendiri dengan "pembicara" = id tokoh, TANPA tanda kutip dan tanpa nama di depan.
+- "catatan" = arahan sutradara singkat yang TIDAK diucapkan: tempat · waktu · siapa terlihat & apa yang dilakukan (mis. "gua · malam · Raka terkejut melihat pedang bercahaya").`;
+
+function bentukJson(): string {
+  return `Balas HANYA dengan satu objek JSON (tanpa teks lain):
+{
+  "judul": string (maks 6 kata, memancing klik),
+  "gaya": salah satu ${JSON.stringify(Object.keys(PRESET))},
+  "tokoh": [{"id": kebab-case, "nama": string, "peran": string singkat, "deskripsi": penampilan singkat}],
+  "baris": [{"pembicara": "narator" | id tokoh, "teks": string, "catatan": string}]
+}`;
+}
+
+function daftarPustaka(pustaka: DesainKarakter[]): string {
+  return pustaka.map((d) => `- ${d.id}: ${d.nama} — ${d.deskripsi ?? ''}`).join('\n');
+}
+
+export interface OpsiTulisNaskah {
+  ide: string;
+  gaya?: string;
+  durasi?: number;
+  nada?: string;
+  tokoh?: string; // permintaan bebas: "Raka dan neneknya", dst.
+  catatan?: string; // keinginan tambahan
+}
+
+function hasilKeNaskah(j: Partial<Naskah> & {baris?: Array<Partial<BarisNaskah>>}, o: OpsiTulisNaskah, r: RencanaDurasi, sumber: Naskah['sumber']): Naskah {
+  return normalisasiNaskah({
+    judul: j.judul || o.ide.slice(0, 50),
+    ide: o.ide,
+    gaya: o.gaya || j.gaya,
+    durasi: r.detik,
+    nada: o.nada,
+    tokoh: j.tokoh,
+    baris: (j.baris ?? []) as BarisNaskah[],
+    sumber,
+  });
+}
+
+const totalTeks = (j: {baris?: Array<{teks?: string}>}) => (j.baris ?? []).reduce((n, b) => n + (b.teks ?? '').length, 0);
+
+/** Minta Claude, lalu (sekali) minta perbaikan bila panjangnya meleset jauh dari target. */
+async function claudeSampaiPas(system: string, pesan: string, r: RencanaDurasi, log: Log): Promise<Partial<Naskah> & {baris?: Array<Partial<BarisNaskah>>}> {
+  const messages: Anthropic.MessageParam[] = [{role: 'user', content: pesan}];
+  let j: (Partial<Naskah> & {baris?: Array<Partial<BarisNaskah>>}) | null = null;
+  for (let coba = 1; coba <= 3; coba++) {
+    const msg = await tanyaClaude(system, messages);
+    j = ambilJson(teksBalasan(msg)) as Partial<Naskah> & {baris?: Array<Partial<BarisNaskah>>};
+    const n = totalTeks(j);
+    const nb = j.baris?.length ?? 0;
+    const kurang = n < r.karakterMin * 0.92;
+    const lebih = n > r.karakterMaks * 1.08;
+    log(`Claude: ${nb} baris, ${n} karakter (±${fmtDurasi(n / KARAKTER_PER_DETIK)}).`);
+    if ((!kurang && !lebih) || coba === 3) break;
+    log(kurang ? 'Masih terlalu pendek → meminta Claude mengembangkan cerita…' : 'Terlalu panjang → meminta Claude merampingkan…', 'peringatan');
+    messages.push({role: 'assistant', content: msg.content});
+    messages.push({
+      role: 'user',
+      content: kurang
+        ? `Total teksmu baru ${n} karakter dalam ${nb} baris, padahal target ${r.karakterMin}–${r.karakterMaks} karakter (${r.adeganMin}–${r.adeganMaks} baris, ±${fmtDurasi(r.detik)}). Kembangkan — tambah rintangan, dialog, kejutan, dan detail emosi — lalu balas lagi dengan SATU objek JSON lengkap.`
+        : `Total teksmu ${n} karakter dalam ${nb} baris, melebihi target ${r.karakterMin}–${r.karakterMaks} karakter (±${fmtDurasi(r.detik)}). Ringkas — gabungkan atau buang adegan yang kurang penting, pertahankan hook, klimaks, dan penutup — lalu balas lagi dengan SATU objek JSON lengkap.`,
+    });
+  }
+  if (!j) throw new Error('Balasan Claude kosong');
+  return j;
+}
+
+async function tulisDenganClaude(o: OpsiTulisNaskah, r: RencanaDurasi, log: Log): Promise<Naskah> {
+  const pustaka = daftarDesainPustaka();
+  const system = `Kamu adalah penulis naskah video cerita vertikal (TikTok/Reels/Shorts) berbahasa Indonesia untuk aplikasi "Kamar Editor".
+Naskahmu akan diubah otomatis menjadi video animasi: setiap baris menjadi satu adegan bersuara (ElevenLabs) dengan subtitle.
+
+${aturanDurasi(r)}
+
+${ATURAN_TTS}
+
+${DUNIA_VISUAL}
+
+Tokoh: maksimal 4. Pakai ulang tokoh pustaka bila cocok (pakai id-nya persis) supaya tampilannya konsisten antar video:
+${daftarPustaka(pustaka)}
+Tokoh baru boleh dibuat (id kebab-case baru + deskripsi penampilan).
+
+${bentukJson()}`;
+  const pesan = [
+    `Ide cerita: ${o.ide}`,
+    `Target durasi: ±${fmtDurasi(r.detik)} (${r.karakterMin}–${r.karakterMaks} karakter, ${r.adeganMin}–${r.adeganMaks} baris).`,
+    o.gaya && PRESET[o.gaya] ? `Gaya: ${PRESET[o.gaya].nama} (${o.gaya}).` : 'Gaya: pilih yang paling cocok.',
+    o.nada ? `Nada cerita: ${o.nada}.` : '',
+    o.tokoh ? `Tokoh yang diinginkan: ${o.tokoh}.` : '',
+    o.catatan ? `Permintaan tambahan: ${o.catatan}` : '',
+  ]
+    .filter(Boolean)
+    .join('\n');
+  log(`Claude sedang menulis naskah (target ±${fmtDurasi(r.detik)})…`);
+  const j = await claudeSampaiPas(system, pesan, r, log);
+  const n = hasilKeNaskah(j, o, r, 'claude');
+  if (!n.baris.length) throw new Error('Balasan Claude tidak berisi baris naskah');
+  return n;
+}
+
+// ───────────────────────── Penulis lokal ─────────────────────────
+function storyboardKeBaris(sb: Storyboard): BarisNaskah[] {
+  return sb.adegan.map((a) => {
+    const {id: _id, narasi, pembicara, suara: _s, ...visual} = a;
+    return {id: idBaris(), pembicara, teks: pembicara === 'narator' ? narasi : tanpaKutip(narasi), catatan: `${a.latar} · ${a.waktu}`, visual};
+  });
+}
+
+function tulisLokalNaskah(o: OpsiTulisNaskah, r: RencanaDurasi): Naskah {
+  const h = tulisLokal(o.ide, o.gaya, r);
+  const pustaka = daftarDesainPustaka();
+  const peran: Record<string, string> = {raka: 'tokoh utama', 'kakek-roh': 'roh / guru misterius', bandit: 'penjahat'};
+  const dipakai = [...new Set(h.storyboard.adegan.flatMap((a) => [a.pembicara, ...a.karakter.map((k) => k.id)]).filter((x) => x !== 'narator'))];
+  return normalisasiNaskah({
+    judul: h.storyboard.judul,
+    ide: o.ide,
+    gaya: h.storyboard.gaya,
+    durasi: r.detik,
+    nada: o.nada,
+    tokoh: dipakai.map((id) => ({id, nama: pustaka.find((d) => d.id === id)?.nama ?? id, peran: peran[id]})),
+    baris: storyboardKeBaris(h.storyboard),
+    sumber: 'lokal',
+  });
+}
+
+export async function tulisNaskah(o: OpsiTulisNaskah, log: Log): Promise<Naskah> {
+  const ide = o.ide.trim().replace(/^(judul|ide|cerita|title)\s*[:\-–]\s*/i, '').replace(/^["'“”]+|["'“”]+$/g, '').trim();
+  if (!ide) throw new Error('Isi ide cerita terlebih dahulu.');
+  o = {...o, ide};
+  const r = rencanaDurasi(o.durasi ?? 60);
+  let n: Naskah | null = null;
+  if (adaClaude()) {
+    try {
+      n = await tulisDenganClaude(o, r, log);
+    } catch (e) {
+      logError('penulis naskah claude', e);
+      log(`Claude tidak bisa dipakai (${e instanceof Error ? e.message : e}). Beralih ke penulis lokal.`, 'peringatan');
+    }
+  } else log('ANTHROPIC_API_KEY kosong → memakai penulis lokal (kerangka cerita). Isi kunci di .env agar Claude yang menulis.');
+  if (!n) {
+    n = tulisLokalNaskah(o, r);
+    const e = estimasiNaskah(n);
+    log(`Penulis lokal: ${n.baris.length} baris, ${e.karakter} karakter (±${fmtDurasi(e.detik)}).`);
+    if (e.detik < r.detik * 0.9) log(`Penulis lokal maksimal ±${fmtDurasi(e.detik)}. Tambah baris sendiri, atau isi ANTHROPIC_API_KEY agar Claude menulis sepanjang target.`, 'peringatan');
+  }
+  const simpan = simpanNaskah(n);
+  log(`Naskah tersimpan: naskah/${simpan.id}.md`, 'ok');
+  return simpan;
+}
+
+// ───────────────────────── Sesuaikan durasi ─────────────────────────
+export async function sesuaikanDurasi(id: string, target: number, log: Log): Promise<Naskah> {
+  const n = bacaNaskah(id);
+  const r = rencanaDurasi(target);
+  n.durasi = r.detik;
+  const awal = estimasiNaskah(n);
+  log(`Naskah sekarang ±${fmtDurasi(awal.detik)}, target ±${fmtDurasi(r.detik)}.`);
+  let hasil: Naskah | null = null;
+  if (adaClaude()) {
+    try {
+      hasil = await sesuaikanDenganClaude(n, r, log);
+    } catch (e) {
+      logError('sesuaikan naskah claude', e);
+      log(`Claude tidak bisa dipakai (${e instanceof Error ? e.message : e}). Memakai cara lokal.`, 'peringatan');
+    }
+  }
+  if (!hasil) hasil = awal.detik > r.detik * 1.05 ? persingkatLokal(n, r, log) : perpanjangLokal(n, r, log);
+  const akhir = estimasiNaskah(hasil);
+  log(`Hasil: ${hasil.baris.length} baris, ±${fmtDurasi(akhir.detik)}.`, 'ok');
+  return simpanNaskah(hasil);
+}
+
+async function sesuaikanDenganClaude(n: Naskah, r: RencanaDurasi, log: Log): Promise<Naskah> {
+  const awal = estimasiNaskah(n);
+  const arah = awal.detik < r.detik ? 'PERPANJANG' : 'PERSINGKAT';
+  const system = `Kamu adalah editor naskah video cerita vertikal berbahasa Indonesia untuk aplikasi "Kamar Editor".
+Tugasmu: ${arah} naskah yang diberikan agar pas dengan target durasi, tanpa mengubah inti cerita dan gaya bahasanya.
+${arah === 'PERPANJANG' ? '- Pertahankan baris yang sudah ada sebisa mungkin (boleh diperhalus); tambahkan adegan baru: rintangan, dialog, kilas balik, kejutan, detail emosi.' : '- Pertahankan hook, titik balik penting, klimaks, dan penutup. Gabungkan atau buang adegan yang kurang penting, ringkas kalimat yang bertele-tele.'}
+- Tokoh yang sudah ada tetap memakai id yang sama.
+
+${aturanDurasi(r)}
+
+${ATURAN_TTS}
+
+${DUNIA_VISUAL}
+
+${bentukJson()}`;
+  const pesan = `Naskah sekarang (±${fmtDurasi(awal.detik)}, ${awal.karakter} karakter):\n${JSON.stringify({judul: n.judul, gaya: n.gaya, tokoh: n.tokoh, baris: n.baris.map(({pembicara, teks, catatan}) => ({pembicara, teks, catatan}))}, null, 1)}\n\n${arah} menjadi ±${fmtDurasi(r.detik)} (${r.karakterMin}–${r.karakterMaks} karakter, ${r.adeganMin}–${r.adeganMaks} baris).`;
+  log(`Claude sedang ${arah === 'PERPANJANG' ? 'memperpanjang' : 'mempersingkat'} naskah…`);
+  const j = await claudeSampaiPas(system, pesan, r, log);
+  const baru = hasilKeNaskah(j, {ide: n.ide, gaya: n.gaya, nada: n.nada}, r, n.sumber === 'manual' ? 'manual' : 'claude');
+  if (!baru.baris.length) throw new Error('Balasan Claude tidak berisi baris naskah');
+  // Pertahankan identitas naskah & arahan visual untuk baris yang teksnya tidak berubah.
+  const lama = new Map(n.baris.map((b) => [b.teks, b]));
+  for (const b of baru.baris) {
+    const l = lama.get(b.teks);
+    if (l && l.pembicara === b.pembicara) {
+      b.id = l.id;
+      b.visual = l.visual;
+    }
+  }
+  return {...baru, id: n.id, judul: baru.judul || n.judul, dibuat: n.dibuat, proyek: n.proyek, tokoh: [...n.tokoh, ...baru.tokoh.filter((t) => !n.tokoh.some((x) => x.id === t.id))]};
+}
+
+/** Buang baris dari bagian tengah (bukan hook 2 baris awal & penutup 2 baris akhir), utamakan narasi. */
+function persingkatLokal(n: Naskah, r: RencanaDurasi, log: Log): Naskah {
+  const baris = [...n.baris];
+  const batas = r.detik * 1.05 * KARAKTER_PER_DETIK;
+  let total = estimasiNaskah(n).karakter;
+  let dibuang = 0;
+  while (total > batas && baris.length > 6) {
+    const tengah = baris.slice(2, -2);
+    if (!tengah.length) break;
+    // pilih baris tengah yang tersebar merata: ambil yang di sekitar 1/3, 2/3, ... dengan narasi lebih dulu
+    const kandidat = tengah.filter((b) => b.pembicara === 'narator');
+    const pool = kandidat.length > tengah.length / 3 ? kandidat : tengah;
+    const pilih = pool[Math.floor(((dibuang * 0.618) % 1) * pool.length)];
+    baris.splice(baris.indexOf(pilih), 1);
+    total -= pilih.teks.length;
+    dibuang++;
+  }
+  log(`Cara lokal: ${dibuang} baris dibuang dari bagian tengah cerita. Baca ulang alurnya agar tetap nyambung.`, 'peringatan');
+  return {...n, baris};
+}
+
+/** Sisipkan adegan tambahan dari kerangka penulis lokal, tanpa menghapus editan yang sudah ada. */
+function perpanjangLokal(n: Naskah, r: RencanaDurasi, log: Log): Naskah {
+  if (n.sumber !== 'lokal') {
+    log('Memperpanjang otomatis naskah ini butuh Claude (isi ANTHROPIC_API_KEY di .env). Untuk sekarang, tambah baris sendiri dengan tombol "+ Baris".', 'peringatan');
+    return n;
+  }
+  const kerangka = storyboardKeBaris(tulisLokal(n.ide || n.judul, n.gaya, r).storyboard);
+  const ada = new Set(n.baris.map((b) => b.teks));
+  const baris = [...n.baris];
+  let total = estimasiNaskah(n).karakter;
+  let tambah = 0;
+  let posisiTerakhir = Math.max(0, baris.length - 2);
+  kerangka.forEach((k, i) => {
+    if (ada.has(k.teks)) {
+      const idx = baris.findIndex((b) => b.teks === k.teks);
+      if (idx >= 0) posisiTerakhir = idx + 1;
+      return;
+    }
+    if (total >= r.karakterMin) return;
+    // tanpa jangkar: sisipkan secara proporsional (jangan setelah penutup)
+    const pos = Math.min(posisiTerakhir || Math.round((i / kerangka.length) * baris.length), Math.max(1, baris.length - 1));
+    baris.splice(pos, 0, k);
+    posisiTerakhir = pos + 1;
+    total += k.teks.length;
+    tambah++;
+  });
+  if (!tambah) log('Penulis lokal tidak punya adegan tambahan lagi untuk cerita ini. Tambah baris sendiri, atau isi ANTHROPIC_API_KEY agar Claude yang memperpanjang.', 'peringatan');
+  else log(`Cara lokal: ${tambah} adegan tambahan disisipkan dari kerangka cerita. Edit agar sesuai ceritamu.`, 'peringatan');
+  const tokoh = [...n.tokoh];
+  for (const b of baris) if (b.pembicara !== 'narator' && !tokoh.some((t) => t.id === b.pembicara)) tokoh.push({id: b.pembicara, nama: b.pembicara});
+  return {...n, baris, tokoh};
+}
+
+// ───────────────────────── Naskah → storyboard ─────────────────────────
+export interface HasilArahan {
+  storyboard: Storyboard;
+  desainBaru: DesainKarakter[];
+  sumber: 'claude' | 'lokal';
+}
+
+/** Cocokkan tokoh naskah ke desain karakter yang ada di pustaka. */
+function petaTokoh(n: Naskah, pustaka: DesainKarakter[]): Record<string, string> {
+  const ada = new Set(pustaka.map((d) => d.id));
+  const peta: Record<string, string> = {};
+  const cadangan = (t: TokohNaskah) => {
+    const s = `${t.peran ?? ''} ${t.deskripsi ?? ''} ${t.nama}`.toLowerCase();
+    if (/(jahat|musuh|bandit|perampok|penjahat|preman|antagonis|pembunuh)/.test(s) && ada.has('bandit')) return 'bandit';
+    if (/(guru|kakek|nenek|roh|hantu|arwah|tua|mentor|dewa|pertapa|siluman|penunggu|sosok)/.test(s) && ada.has('kakek-roh')) return 'kakek-roh';
+    return ada.has('raka') ? 'raka' : pustaka[0]?.id ?? t.id;
+  };
+  for (const t of n.tokoh) peta[t.id] = ada.has(t.id) ? t.id : cadangan(t);
+  return peta;
+}
+
+const ada = (s: string, re: RegExp) => re.test(s);
+const KATA_UMUM = new Set(['ketua', 'kakek', 'nenek', 'pak', 'bu', 'sang', 'si', 'tuan', 'nyonya', 'kak', 'adik', 'paman', 'bibi', 'raja', 'putri', 'pangeran']);
+/** Kata yang menandai seorang tokoh disebut dalam narasi ("Kakek Roh" → "kakek roh", "roh"). */
+const sebutan = (t: TokohNaskah) => {
+  const nama = t.nama.toLowerCase().replace(/[^a-z0-9à-ÿ ]/g, ' ').trim();
+  const kata = nama.split(/\s+/).filter((k) => k.length >= 3 && !KATA_UMUM.has(k));
+  return [...new Set([nama, ...kata])].filter(Boolean);
+};
+
+function arahLokal(n: Naskah, pustaka: DesainKarakter[], log: Log): HasilArahan {
+  const gaya = n.gaya || tebakGenre(n.ide);
+  const horor = gaya === 'horor-ringan';
+  const r = rencanaDurasi(n.durasi);
+  const peta = petaTokoh(n, pustaka);
+  const tokohTerlihat = n.tokoh.filter((t) => n.baris.some((b) => b.pembicara === t.id) || n.baris.some((b) => b.teks.toLowerCase().includes(t.nama.toLowerCase())));
+  const protagonis = peta[tokohTerlihat[0]?.id ?? ''] ?? (pustaka.some((d) => d.id === 'raka') ? 'raka' : pustaka[0]?.id ?? 'raka');
+  const kembar = Object.entries(peta).filter(([a, b]) => a !== b);
+  if (kembar.length) log(`Tokoh tanpa desain di pustaka memakai desain yang mirip: ${kembar.map(([a, b]) => `${n.tokoh.find((t) => t.id === a)?.nama ?? a} → ${b}`).join(', ')}. Ubah di tab Pustaka/Adegan bila perlu.`, 'peringatan');
+
+  let latar: JenisLatar = /gua|goa/i.test(n.ide) ? 'gua' : /hutan|bambu/i.test(n.ide) ? 'hutan-bambu' : /gunung|puncak/i.test(n.ide) ? 'puncak' : 'desa';
+  let waktu: Waktu = horor ? 'malam' : 'pagi';
+  let pegangPedang = false;
+  let sfxDipakai = 0;
+  const kameraPutar: GerakKamera[] = ['zoom-in', 'pan-kanan', 'zoom-out', 'pan-kiri', 'naik'];
+  const transisiPutar: Transisi[] = ['pudar', 'geser', 'pudar', 'potong'];
+  let thumb = -1;
+
+  const adegan: Partial<Adegan>[] = n.baris.map((b, i) => {
+    const dialog = b.pembicara !== 'narator';
+    const idTampil = dialog ? peta[b.pembicara] ?? protagonis : protagonis;
+    const narasi = dialog ? `"${b.teks}"` : b.teks;
+    // Arahan visual yang sudah ada (penulis lokal / video asal) dipakai apa adanya bila masih cocok.
+    if (b.visual && (!dialog || b.visual.karakter?.some((k) => k.id === idTampil))) {
+      latar = (b.visual.latar as JenisLatar) ?? latar;
+      waktu = (b.visual.waktu as Waktu) ?? waktu;
+      return {...b.visual, narasi, pembicara: dialog ? idTampil : 'narator'};
+    }
+    const s = `${b.teks} ${b.catatan ?? ''}`.toLowerCase();
+    const latarLama = latar;
+    if (ada(s, /\b(gua|goa)\b/)) latar = 'gua';
+    else if (ada(s, /hutan|bambu|pepohonan/)) latar = 'hutan-bambu';
+    else if (ada(s, /gunung|puncak|tebing|bukit|langit/)) latar = 'puncak';
+    else if (ada(s, /desa|rumah|kampung|pasar|pintu|halaman|sawah|gubuk|jendela/)) latar = 'desa';
+    if (ada(s, /malam|gelap|bulan|tengah malam|pukul (dua|tiga|dua belas)/)) waktu = 'malam';
+    else if (ada(s, /senja|sore|petang|matahari terbenam/)) waktu = 'senja';
+    else if (ada(s, /pagi|fajar|subuh|matahari terbit/)) waktu = 'pagi';
+    else if (ada(s, /\bsiang\b/)) waktu = 'siang';
+    if (latar === 'gua' && waktu === 'siang') waktu = 'malam';
+
+    let ekspresi: Ekspresi = horor ? 'takut' : 'netral';
+    if (ada(s, /\b(takut|ketakutan|ngeri|gemetar|seram|merinding|panik)\b/)) ekspresi = 'takut';
+    else if (ada(s, /\b(marah|geram|murka|benci|kesal)\b/)) ekspresi = 'marah';
+    else if (ada(s, /tiba-tiba|terkejut|kaget|ternyata|tak percaya|astaga/)) ekspresi = 'terkejut';
+    else if (ada(s, /sedih|menangis|air mata|kehilangan|rindu|pilu/)) ekspresi = 'sedih';
+    else if (ada(s, /\b(senang|bahagia|tertawa|gembira|bersorak|tersenyum|bangga)\b/)) ekspresi = 'senang';
+    else if (ada(s, /tekad|berjanji|bangkit|menyerah|berani|akan kubuktikan|harus/)) ekspresi = 'tekad';
+    else if (ada(s, /licik|seringai|menyeringai|tipu/)) ekspresi = 'licik';
+    else if (ada(s, /sakit|terluka|remuk|berdarah|lemas/)) ekspresi = 'sakit';
+
+    if (dialog && ekspresi === (horor ? 'takut' : 'netral') && /!/.test(b.teks)) ekspresi = idTampil === protagonis ? 'tekad' : /(jahat|musuh|bandit|penjahat)/.test(`${idTampil} ${n.tokoh.find((t) => t.id === b.pembicara)?.peran ?? ''}`) ? 'marah' : 'tekad';
+    if (ada(s, /pedang/)) pegangPedang = true;
+    let aksi: Aksi = dialog ? 'bicara' : 'diam';
+    if (ada(s, /menyerang|tebas|menebas|memukul|bertarung|melawan|serangan|duel/)) aksi = 'menyerang';
+    else if (ada(s, /berlari|kabur|lari|mengejar/)) aksi = 'berlari';
+    else if (ada(s, /terjatuh|jatuh|terperosok|tersungkur/)) aksi = 'jatuh';
+    else if (ada(s, /melompat|lompat/)) aksi = 'melompat';
+    else if (ada(s, /bersemedi|meditasi|bertapa/)) aksi = 'meditasi';
+    else if (ada(s, /mengangkat pedang|mencabut|menghunus|menggenggam gagang|menarik(nya)? sekuat/)) aksi = 'angkat-pedang';
+    else if (ada(s, /siaga|bersiap|menghadang|berlatih/)) aksi = 'siaga';
+    else if (ada(s, /menunjuk|lihat itu|di sana/)) aksi = 'menunjuk';
+    else if (ada(s, /menunduk|tertunduk|berlutut/)) aksi = 'menunduk';
+    else if (!dialog && ada(s, /berjalan|melangkah|pergi|menuju|tiba di|datang/)) aksi = 'berjalan';
+    else if (!dialog && ekspresi === 'terkejut') aksi = 'terkejut';
+    const pedang = (pegangPedang && ['menyerang', 'siaga'].includes(aksi)) || aksi === 'angkat-pedang' ? 'pedang' : 'tidak';
+
+    // Siapa yang tampil: pembicara; untuk narasi: tokoh yang disebut (maks 2), bawaan protagonis.
+    const disebut = n.tokoh.filter((t) => sebutan(t).some((k) => new RegExp(`\\b${k}\\b`).test(s))).map((t) => peta[t.id]).filter(Boolean);
+    const lain = disebut.filter((id) => id !== protagonis);
+    const tampil = dialog ? [idTampil] : lain.length ? [protagonis, ...lain].slice(0, 2) : [protagonis];
+    const karakter: KarakterDiAdegan[] = tampil.map((id, k) => ({
+      id,
+      x: tampil.length === 1 ? 0.5 : k === 0 ? 0.3 : 0.72,
+      skala: tampil.length === 2 ? 0.9 : undefined,
+      y: pustaka.find((d) => d.id === id)?.tembus ? 0.8 : undefined,
+      ekspresi: k === 0 ? ekspresi : aksi === 'menyerang' ? 'takut' : 'netral',
+      aksi: k === 0 ? aksi : aksi === 'menyerang' ? 'terkejut' : 'diam',
+      menghadap: k === 1 || (id !== protagonis && tampil.length === 1) ? 'kiri' : 'kanan',
+      memegang: k === 0 && id === protagonis ? pedang : 'tidak',
+      bicara: dialog,
+      masuk: aksi === 'berjalan' && k === 0 ? 'kiri' : 'tidak',
+    }));
+
+    const kejut = ekspresi === 'terkejut' || ada(s, /tiba-tiba|mendadak/);
+    let gerak: GerakKamera = kameraPutar[i % kameraPutar.length];
+    if (i === 0) gerak = 'zoom-in';
+    else if (aksi === 'menyerang' || aksi === 'berlari') gerak = 'guncang';
+    else if (kejut) gerak = 'zoom-guncang';
+    else if (dialog) gerak = 'zoom-in';
+    if (i === n.baris.length - 1) gerak = 'zoom-out';
+
+    let transisi: Transisi = transisiPutar[i % transisiPutar.length];
+    if (kejut) transisi = 'kilat';
+    else if (latar !== latarLama) transisi = waktu === 'malam' ? 'gelap' : 'pudar';
+    else if (dialog) transisi = 'potong';
+
+    let partikel: Partikel = 'tidak-ada';
+    if (ada(s, /api|terbakar|kobaran|membara/)) partikel = 'api';
+    else if (ada(s, /hujan/)) partikel = 'hujan';
+    else if (ada(s, /salju|dingin membeku/)) partikel = 'salju';
+    else if (ada(s, /sihir|ajaib|jurus|energi|kekuatan|bercahaya|berpendar/)) partikel = 'energi';
+    else if (latar === 'hutan-bambu') partikel = 'daun';
+    else if (latar === 'gua') partikel = 'debu';
+    else if (waktu === 'malam') partikel = 'kunang';
+    else if (latar === 'puncak') partikel = 'cahaya';
+    else partikel = 'debu';
+
+    const properti: Array<{jenis: JenisProperti; x: number; y?: number}> = [];
+    if (ada(s, /pedang.*(tertancap|batu)|(tertancap|batu).*pedang/)) properti.push({jenis: 'pedang-batu', x: tampil.length ? 0.72 : 0.5, y: 0.84});
+    else if (ada(s, /terbakar|kebakaran|membakar/)) properti.push({jenis: 'gubuk-terbakar', x: 0.2, y: 0.8});
+    else if (ada(s, /api unggun|perapian/)) properti.push({jenis: 'api-unggun', x: 0.22, y: 0.86});
+    else if (!dialog && ada(s, /cahaya (ilahi|suci|ajaib|terang)|dari (dalam )?cahaya|pintu cahaya/)) properti.push({jenis: 'cahaya-ilahi', x: 0.7, y: 0.88});
+    if (properti.length && karakter[0] && tampil.length === 1) karakter[0].x = 0.32;
+
+    const sfx: SfxAdegan[] = [];
+    const sfxDari: Array<[RegExp, string]> = [
+      [/ketuk|mengetuk|tok/, 'slow knocking on an old wooden door'],
+      [/tebas|menebas|pedang beradu|denting/, 'powerful sword slash whoosh'],
+      [/petir|guntur|kilat/, 'thunder crack, dramatic'],
+      [/terbakar|kobaran|api/, 'fire crackling and burning wood'],
+      [/jerit|teriak/, 'distant scream, echo'],
+      [/langkah|derap/, 'footsteps approaching on dry ground'],
+      [/hujan/, 'heavy rain ambience'],
+      [/angin/, 'eerie wind howling'],
+      [/bisik/, 'ghostly whisper'],
+      [/ledakan|meledak/, 'explosion impact, cinematic'],
+    ];
+    if (sfxDipakai < r.sfxMaks) {
+      const cocok = sfxDari.find(([re]) => re.test(s));
+      const prompt = cocok?.[1] ?? (i === 0 ? (horor ? 'eerie low horror drone' : 'deep cinematic boom hit') : kejut && i % 3 === 0 ? 'dramatic cinematic hit' : undefined);
+      if (prompt) {
+        sfx.push({prompt, pada: 0.2, durasi: 2.5, volume: 0.7});
+        sfxDipakai++;
+      }
+    }
+    if (thumb < 0 && i > 1 && (aksi === 'menyerang' || ekspresi === 'terkejut')) thumb = i;
+    return {
+      narasi,
+      pembicara: dialog ? idTampil : 'narator',
+      latar,
+      waktu,
+      karakter,
+      properti,
+      kamera: {gerak, kekuatan: dialog ? 0.7 : undefined},
+      transisi,
+      partikel,
+      sfx,
+      durasiTambahan: i === n.baris.length - 1 ? 0.8 : undefined,
+    };
+  });
+  const sb = normalisasi({
+    ...storyboardKosong(n.judul, n.ide || n.judul, gaya),
+    adegan: adegan as Adegan[],
+    thumbnail: {adegan: thumb >= 0 ? thumb : Math.floor(adegan.length * 0.6), teks: n.judul},
+  });
+  sb.karakter = [...new Set(sb.adegan.flatMap((a) => a.karakter.map((k) => k.id)))];
+  return {storyboard: sb, desainBaru: [], sumber: 'lokal'};
+}
+
+async function arahDenganClaude(n: Naskah, pustaka: DesainKarakter[], log: Log): Promise<HasilArahan> {
+  const r = rencanaDurasi(n.durasi);
+  const system = `Kamu adalah sutradara animasi untuk aplikasi "Kamar Editor". Naskahnya SUDAH JADI; tugasmu hanya mengarahkan visual setiap baris.
+Setiap baris naskah = satu adegan, urutan dan jumlahnya HARUS sama persis. Jangan menulis ulang teks.
+
+Balas HANYA dengan satu objek JSON:
+{
+  "gaya": salah satu ${JSON.stringify(Object.keys(PRESET))},
+  "desainBaru": [DesainKarakter...]  // hanya untuk tokoh yang belum ada di pustaka; boleh []
+  "adegan": [{
+    "no": nomor baris,
+    "latar": ${JSON.stringify(LATAR)},
+    "waktu": ${JSON.stringify(WAKTU)},
+    "karakter": [{"id": string, "x": 0..1, "y"?: 0.6..0.95, "skala"?: 0.6..1.3, "ekspresi": ${JSON.stringify(EKSPRESI)}, "aksi": ${JSON.stringify(AKSI)}, "menghadap"?: "kanan"|"kiri", "memegang"?: "pedang"|"tidak", "bicara"?: boolean, "masuk"?: "kiri"|"kanan"|"tidak"}],
+    "properti"?: [{"jenis": ${JSON.stringify(PROPERTI)}, "x": 0..1, "y"?: 0..1}],
+    "kamera": {"gerak": ${JSON.stringify(GERAK_KAMERA)}, "kekuatan"?: 0.5..1.5},
+    "transisi": ${JSON.stringify(TRANSISI)},
+    "partikel": ${JSON.stringify(PARTIKEL)},
+    "sfx"?: [{"prompt": efek suara singkat bahasa Inggris, "pada": detik, "durasi": 0.5..5, "volume": 0..1}]
+  }],
+  "thumbnail": {"adegan": indeks (0-based) adegan paling dramatis, "teks": judul pendek memancing klik}
+}
+
+Aturan: maksimal 2 tokoh per adegan; tokoh yang berbicara harus tampil dengan "bicara": true; ikuti "catatan" sutradara bila ada; variasikan kamera & transisi ("kilat" untuk kejutan, "guncang" untuk aksi); SFX hanya momen penting (maks ${r.sfxMaks}).
+DesainKarakter = {"id": kebab-case (sama dengan id tokoh di naskah), "nama", "deskripsi", "kulit": hex, "rambut": hex, "gayaRambut": "acak"|"ikat"|"panjang"|"botak"|"kepang", "jenggot"?: "tidak"|"panjang"|"tipis", "baju": hex, "bajuAksen": hex, "celana": hex, "sepatu": hex, "sabuk": hex, "ikatKepala"?: hex, "topeng"?: boolean, "tambalan"?: boolean, "mata": hex, "tembus"?: boolean (roh/hantu)}.
+
+Desain karakter di pustaka (pakai id-nya bila tokohnya sama):
+${daftarPustaka(pustaka)}`;
+  const pesan = `Judul: ${n.judul}\nIde: ${n.ide}\nGaya diminta: ${n.gaya}\nTokoh: ${JSON.stringify(n.tokoh)}\n\nNaskah:\n${n.baris
+    .map((b, i) => `${i + 1}. [${b.pembicara}] ${b.teks}${b.catatan ? `  {catatan: ${b.catatan}}` : ''}`)
+    .join('\n')}`;
+  log(`Claude sedang mengarahkan visual ${n.baris.length} adegan…`);
+  const msg = await tanyaClaude(system, [{role: 'user', content: pesan}]);
+  const j = ambilJson(teksBalasan(msg)) as {gaya?: string; desainBaru?: DesainKarakter[]; adegan?: Array<Partial<Adegan> & {no?: number}>; thumbnail?: Storyboard['thumbnail']};
+  const arahan = j.adegan ?? [];
+  if (arahan.length !== n.baris.length) log(`Claude mengarahkan ${arahan.length} dari ${n.baris.length} adegan; sisanya diarahkan otomatis.`, 'peringatan');
+  const desainBaru = (j.desainBaru ?? []).filter((d) => d && d.id).map((d) => ({...d, id: slugTokoh(d.id)}));
+  const dikenal = new Set([...pustaka.map((d) => d.id), ...desainBaru.map((d) => d.id)]);
+  const cadangan = arahLokal(n, pustaka, () => {});
+  const peta = petaTokoh(n, pustaka);
+  const adegan = n.baris.map((b, i) => {
+    const a = arahan.find((x) => x.no === i + 1) ?? arahan[i];
+    if (!a) return cadangan.storyboard.adegan[i];
+    const karakter = (a.karakter ?? []).map((k) => ({...k, id: dikenal.has(k.id) ? k.id : peta[k.id] ?? k.id})).filter((k) => dikenal.has(k.id));
+    const pembicara = b.pembicara === 'narator' ? 'narator' : dikenal.has(b.pembicara) ? b.pembicara : peta[b.pembicara] ?? 'narator';
+    const {no: _no, ...sisa} = a;
+    return {...sisa, karakter, narasi: b.pembicara === 'narator' ? b.teks : `"${b.teks}"`, pembicara} as Partial<Adegan>;
+  });
+  const gaya = n.gaya || (j.gaya && PRESET[j.gaya] ? j.gaya : tebakGenre(n.ide));
+  const sb = normalisasi({...storyboardKosong(n.judul, n.ide || n.judul, gaya), adegan: adegan as Adegan[], thumbnail: {adegan: j.thumbnail?.adegan ?? 0, teks: j.thumbnail?.teks ?? n.judul}});
+  sb.karakter = [...new Set(sb.adegan.flatMap((a) => a.karakter.map((k) => k.id)))];
+  return {storyboard: sb, desainBaru, sumber: 'claude'};
+}
+
+export async function naskahKeStoryboard(n: Naskah, log: Log): Promise<HasilArahan> {
+  if (!n.baris.some((b) => b.teks.trim())) throw new Error('Naskah masih kosong.');
+  n = {...n, baris: n.baris.filter((b) => b.teks.trim())};
+  const pustaka = daftarDesainPustaka();
+  if (adaClaude()) {
+    try {
+      return await arahDenganClaude(n, pustaka, log);
+    } catch (e) {
+      logError('arahan visual claude', e);
+      log(`Claude tidak bisa dipakai untuk arahan visual (${e instanceof Error ? e.message : e}). Memakai sutradara otomatis.`, 'peringatan');
+    }
+  }
+  log('Sutradara otomatis menyusun latar, ekspresi, kamera, transisi, dan efek dari isi naskah…');
+  return arahLokal(n, pustaka, log);
+}

@@ -1,0 +1,96 @@
+{
+  "versi": 1,
+  "id": "pedang-tua-di-dasar-gua",
+  "judul": "Pedang Tua di Dasar Gua",
+  "ide": "Pemuda desa miskin menemukan pedang tua di gua dan menjadi pendekar",
+  "gaya": "kultivasi",
+  "durasi": 60,
+  "tokoh": [
+    {
+      "id": "raka",
+      "nama": "Raka",
+      "peran": "pemuda desa miskin",
+      "deskripsi": "baju bertambal, ikat kepala merah"
+    },
+    {
+      "id": "kakek-roh",
+      "nama": "Kakek Roh",
+      "peran": "roh pendekar tua penjaga pedang"
+    },
+    {
+      "id": "ketua-bandit",
+      "nama": "Ketua Bandit",
+      "peran": "perampok bertopeng"
+    }
+  ],
+  "baris": [
+    {
+      "id": "bmxn6odtvdjjp",
+      "pembicara": "narator",
+      "teks": "Pemuda termiskin di desa ini... kelak jadi pendekar paling ditakuti!"
+    },
+    {
+      "id": "bmxn6odtvn71d",
+      "pembicara": "narator",
+      "teks": "Namanya Raka. Ia selalu diejek karena bajunya penuh tambalan."
+    },
+    {
+      "id": "bmxn6odtvffwo",
+      "pembicara": "narator",
+      "teks": "Suatu senja, ia terperosok ke lubang tersembunyi di hutan!"
+    },
+    {
+      "id": "bmxn6odtvgajs",
+      "pembicara": "narator",
+      "teks": "Di dasar gua, pedang tua tertancap di batu... berpendar biru."
+    },
+    {
+      "id": "bmxn6odtws5fi",
+      "pembicara": "raka",
+      "teks": "Pedang... siapa yang meninggalkanmu di sini?"
+    },
+    {
+      "id": "bmxn6odtwkw4t",
+      "pembicara": "narator",
+      "teks": "Tiba-tiba, roh tua muncul dari dalam cahaya!"
+    },
+    {
+      "id": "bmxn6odtwwr6i",
+      "pembicara": "kakek-roh",
+      "teks": "Seratus tahun aku menunggu hati yang tulus. Cabutlah, Nak!"
+    },
+    {
+      "id": "bmxn6odtwcwmu",
+      "pembicara": "narator",
+      "teks": "Raka menggenggam gagangnya... dan menariknya sekuat tenaga!"
+    },
+    {
+      "id": "bmxn6odtw3fi7",
+      "pembicara": "narator",
+      "teks": "Malam itu, gerombolan bandit menyerbu desanya."
+    },
+    {
+      "id": "bmxn6odtw9pqt",
+      "pembicara": "ketua-bandit",
+      "teks": "Serahkan harta kalian, atau desa ini jadi abu!"
+    },
+    {
+      "id": "bmxn6odtwrhj5",
+      "pembicara": "narator",
+      "teks": "Raka menghadang. Pedang tua itu bersinar di tangannya."
+    },
+    {
+      "id": "bmxn6odtwawj0",
+      "pembicara": "narator",
+      "teks": "Satu tebasan... dan para bandit lari terbirit-birit!"
+    },
+    {
+      "id": "bmxn6odtw6igv",
+      "pembicara": "narator",
+      "teks": "Kini ia dikenal sebagai Pendekar Pedang Biru. Ikuti kisah selanjutnya!"
+    }
+  ],
+  "sumber": "manual",
+  "dibuat": "2026-12-14T11:22:44.612Z",
+  "diubah": "2026-12-14T11:22:44.612Z"
+}

@@ -5,6 +5,7 @@ import type {Adegan, Storyboard} from '../shared/tipe';
 import {api, ikutiPekerjaan, type DataProyek, type ItemProyek, type Meta, type Status, type Voice, type PesanAliran} from './api';
 import {EditorAdegan} from './EditorAdegan';
 import {PanelSuara, PanelSubtitle, PanelPustaka, PanelRender} from './Panel';
+import {RuangNaskah} from './RuangNaskah';
 
 type Tab = 'adegan' | 'suara' | 'subtitle' | 'pustaka' | 'render';
 
@@ -25,6 +26,16 @@ const WARNA_LATAR: Record<string, string> = {desa: '#5f9c4a', gua: '#5b4f86', 'h
 const LABEL_STATUS: Record<string, string> = {ok: 'Suara siap', pratinjau: 'Belum bersuara (pratinjau)', usang: 'Narasi berubah — perlu generate ulang', belum: 'Belum ada suara'};
 
 export const App: React.FC = () => {
+  const [mode, setModeState] = useState<'studio' | 'naskah'>(() => (location.hash === '#naskah' ? 'naskah' : 'studio'));
+  const setMode = useCallback((m: 'studio' | 'naskah') => {
+    setModeState(m);
+    history.replaceState(null, '', m === 'naskah' ? '#naskah' : location.pathname);
+  }, []);
+  useEffect(() => {
+    const h = () => setModeState(location.hash === '#naskah' ? 'naskah' : 'studio');
+    window.addEventListener('hashchange', h);
+    return () => window.removeEventListener('hashchange', h);
+  }, []);
   const [status, setStatus] = useState<Status | null>(null);
   const [meta, setMeta] = useState<Meta | null>(null);
   const [voices, setVoices] = useState<Voice[]>([]);
@@ -193,12 +204,20 @@ export const App: React.FC = () => {
         <div className="logo">
           <span className="lampu" /> KAMAR <b>EDITOR</b>
         </div>
+        <nav className="mode">
+          <button className={mode === 'studio' ? 'aktif' : ''} onClick={() => setMode('studio')}>
+            🎬 Studio Video
+          </button>
+          <button className={mode === 'naskah' ? 'aktif' : ''} onClick={() => setMode('naskah')}>
+            📝 Penulis Naskah
+          </button>
+        </nav>
         <div className="chips">
           <Chip ok={elOk} label={status?.kuota ? `ElevenLabs · sisa ${status.kuota.sisa.toLocaleString('id')} karakter` : status?.kuotaTakTerbaca ? 'ElevenLabs · siap' : status?.elevenlabs ? 'ElevenLabs · kunci bermasalah' : 'ElevenLabs · isi .env'} judul={status?.galatKuota ?? (status?.kuota?.reset ? `Kuota terisi ulang ${status.kuota.reset}` : '')} />
           <Chip ok={Boolean(status?.claude)} label={status?.claude ? 'Claude · aktif' : 'Penulis lokal'} judul={status?.claude ? 'Naskah ditulis oleh Claude' : 'Isi ANTHROPIC_API_KEY di .env agar Claude yang menulis naskah'} />
           <Chip ok={Boolean(status?.ffmpeg)} label={status?.ffmpeg ? 'FFmpeg siap' : 'FFmpeg belum terpasang'} />
         </div>
-        <div className="simpan">{aktif ? (menyimpan === 'tersimpan' ? '● tersimpan' : menyimpan === 'menyimpan' ? '○ menyimpan…' : '✕ gagal menyimpan') : ''}</div>
+        <div className="simpan">{mode === 'naskah' ? (menyimpan === 'tersimpan' ? '● tersimpan' : menyimpan === 'menyimpan' ? '○ menyimpan…' : '✕ gagal menyimpan') : aktif ? (menyimpan === 'tersimpan' ? '● tersimpan' : menyimpan === 'menyimpan' ? '○ menyimpan…' : '✕ gagal menyimpan') : ''}</div>
       </header>
 
       {status && (!status.elevenlabs || status.galatKuota || status.catatanEnv?.length) ? (
@@ -215,6 +234,27 @@ export const App: React.FC = () => {
         </div>
       ) : null}
 
+      {mode === 'naskah' ? (
+        meta ? (
+          <RuangNaskah
+            meta={meta}
+            status={status}
+            voices={voices}
+            sibuk={sibuk}
+            jalankan={jalankan}
+            setGalat={setGalat}
+            setMenyimpan={setMenyimpan}
+            keStudio={(nama) => {
+              setMode('studio');
+              muatDaftar();
+              if (nama === aktif) muatProyek(nama).catch(() => {});
+              setAktif(nama);
+            }}
+            panelPekerjaan={pekerjaan ? <PanelPekerjaan p={pekerjaan} tutup={() => setPekerjaan(null)} /> : null}
+          />
+        ) : null
+      ) : (
+        <>
       <aside className="kiri">
         <button className="tombol utama penuh" onClick={() => setModalBaru(true)} disabled={sibuk}>
           ＋ Buat Video Baru
@@ -339,12 +379,19 @@ export const App: React.FC = () => {
         {pekerjaan ? <PanelPekerjaan p={pekerjaan} tutup={() => setPekerjaan(null)} /> : null}
       </section>
 
+        </>
+      )}
+
       {modalBaru && meta ? (
         <ModalBaru
           meta={meta}
           voices={voices}
           status={status}
           tutup={() => setModalBaru(false)}
+          keNaskah={() => {
+            setModalBaru(false);
+            setMode('naskah');
+          }}
           mulai={(b) => {
             setModalBaru(false);
             jalankan(() => api.buat(b), 'buat', async (p) => {
@@ -377,7 +424,7 @@ const PanelPekerjaan: React.FC<{p: StatePekerjaan; tutup: () => void}> = ({p, tu
   useEffect(() => {
     ref.current?.scrollTo(0, ref.current.scrollHeight);
   }, [p.log.length]);
-  const nama = {buat: 'Membuat video', suara: 'Generate suara', render: 'Render video'}[p.jenis] ?? p.jenis;
+  const nama = {buat: 'Membuat video', suara: 'Generate suara', render: 'Render video', naskah: 'Menulis naskah', sesuaikan: 'Menyesuaikan durasi naskah'}[p.jenis] ?? p.jenis;
   return (
     <div className={`pekerjaan ${p.status}`}>
       <div className="pekerjaan-atas">
@@ -411,8 +458,9 @@ const ModalBaru: React.FC<{
   voices: Voice[];
   status: Status | null;
   tutup: () => void;
+  keNaskah: () => void;
   mulai: (b: {ide: string; nama?: string; gaya?: string; voice?: string; tanpaSuara?: boolean; durasi?: number}) => void;
-}> = ({meta, voices, status, tutup, mulai}) => {
+}> = ({meta, voices, status, tutup, keNaskah, mulai}) => {
   const [ide, setIde] = useState('');
   const [nama, setNama] = useState('');
   const [gaya, setGaya] = useState('');
@@ -424,6 +472,12 @@ const ModalBaru: React.FC<{
     <div className="latar-modal" onClick={tutup}>
       <div className="modal" onClick={(e) => e.stopPropagation()}>
         <h2>Buat Video Baru</h2>
+        <p className="catatan">
+          Ingin membaca & mengatur naskahnya dulu (durasi bebas 30 detik–5 menit)?{' '}
+          <a href="#naskah" onClick={(e) => (e.preventDefault(), keNaskah())}>
+            Buka 📝 Penulis Naskah
+          </a>
+        </p>
         <label>
           Ide cerita / judul
           <textarea rows={3} value={ide} onChange={(e) => setIde(e.target.value)} placeholder="Contoh: Pemuda desa miskin menemukan pedang tua di gua dan menjadi pendekar" autoFocus />

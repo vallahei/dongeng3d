@@ -12,7 +12,7 @@ import {eksporAsetProyek} from './aset';
 import {renderProyek} from './render';
 import {ambilPreset} from '../shared/preset';
 import {perkiraanKata} from '../shared/waktu';
-import type {Adegan, JenisLatar, Storyboard, Waktu} from '../shared/tipe';
+import type {Adegan, DesainKarakter, JenisLatar, Storyboard, Waktu} from '../shared/tipe';
 
 export type Log = (pesan: string, jenis?: 'info' | 'ok' | 'peringatan' | 'error' | 'progres') => void;
 
@@ -32,6 +32,8 @@ export interface OpsiBuat {
   tanpaRender?: boolean;
   /** Target durasi video dalam detik (bawaan 60). */
   durasi?: number;
+  /** Storyboard yang sudah jadi (mis. dari Penulis Naskah) → langkah menulis cerita dilewati. */
+  storyboardAwal?: {storyboard: Storyboard; naskah: string; desainBaru?: DesainKarakter[]; sumber: string};
   log?: Log;
 }
 
@@ -229,7 +231,9 @@ export async function buatVideo(o: OpsiBuat): Promise<Laporan> {
   if (fs.existsSync(path.join(dir, 'storyboard.json'))) {
     log('storyboard.json sudah ada → dipakai ulang (hapus file itu untuk menulis ulang cerita).');
   } else {
-    const hasil = await tulisCerita(o.ide, o.gaya, daftarDesainPustaka(), (s) => log(s), o.durasi ?? 60);
+    const hasil = o.storyboardAwal
+      ? {storyboard: o.storyboardAwal.storyboard, naskah: o.storyboardAwal.naskah, desainBaru: o.storyboardAwal.desainBaru ?? [], sumber: o.storyboardAwal.sumber}
+      : await tulisCerita(o.ide, o.gaya, daftarDesainPustaka(), (s) => log(s), o.durasi ?? 60);
     if (o.voiceNarator) hasil.storyboard.voiceNarator = o.voiceNarator;
     for (const d of hasil.desainBaru) {
       const f = path.join(PUSTAKA, 'karakter', `${d.id}.json`);
@@ -240,7 +244,7 @@ export async function buatVideo(o: OpsiBuat): Promise<Laporan> {
     }
     fs.writeFileSync(path.join(dir, 'naskah.md'), hasil.naskah);
     simpanStoryboard(nama, hasil.storyboard);
-    log(`Naskah (${hasil.sumber === 'claude' ? 'ditulis Claude' : 'penulis lokal'}): ${hasil.storyboard.adegan.length} adegan → naskah.md, storyboard.json`, 'ok');
+    log(`Naskah (${o.storyboardAwal ? 'dari Penulis Naskah' : hasil.sumber === 'claude' ? 'ditulis Claude' : 'penulis lokal'}): ${hasil.storyboard.adegan.length} adegan → naskah.md, storyboard.json`, 'ok');
     logKeputusan(`Proyek ${nama}: naskah ditulis oleh ${hasil.sumber}.`);
   }
   let sb = bacaStoryboard(nama);

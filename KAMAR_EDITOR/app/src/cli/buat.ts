@@ -2,25 +2,32 @@
 //                               [--tanpa-suara] [--tanpa-sfx] [--tanpa-render]
 import '../env-setup';
 import {buatVideo, cetakLaporan} from '../lib/pipeline';
-import {uraiArgumen} from './argumen';
+import {uraiArgumen, bacaDurasi} from './argumen';
+import {bacaNaskah, naskahKeStoryboard, simpanNaskah} from '../lib/naskah';
+import {naskahKeMarkdown} from '../shared/naskah';
+import {logKonsol} from '../lib/pipeline';
 import {PRESET} from '../shared/preset';
 import {logError} from '../lib/log';
 
-/** "2m", "2", "120", "1.5m" → detik. Angka ≤ 10 dianggap menit. */
-function bacaDurasi(v: unknown): number | undefined {
-  if (typeof v !== 'string') return undefined;
-  const m = v.trim().toLowerCase().match(/^(\d+(?:[.,]\d+)?)\s*(m|menit|s|detik)?$/);
-  if (!m) {
-    console.log(`⚠ --durasi "${v}" tidak dikenal, memakai 1 menit.`);
-    return undefined;
-  }
-  const n = parseFloat(m[1].replace(',', '.'));
-  const detik = m[2]?.startsWith('m') || (!m[2] && n <= 10) ? n * 60 : n;
-  return Math.round(detik);
-}
-
 async function main() {
   const {posisi, opsi} = uraiArgumen(process.argv.slice(2));
+  if (typeof opsi.naskah === 'string') {
+    const n = bacaNaskah(opsi.naskah);
+    console.log(`\n🎬 KAMAR EDITOR — video dari naskah: "${n.judul}"\n`);
+    const arahan = await naskahKeStoryboard(n, logKonsol);
+    if (typeof opsi.voice === 'string') arahan.storyboard.voiceNarator = opsi.voice;
+    const laporan = await buatVideo({
+      ide: n.ide || n.judul,
+      nama: typeof opsi.nama === 'string' ? opsi.nama : n.id,
+      tanpaSuara: Boolean(opsi['tanpa-suara']),
+      tanpaSfx: Boolean(opsi['tanpa-sfx']),
+      tanpaRender: Boolean(opsi['tanpa-render']),
+      storyboardAwal: {storyboard: arahan.storyboard, naskah: naskahKeMarkdown(n), desainBaru: arahan.desainBaru, sumber: arahan.sumber},
+    });
+    simpanNaskah({...bacaNaskah(n.id), proyek: laporan.nama});
+    cetakLaporan(laporan);
+    return;
+  }
   const ide = posisi.join(' ').trim();
   if (!ide && !opsi.nama) {
     console.log(`Cara pakai:
@@ -32,7 +39,8 @@ Opsi:
   --tanpa-suara          lewati ElevenLabs (mode pratinjau, subtitle pakai perkiraan waktu)
   --tanpa-sfx            lewati efek suara
   --tanpa-render         hanya siapkan naskah/suara/subtitle
-  --durasi <target>      panjang video: 60 | 120 | 180 (detik) atau 1m | 2m | 3m (bawaan 1 menit)`);
+  --durasi <target>      panjang video: 30–300 detik, mis. 90 | 2m | 3m (bawaan 1 menit)
+  --naskah <id>          buat video dari naskah di folder naskah/ (lihat: npm run naskah -- --daftar)`);
     process.exit(1);
   }
   const gaya = typeof opsi.gaya === 'string' ? opsi.gaya : undefined;

@@ -1,0 +1,728 @@
+// Penulis Naskah: tulis / tempel / edit naskah dengan durasi yang bisa diatur, lalu jadikan video Kamar Editor.
+import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
+import {api, type ItemNaskah, type Meta, type PesanAliran, type Status, type Voice} from './api';
+import {
+  DURASI_MAKS,
+  DURASI_MIN,
+  KARAKTER_PER_DETIK,
+  NADA,
+  detikBaris,
+  estimasiNaskah,
+  fmtDurasi,
+  fmtJam,
+  idBaris,
+  naskahKeTeks,
+  rencanaDurasi,
+  slugTokoh,
+  statusDurasi,
+  type BarisNaskah,
+  type Naskah,
+} from '../shared/naskah';
+
+type Jalankan = (mulai: () => Promise<{pekerjaan: string}>, jenis: string, setelah?: (p: PesanAliran) => void) => Promise<void>;
+
+const PILIHAN_CEPAT = [30, 45, 60, 90, 120, 180, 240, 300];
+const LABEL_STATUS = {kurang: 'kurang', pas: 'pas', lebih: 'kelebihan'} as const;
+
+export const RuangNaskah: React.FC<{
+  meta: Meta;
+  status: Status | null;
+  voices: Voice[];
+  sibuk: boolean;
+  jalankan: Jalankan;
+  keStudio: (nama: string) => void;
+  setGalat: (s: string) => void;
+  setMenyimpan: (s: 'tersimpan' | 'menyimpan' | 'galat') => void;
+  panelPekerjaan: React.ReactNode;
+}> = ({meta, status, voices, sibuk, jalankan, keStudio, setGalat, setMenyimpan, panelPekerjaan}) => {
+  const [daftar, setDaftar] = useState<ItemNaskah[]>([]);
+  const [aktif, setAktif] = useState<string | null>(null);
+  const [n, setN] = useState<Naskah | null>(null);
+  const [modal, setModal] = useState(false);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const tunda = useRef<Naskah | null>(null);
+
+  const muatDaftar = useCallback(() => api.daftarNaskah().then((d) => (setDaftar(d), d)), []);
+  useEffect(() => {
+    muatDaftar().then((d) => setAktif((a) => a ?? d[0]?.id ?? null)).catch((e) => setGalat(e.message));
+  }, [muatDaftar, setGalat]);
+
+  const simpanSekarang = useCallback(async () => {
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = null;
+    const x = tunda.current;
+    tunda.current = null;
+    if (!x) return;
+    try {
+      await api.simpanNaskah(x);
+      setMenyimpan('tersimpan');
+      muatDaftar();
+    } catch (e) {
+      setMenyimpan('galat');
+      setGalat(e instanceof Error ? e.message : String(e));
+    }
+  }, [muatDaftar, setGalat, setMenyimpan]);
+
+  const muat = useCallback(
+    async (id: string) => {
+      await simpanSekarang();
+      const x = await api.naskah(id);
+      setN(x);
+      setAktif(id);
+      return x;
+    },
+    [simpanSekarang],
+  );
+  useEffect(() => {
+    if (aktif && aktif !== n?.id) muat(aktif).catch((e) => setGalat(e.message));
+  }, [aktif, n?.id, muat, setGalat]);
+  useEffect(() => () => void simpanSekarang(), [simpanSekarang]);
+
+  const nRef = useRef<Naskah | null>(null);
+  nRef.current = n;
+  const ubah = useCallback(
+    (fn: (x: Naskah) => Naskah) => {
+      const lama = nRef.current;
+      if (!lama) return;
+      const baru = fn(structuredClone(lama));
+      nRef.current = baru;
+      setN(baru);
+      tunda.current = baru;
+      setMenyimpan('menyimpan');
+      if (timer.current) clearTimeout(timer.current);
+      timer.current = setTimeout(simpanSekarang, 700);
+    },
+    [simpanSekarang, setMenyimpan],
+  );
+
+  const ubahBaris = (i: number, fn: (b: BarisNaskah) => BarisNaskah) => ubah((x) => ({...x, baris: x.baris.map((b, k) => (k === i ? fn(b) : b))}));
+  const sisip = (i: number, pembicara = 'narator') =>
+    ubah((x) => {
+      x.baris.splice(i, 0, {id: idBaris(), pembicara, teks: ''});
+      setTimeout(() => document.querySelector<HTMLTextAreaElement>(`[data-baris="${i}"]`)?.focus(), 30);
+      return x;
+    });
+  const geser = (i: number, arah: -1 | 1) =>
+    ubah((x) => {
+      const j = i + arah;
+      if (j >= 0 && j < x.baris.length) [x.baris[i], x.baris[j]] = [x.baris[j], x.baris[i]];
+      return x;
+    });
+  const hapus = (i: number) => ubah((x) => ({...x, baris: x.baris.filter((_, k) => k !== i)}));
+
+  const est = useMemo(() => (n ? estimasiNaskah(n) : {karakter: 0, detik: 0, dialog: 0}), [n]);
+  const mulaiBaris = useMemo(() => {
+    let t = 0;
+    return (n?.baris ?? []).map((b) => {
+      const m = t;
+      t += detikBaris(b.teks);
+      return m;
+    });
+  }, [n]);
+
+  const setelahTulis = async (p: PesanAliran) => {
+    await muatDaftar();
+    const id = (p.hasil as {id?: string} | undefined)?.id;
+    if (p.tipe === 'selesai' && id) {
+      setN(null);
+      setAktif(id);
+    }
+  };
+
+  const sedangSesuaikan = sibuk;
+  const r = n ? rencanaDurasi(n.durasi) : null;
+  const st = n ? statusDurasi(est.detik, n.durasi) : 'pas';
+  const kurangKarakter = r ? Math.max(0, Math.round(n!.durasi * KARAKTER_PER_DETIK - est.karakter)) : 0;
+
+  return (
+    <>
+      <aside className="kiri">
+        <button className="tombol utama penuh" onClick={() => setModal(true)} disabled={sibuk}>
+          ＋ Naskah Baru
+        </button>
+        <div className="judul-bagian">Naskah</div>
+        <div className="daftar-proyek">
+          {daftar.map((d) => {
+            const s = statusDurasi(d.detik, d.durasi);
+            return (
+              <button key={d.id} className={`item-proyek ${d.id === aktif ? 'aktif' : ''}`} onClick={() => setAktif(d.id)}>
+                <div className="mini">
+                  <span>📝</span>
+                </div>
+                <div>
+                  <div className="nama">{d.judul}</div>
+                  <div className="kecil">
+                    <span className={`dot-durasi ${s}`} /> {fmtJam(d.detik)} / {fmtJam(d.durasi)} · {d.baris} baris
+                  </div>
+                </div>
+              </button>
+            );
+          })}
+          {!daftar.length ? <div className="kosong">Belum ada naskah. Klik “Naskah Baru”.</div> : null}
+        </div>
+      </aside>
+
+      <main className="tengah naskah-tengah">
+        {n ? (
+          <div className="lembar">
+            <input className="judul-naskah" value={n.judul} onChange={(e) => ubah((x) => ({...x, judul: e.target.value}))} placeholder="Judul" disabled={sedangSesuaikan} />
+            <div className="baris-info">
+              <label>
+                Ide / premis
+                <input value={n.ide} onChange={(e) => ubah((x) => ({...x, ide: e.target.value}))} disabled={sedangSesuaikan} />
+              </label>
+              <label>
+                Gaya
+                <select value={n.gaya} onChange={(e) => ubah((x) => ({...x, gaya: e.target.value}))} disabled={sedangSesuaikan}>
+                  {Object.values(meta.preset).map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.nama}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+
+            <EditorTokoh n={n} ubah={ubah} kunci={sedangSesuaikan} />
+
+            <div className="daftar-baris">
+              {n.baris.map((b, i) => (
+                <React.Fragment key={b.id}>
+                  <div className={`kartu-baris ${b.pembicara !== 'narator' ? 'dialog' : ''}`} id={`baris-${i}`}>
+                    <div className="kb-kiri">
+                      <b>{i + 1}</b>
+                      <span className="kb-waktu" title="Mulai di detik ke-">
+                        {fmtJam(mulaiBaris[i])}
+                      </span>
+                    </div>
+                    <div className="kb-isi">
+                      <div className="kb-atas">
+                        <select value={b.pembicara} onChange={(e) => ubahBaris(i, (x) => ({...x, pembicara: e.target.value}))} disabled={sedangSesuaikan}>
+                          <option value="narator">🎙 Narator</option>
+                          {n.tokoh.map((t) => (
+                            <option key={t.id} value={t.id}>
+                              💬 {t.nama}
+                            </option>
+                          ))}
+                        </select>
+                        <span className={`kb-detik ${b.teks.length > 130 ? 'panjang' : ''}`} title={`${b.teks.length} karakter`}>
+                          ±{detikBaris(b.teks).toFixed(1)} dtk
+                        </span>
+                        <span className="kb-aksi">
+                          <button className="tombol kecil" title="Naik" onClick={() => geser(i, -1)} disabled={sedangSesuaikan || i === 0}>
+                            ↑
+                          </button>
+                          <button className="tombol kecil" title="Turun" onClick={() => geser(i, 1)} disabled={sedangSesuaikan || i === n.baris.length - 1}>
+                            ↓
+                          </button>
+                          <button className="tombol kecil bahaya" title="Hapus baris" onClick={() => hapus(i)} disabled={sedangSesuaikan}>
+                            ✕
+                          </button>
+                        </span>
+                      </div>
+                      <TeksOtomatis
+                        data-baris={i}
+                        value={b.teks}
+                        disabled={sedangSesuaikan}
+                        placeholder={b.pembicara === 'narator' ? 'Tulis narasi (1–2 kalimat)…' : 'Tulis dialog tanpa tanda kutip…'}
+                        onChange={(v) => ubahBaris(i, (x) => ({...x, teks: v}))}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+                            e.preventDefault();
+                            sisip(i + 1, b.pembicara);
+                          }
+                        }}
+                      />
+                      <input
+                        className="kb-catatan"
+                        value={b.catatan ?? ''}
+                        disabled={sedangSesuaikan}
+                        placeholder="arahan visual (opsional, tidak dibacakan) — mis. gua · malam · Raka terkejut"
+                        onChange={(e) => ubahBaris(i, (x) => ({...x, catatan: e.target.value || undefined}))}
+                      />
+                    </div>
+                  </div>
+                  <button className="sisip" onClick={() => sisip(i + 1)} disabled={sedangSesuaikan} title="Sisipkan baris di sini">
+                    ＋
+                  </button>
+                </React.Fragment>
+              ))}
+            </div>
+            <div className="tombol-baris">
+              <button className="tombol" onClick={() => sisip(n.baris.length)} disabled={sedangSesuaikan}>
+                ＋ Baris narasi
+              </button>
+              {n.tokoh.length ? (
+                <button className="tombol" onClick={() => sisip(n.baris.length, n.tokoh[0].id)} disabled={sedangSesuaikan}>
+                  ＋ Dialog
+                </button>
+              ) : null}
+              <span className="kecil">Tips: Ctrl+Enter di kotak teks = baris baru di bawahnya.</span>
+            </div>
+          </div>
+        ) : (
+          <div className="kosong besar">{daftar.length ? 'Memuat naskah…' : 'Klik “＋ Naskah Baru” untuk mulai menulis.'}</div>
+        )}
+      </main>
+
+      <section className="kanan">
+        <div className="isi-tab">
+          {n && r ? (
+            <>
+              <div className={`kartu durasi ${st}`}>
+                <div className="durasi-angka">
+                  <span>{fmtJam(est.detik)}</span>
+                  <small>/ target {fmtJam(n.durasi)}</small>
+                  <em className={st}>{LABEL_STATUS[st]}</em>
+                </div>
+                <div className="durasi-bar">
+                  <div className="isi" style={{width: `${Math.min(100, (est.detik / (n.durasi * 1.25)) * 100)}%`}} />
+                  <div className="target" style={{left: `${100 / 1.25}%`}} />
+                </div>
+                <div className="kecil">
+                  {st === 'kurang'
+                    ? `Kurang ±${fmtDurasi(n.durasi - est.detik)} — tambah ±${kurangKarakter.toLocaleString('id')} karakter (±${Math.max(1, Math.round(kurangKarakter / 70))} baris).`
+                    : st === 'lebih'
+                      ? `Lebih ±${fmtDurasi(est.detik - n.durasi)} dari target — ringkas atau buang beberapa baris.`
+                      : 'Panjang naskah sudah pas dengan target.'}
+                </div>
+                <label className="geser">
+                  <span>
+                    Target durasi: <em>{fmtDurasi(n.durasi)}</em>
+                  </span>
+                  <input type="range" min={DURASI_MIN} max={DURASI_MAKS} step={15} value={n.durasi} disabled={sedangSesuaikan} onChange={(e) => ubah((x) => ({...x, durasi: Number(e.target.value)}))} />
+                </label>
+                <div className="pilih-cepat">
+                  {PILIHAN_CEPAT.map((d) => (
+                    <button key={d} className={`tombol kecil ${n.durasi === d ? 'dipilih' : ''}`} disabled={sedangSesuaikan} onClick={() => ubah((x) => ({...x, durasi: d}))}>
+                      {d < 60 ? `${d}d` : `${d / 60}m`.replace('.5m', '½m')}
+                    </button>
+                  ))}
+                </div>
+                <button
+                  className="tombol utama"
+                  disabled={sibuk || st === 'pas'}
+                  onClick={async () => {
+                    await simpanSekarang();
+                    jalankan(() => api.sesuaikanNaskah(n.id, n.durasi), 'sesuaikan', async () => {
+                      await muatDaftar();
+                      setN(null);
+                    });
+                  }}
+                >
+                  ✨ {st === 'lebih' ? 'Persingkat' : 'Perpanjang'} otomatis ke {fmtJam(n.durasi)}
+                </button>
+                <div className="kecil">
+                  {status?.claude
+                    ? 'Claude akan menulis ulang naskah sampai pas dengan target, mempertahankan inti cerita.'
+                    : st === 'lebih'
+                      ? 'Tanpa Claude: baris dari bagian tengah cerita akan dibuang. Baca ulang setelahnya.'
+                      : 'Tanpa Claude: hanya naskah buatan penulis lokal yang bisa diperpanjang otomatis.'}
+                </div>
+              </div>
+
+              <PetaNaskah n={n} />
+
+              <div className="kartu">
+                <b>Ringkasan</b>
+                <div className="statistik">
+                  <span>
+                    <em>{n.baris.length}</em> adegan
+                  </span>
+                  <span>
+                    <em>{est.karakter.toLocaleString('id')}</em> karakter
+                  </span>
+                  <span>
+                    <em>{est.dialog}</em> dialog
+                  </span>
+                </div>
+                <div className="kecil">
+                  Saran untuk {fmtDurasi(n.durasi)}: {r.adeganMin}–{r.adeganMaks} adegan, {r.karakterMin.toLocaleString('id')}–{r.karakterMaks.toLocaleString('id')} karakter.
+                  <br />
+                  Biaya suara ±{est.karakter.toLocaleString('id')} kredit ElevenLabs
+                  {status?.kuota ? ` (sisa ${status.kuota.sisa.toLocaleString('id')}${status.kuota.sisa < est.karakter ? ' — tidak cukup' : ''})` : ''}.
+                </div>
+              </div>
+
+              <div className="kartu">
+                <b>Simpan & bagikan</b>
+                <div className="tombol-baris">
+                  <button
+                    className="tombol kecil"
+                    onClick={() =>
+                      navigator.clipboard
+                        .writeText(naskahKeTeks(n))
+                        .then(() => alert('Teks naskah disalin.'))
+                        .catch(() => setGalat('Gagal menyalin ke clipboard.'))
+                    }
+                  >
+                    📋 Salin teks
+                  </button>
+                  <a className="tombol kecil" href={`/api/naskah/${n.id}/unduh.md`} onClick={() => void simpanSekarang()}>
+                    ⬇ .md
+                  </a>
+                  <a className="tombol kecil" href={`/api/naskah/${n.id}/unduh.txt`} onClick={() => void simpanSekarang()}>
+                    ⬇ .txt
+                  </a>
+                  <button
+                    className="tombol kecil bahaya"
+                    disabled={sibuk}
+                    onClick={async () => {
+                      if (!confirm(`Hapus naskah "${n.judul}"?`)) return;
+                      tunda.current = null;
+                      await api.hapusNaskah(n.id);
+                      setN(null);
+                      const d = await muatDaftar();
+                      setAktif(d[0]?.id ?? null);
+                    }}
+                  >
+                    Hapus
+                  </button>
+                </div>
+                <div className="kecil">Tersimpan otomatis di folder naskah/{n.id}.md</div>
+              </div>
+
+              <KartuJadikanVideo
+                n={n}
+                status={status}
+                voices={voices}
+                sibuk={sibuk}
+                est={est.karakter}
+                mulai={async (b) => {
+                  await simpanSekarang();
+                  jalankan(() => api.naskahKeVideo(n.id, b), 'buat', async (p) => {
+                    await muatDaftar();
+                    const nama = (p.hasil as {nama?: string} | undefined)?.nama;
+                    if (p.tipe === 'selesai' && nama) keStudio(nama);
+                  });
+                }}
+              />
+            </>
+          ) : null}
+        </div>
+        {panelPekerjaan}
+      </section>
+
+      {modal ? (
+        <ModalNaskahBaru
+          meta={meta}
+          status={status}
+          tutup={() => setModal(false)}
+          tulis={(b) => {
+            setModal(false);
+            jalankan(() => api.tulisNaskah(b), 'naskah', setelahTulis);
+          }}
+          buatLangsung={async (pr) => {
+            try {
+              const x = await pr;
+              setModal(false);
+              await muatDaftar();
+              setN(x);
+              setAktif(x.id);
+            } catch (e) {
+              setGalat(e instanceof Error ? e.message : String(e));
+            }
+          }}
+        />
+      ) : null}
+    </>
+  );
+};
+
+// ───────────────────────── Komponen kecil ─────────────────────────
+const TeksOtomatis: React.FC<{
+  value: string;
+  onChange: (v: string) => void;
+  onKeyDown?: React.KeyboardEventHandler<HTMLTextAreaElement>;
+  placeholder?: string;
+  disabled?: boolean;
+  'data-baris'?: number;
+}> = ({value, onChange, ...rest}) => {
+  const ref = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => {
+    const t = ref.current;
+    if (!t) return;
+    t.style.height = 'auto';
+    t.style.height = `${t.scrollHeight + 2}px`;
+  }, [value]);
+  return <textarea ref={ref} rows={1} className="kb-teks" value={value} onChange={(e) => onChange(e.target.value)} {...rest} />;
+};
+
+const EditorTokoh: React.FC<{n: Naskah; ubah: (fn: (x: Naskah) => Naskah) => void; kunci: boolean}> = ({n, ubah, kunci}) => {
+  const [buka, setBuka] = useState(false);
+  return (
+    <div className="tokoh-naskah">
+      <div className="tokoh-chips">
+        <span className="kecil">Tokoh:</span>
+        {n.tokoh.map((t) => (
+          <span key={t.id} className="chip-tokoh" title={[t.peran, t.deskripsi].filter(Boolean).join(' — ')}>
+            {t.nama}
+            {t.peran ? <small> · {t.peran}</small> : null}
+          </span>
+        ))}
+        <button className="tombol kecil" onClick={() => setBuka(!buka)} disabled={kunci}>
+          {buka ? 'Tutup' : n.tokoh.length ? 'Ubah tokoh' : '＋ Tokoh'}
+        </button>
+      </div>
+      {buka ? (
+        <div className="kartu">
+          {n.tokoh.map((t, i) => (
+            <div key={t.id} className="tiga">
+              <input value={t.nama} placeholder="Nama" onChange={(e) => ubah((x) => ({...x, tokoh: x.tokoh.map((y, k) => (k === i ? {...y, nama: e.target.value} : y))}))} />
+              <input value={t.peran ?? ''} placeholder="Peran (tokoh utama, guru, penjahat…)" onChange={(e) => ubah((x) => ({...x, tokoh: x.tokoh.map((y, k) => (k === i ? {...y, peran: e.target.value} : y))}))} />
+              <div className="tombol-baris">
+                <input style={{flex: 1, minWidth: 0}} value={t.deskripsi ?? ''} placeholder="Penampilan" onChange={(e) => ubah((x) => ({...x, tokoh: x.tokoh.map((y, k) => (k === i ? {...y, deskripsi: e.target.value} : y))}))} />
+                <button
+                  className="tombol kecil bahaya"
+                  title="Hapus tokoh (dialognya menjadi narasi)"
+                  onClick={() => ubah((x) => ({...x, tokoh: x.tokoh.filter((y) => y.id !== t.id), baris: x.baris.map((b) => (b.pembicara === t.id ? {...b, pembicara: 'narator'} : b))}))}
+                >
+                  ✕
+                </button>
+              </div>
+            </div>
+          ))}
+          <button
+            className="tombol kecil"
+            onClick={() => {
+              const nama = prompt('Nama tokoh baru:');
+              if (!nama?.trim()) return;
+              let id = slugTokoh(nama);
+              while (n.tokoh.some((t) => t.id === id) || id === 'narator') id += '-2';
+              ubah((x) => ({...x, tokoh: [...x.tokoh, {id, nama: nama.trim()}]}));
+            }}
+          >
+            ＋ Tambah tokoh
+          </button>
+          <div className="kecil">Tokoh dengan id sama seperti di Pustaka (mis. raka, kakek-roh, bandit) memakai desain dan voice yang sudah ada. Tokoh lain dibuatkan desain otomatis saat dijadikan video.</div>
+        </div>
+      ) : null}
+    </div>
+  );
+};
+
+const PetaNaskah: React.FC<{n: Naskah}> = ({n}) => {
+  const total = Math.max(1, estimasiNaskah(n).detik);
+  return (
+    <div className="kartu">
+      <b>Peta alur</b>
+      <div className="peta">
+        {n.baris.map((b, i) => (
+          <button
+            key={b.id}
+            className={`peta-blok ${b.pembicara !== 'narator' ? 'dialog' : ''} ${!b.teks.trim() ? 'kosong' : ''}`}
+            style={{flexGrow: Math.max(0.3, detikBaris(b.teks))}}
+            title={`${i + 1}. ${b.teks}`}
+            onClick={() => document.getElementById(`baris-${i}`)?.scrollIntoView({behavior: 'smooth', block: 'center'})}
+          />
+        ))}
+      </div>
+      <div className="peta-skala">
+        <span>0:00</span>
+        <span>{fmtJam(total / 2)}</span>
+        <span>{fmtJam(total)}</span>
+      </div>
+      <div className="kecil">
+        <span className="kotak-warna narasi" /> narasi <span className="kotak-warna dialog" /> dialog · klik blok untuk melompat ke barisnya.
+      </div>
+    </div>
+  );
+};
+
+const KartuJadikanVideo: React.FC<{
+  n: Naskah;
+  status: Status | null;
+  voices: Voice[];
+  sibuk: boolean;
+  est: number;
+  mulai: (b: {voice?: string; tanpaSuara?: boolean; render?: boolean}) => void;
+}> = ({n, status, voices, sibuk, est, mulai}) => {
+  const [voice, setVoice] = useState('');
+  const [tanpaSuara, setTanpaSuara] = useState(!status?.elevenlabs);
+  const [render, setRender] = useState(false);
+  const kosong = !n.baris.some((b) => b.teks.trim());
+  return (
+    <div className="kartu jadikan">
+      <b>🎬 Jadikan Video</b>
+      <label>
+        Voice narator
+        <select value={voice} onChange={(e) => setVoice(e.target.value)}>
+          <option value="">Bawaan (George — Storyteller)</option>
+          {voices.map((v) => (
+            <option key={v.voice_id} value={v.voice_id}>
+              {v.name}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className="centang">
+        <input type="checkbox" checked={tanpaSuara} onChange={(e) => setTanpaSuara(e.target.checked)} /> Tanpa suara dulu (hemat kredit)
+      </label>
+      <label className="centang">
+        <input type="checkbox" checked={render} onChange={(e) => setRender(e.target.checked)} /> Langsung render MP4 (lebih lama)
+      </label>
+      <button className="tombol utama" disabled={sibuk || kosong} onClick={() => mulai({voice: voice || undefined, tanpaSuara, render})}>
+        🎬 Kirim ke Studio Video
+      </button>
+      <div className="kecil">
+        {status?.claude ? 'Claude menyusun arahan visual (latar, ekspresi, kamera, efek) untuk setiap baris.' : 'Sutradara otomatis menyusun latar, ekspresi, kamera, dan efek dari isi naskah & catatan arahan.'} Teks naskah dipakai persis apa adanya.
+        {!tanpaSuara && status?.kuota && status.kuota.sisa < est ? ' ⚠ Sisa kuota ElevenLabs tidak cukup untuk seluruh narasi.' : ''}
+        {n.proyek ? ` Video terakhir dari naskah ini: proyek “${n.proyek}”.` : ''}
+      </div>
+    </div>
+  );
+};
+
+const ModalNaskahBaru: React.FC<{
+  meta: Meta;
+  status: Status | null;
+  tutup: () => void;
+  tulis: (b: {ide: string; gaya?: string; durasi: number; nada?: string; tokoh?: string; catatan?: string}) => void;
+  buatLangsung: (p: Promise<Naskah>) => void;
+}> = ({meta, status, tutup, tulis, buatLangsung}) => {
+  const [mode, setMode] = useState<'ide' | 'tempel' | 'kosong'>('ide');
+  const [ide, setIde] = useState('');
+  const [gaya, setGaya] = useState('');
+  const [durasi, setDurasi] = useState(60);
+  const [nada, setNada] = useState('');
+  const [tokoh, setTokoh] = useState('');
+  const [catatan, setCatatan] = useState('');
+  const [teks, setTeks] = useState('');
+  const [judul, setJudul] = useState('');
+  const r = rencanaDurasi(durasi);
+  return (
+    <div className="latar-modal" onClick={tutup}>
+      <div className="modal" onClick={(e) => e.stopPropagation()}>
+        <h2>Naskah Baru</h2>
+        <nav className="tab">
+          {(
+            [
+              ['ide', '✨ Tulis dari ide'],
+              ['tempel', '📋 Tempel naskah'],
+              ['kosong', '✍ Mulai kosong'],
+            ] as const
+          ).map(([k, l]) => (
+            <button key={k} className={mode === k ? 'aktif' : ''} onClick={() => setMode(k)}>
+              {l}
+            </button>
+          ))}
+        </nav>
+        {mode === 'ide' ? (
+          <>
+            <label>
+              Ide cerita / judul
+              <textarea rows={3} value={ide} onChange={(e) => setIde(e.target.value)} placeholder="Contoh: Anak penjual kayu menemukan gua berisi naga kecil yang terluka" autoFocus />
+            </label>
+            <div className="dua">
+              <label>
+                Gaya
+                <select value={gaya} onChange={(e) => setGaya(e.target.value)}>
+                  <option value="">Otomatis</option>
+                  {Object.values(meta.preset).map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.nama}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                Nada
+                <select value={nada} onChange={(e) => setNada(e.target.value)}>
+                  <option value="">Bebas</option>
+                  {NADA.map((x) => (
+                    <option key={x} value={x}>
+                      {x}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+            <PilihDurasi durasi={durasi} setDurasi={setDurasi} />
+            <div className="dua">
+              <label>
+                Tokoh (opsional)
+                <input value={tokoh} onChange={(e) => setTokoh(e.target.value)} placeholder="mis. Raka & kakek roh" />
+              </label>
+              <label>
+                Permintaan lain (opsional)
+                <input value={catatan} onChange={(e) => setCatatan(e.target.value)} placeholder="mis. akhir yang mengejutkan" />
+              </label>
+            </div>
+            <p className="catatan">
+              Target {r.adeganMin}–{r.adeganMaks} adegan, ±{r.karakterMin.toLocaleString('id')}–{r.karakterMaks.toLocaleString('id')} karakter.{' '}
+              {status?.claude ? 'Naskah ditulis oleh Claude (±1–2 menit).' : 'ANTHROPIC_API_KEY kosong: memakai penulis lokal (kerangka cerita, maksimal ±2 menit). Anda tetap bisa mengedit setiap baris.'}
+            </p>
+            <div className="tombol-baris">
+              <button className="tombol" onClick={tutup}>
+                Batal
+              </button>
+              <button className="tombol utama" disabled={!ide.trim()} onClick={() => tulis({ide, gaya: gaya || undefined, durasi, nada: nada || undefined, tokoh: tokoh || undefined, catatan: catatan || undefined})}>
+                ✨ Tulis Naskah
+              </button>
+            </div>
+          </>
+        ) : mode === 'tempel' ? (
+          <>
+            <label>
+              Judul (opsional)
+              <input value={judul} onChange={(e) => setJudul(e.target.value)} placeholder="otomatis dari baris pertama" />
+            </label>
+            <label>
+              Teks naskah
+              <textarea
+                rows={10}
+                value={teks}
+                onChange={(e) => setTeks(e.target.value)}
+                autoFocus
+                placeholder={'Satu baris = satu adegan. Dialog: tulis NAMA: kalimat\n\nPemuda termiskin di desa ini... kelak jadi pendekar paling ditakuti!\nNamanya Raka. Ia selalu diejek karena bajunya penuh tambalan.\nRAKA: Pedang... siapa yang meninggalkanmu di sini?'}
+              />
+            </label>
+            <p className="catatan">
+              ±{fmtDurasi(teks.replace(/\s+/g, ' ').length / KARAKTER_PER_DETIK)} · Paragraf panjang dipecah otomatis per 1–2 kalimat. Format naskah.md Kamar Editor juga dikenali.
+            </p>
+            <div className="tombol-baris">
+              <button className="tombol" onClick={tutup}>
+                Batal
+              </button>
+              <button className="tombol utama" disabled={!teks.trim()} onClick={() => buatLangsung(api.imporNaskah({teks, judul: judul || undefined}))}>
+                📋 Buat dari Teks
+              </button>
+            </div>
+          </>
+        ) : (
+          <>
+            <label>
+              Judul
+              <input value={judul} onChange={(e) => setJudul(e.target.value)} placeholder="Naskah Baru" autoFocus />
+            </label>
+            <PilihDurasi durasi={durasi} setDurasi={setDurasi} />
+            <div className="tombol-baris">
+              <button className="tombol" onClick={tutup}>
+                Batal
+              </button>
+              <button className="tombol utama" onClick={() => buatLangsung(api.naskahKosong({judul: judul || undefined, durasi}))}>
+                ✍ Mulai Menulis
+              </button>
+            </div>
+          </>
+        )}
+      </div>
+    </div>
+  );
+};
+
+const PilihDurasi: React.FC<{durasi: number; setDurasi: (d: number) => void}> = ({durasi, setDurasi}) => (
+  <label className="geser">
+    <span>
+      Durasi target: <em>{fmtDurasi(durasi)}</em>
+    </span>
+    <input type="range" min={DURASI_MIN} max={DURASI_MAKS} step={15} value={durasi} onChange={(e) => setDurasi(Number(e.target.value))} />
+    <span className="pilih-cepat">
+      {PILIHAN_CEPAT.map((d) => (
+        <button key={d} type="button" className={`tombol kecil ${durasi === d ? 'dipilih' : ''}`} onClick={() => setDurasi(d)}>
+          {d < 60 ? `${d}d` : `${d / 60}m`.replace('.5m', '½m')}
+        </button>
+      ))}
+    </span>
+  </label>
+);

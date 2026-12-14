@@ -17,6 +17,9 @@ import {svgKarakter, svgLatar} from '../lib/aset';
 import {PRESET} from '../shared/preset';
 import {AKSI, EKSPRESI, GERAK_KAMERA, LATAR, PARTIKEL, PROPERTI, TRANSISI, WAKTU, type DesainKarakter, type JenisLatar, type Storyboard, type Waktu} from '../shared/tipe';
 import {normalisasi} from '../shared/storyboard';
+import {slug} from '../lib/jalur';
+import {bacaNaskah, daftarNaskah, hapusNaskah, naskahKeStoryboard, normalisasiNaskah, sesuaikanDurasi, simpanNaskah, tulisNaskah} from '../lib/naskah';
+import {naskahKeMarkdown, naskahKeTeks, uraiTeksNaskah, type Naskah} from '../shared/naskah';
 
 const PORT = Number(process.env.PORT || 3000);
 
@@ -239,6 +242,96 @@ async function main() {
     p.pendengar.add(res);
     req.on('close', () => p.pendengar.delete(res));
   });
+  // ───────────── Penulis Naskah ─────────────
+  api.get('/naskah', bungkus(() => daftarNaskah()));
+  api.post(
+    '/naskah/tulis',
+    bungkus((req) => {
+      const {ide, gaya, durasi, nada, tokoh, catatan} = req.body ?? {};
+      if (!ide || typeof ide !== 'string' || !ide.trim()) throw new Error('Isi ide cerita terlebih dahulu.');
+      const p = mulaiPekerjaan('naskah', `naskah:${Date.now()}`, async (log) => {
+        const n = await tulisNaskah({ide, gaya: gaya || undefined, durasi: Number(durasi) || 60, nada: nada || undefined, tokoh: tokoh || undefined, catatan: catatan || undefined}, log);
+        return {id: n.id};
+      });
+      return {pekerjaan: p.id};
+    }),
+  );
+  api.post(
+    '/naskah/impor',
+    bungkus((req) => {
+      const {teks, judul, durasi, gaya} = req.body ?? {};
+      if (typeof teks !== 'string' || !teks.trim()) throw new Error('Tempel teks naskahnya dulu.');
+      const u = uraiTeksNaskah(teks);
+      if (!u.baris.length) throw new Error('Tidak ada kalimat yang bisa dibaca dari teks itu.');
+      const j = (typeof judul === 'string' && judul.trim()) || u.judul || u.baris[0].teks.split(/\s+/).slice(0, 6).join(' ');
+      return simpanNaskah(normalisasiNaskah({judul: j, ide: u.ide || j, gaya, durasi: Number(durasi) || Math.max(30, Math.round(u.baris.reduce((x, b) => x + b.teks.length, 0) / 13.5 / 15) * 15), tokoh: u.tokoh, baris: u.baris, sumber: 'manual'}));
+    }),
+  );
+  api.post(
+    '/naskah/kosong',
+    bungkus((req) => {
+      const judul = (typeof req.body?.judul === 'string' && req.body.judul.trim()) || 'Naskah Baru';
+      return simpanNaskah(normalisasiNaskah({judul, ide: judul, durasi: Number(req.body?.durasi) || 60, gaya: req.body?.gaya, baris: [{id: '', pembicara: 'narator', teks: ''}], sumber: 'manual'}));
+    }),
+  );
+  api.get('/naskah/:id', bungkus((req) => bacaNaskah(req.params.id)));
+  api.put(
+    '/naskah/:id',
+    bungkus((req) => {
+      bacaNaskah(req.params.id); // harus sudah ada
+      return simpanNaskah({...(req.body as Naskah), id: req.params.id});
+    }),
+  );
+  api.delete('/naskah/:id', bungkus((req) => (hapusNaskah(req.params.id), {ok: true})));
+  api.post(
+    '/naskah/:id/sesuaikan',
+    bungkus((req) => {
+      const id = bacaNaskah(req.params.id).id;
+      const target = Number(req.body?.durasi);
+      const p = mulaiPekerjaan('sesuaikan', `naskah:${id}`, async (log) => {
+        const n = await sesuaikanDurasi(id, target || bacaNaskah(id).durasi, log);
+        return {id: n.id};
+      });
+      return {pekerjaan: p.id};
+    }),
+  );
+  api.get('/naskah/:id/unduh.:ext', (req, res) => {
+    try {
+      const n = bacaNaskah(req.params.id);
+      const md = req.params.ext === 'md';
+      res.setHeader('Content-Disposition', `attachment; filename="${n.id}.${md ? 'md' : 'txt'}"`);
+      res.type(md ? 'text/markdown' : 'text/plain').send(md ? naskahKeMarkdown(n) : naskahKeTeks(n));
+    } catch (e) {
+      res.status((e as {status?: number}).status ?? 400).send(e instanceof Error ? e.message : String(e));
+    }
+  });
+  api.post(
+    '/naskah/:id/video',
+    bungkus((req) => {
+      const n = bacaNaskah(req.params.id);
+      if (!n.baris.some((b) => b.teks.trim())) throw new Error('Naskah masih kosong.');
+      const dasar = slug((typeof req.body?.nama === 'string' && req.body.nama.trim()) || n.judul);
+      let nama = dasar;
+      for (let i = 2; fs.existsSync(path.join(folderProyek(nama), 'storyboard.json')); i++) nama = `${dasar}-${i}`;
+      const p = mulaiPekerjaan('buat', nama, async (log) => {
+        log(`Naskah "${n.judul}" → proyek video "${nama}"`);
+        const arahan = await naskahKeStoryboard(n, log);
+        if (req.body?.voice) arahan.storyboard.voiceNarator = String(req.body.voice);
+        const laporan = await buatVideo({
+          ide: n.ide || n.judul,
+          nama,
+          tanpaSuara: Boolean(req.body?.tanpaSuara),
+          tanpaRender: !req.body?.render,
+          storyboardAwal: {storyboard: arahan.storyboard, naskah: naskahKeMarkdown(n), desainBaru: arahan.desainBaru, sumber: arahan.sumber},
+          log,
+        });
+        simpanNaskah({...bacaNaskah(n.id), proyek: laporan.nama});
+        if (!req.body?.render) log('Proyek siap. Cek di Studio Video, lalu klik Render.', 'ok');
+        return laporan;
+      });
+      return {pekerjaan: p.id, nama};
+    }),
+  );
   // Pustaka
   api.get('/pustaka', bungkus(() => ({karakter: daftarDesainPustaka()})));
   api.put(
@@ -276,13 +369,16 @@ async function main() {
   const srv = app.listen(PORT, () => {
     const url = `http://localhost:${PORT}`;
     console.log(`\n🎬 KAMAR EDITOR siap di  ${url}\n   (biarkan jendela ini terbuka; tekan Ctrl+C untuk berhenti)\n`);
-    if (process.env.BUKA_BROWSER === '1') bukaBrowser(url);
+    const halaman = (process.env.BUKA_HALAMAN ?? '').replace(/[^a-z-]/g, '');
+    if (halaman) console.log(`   Penulis Naskah:  ${url}/#${halaman}\n`);
+    if (process.env.BUKA_BROWSER === '1') bukaBrowser(halaman ? `${url}/#${halaman}` : url);
   });
   srv.on('error', (e: NodeJS.ErrnoException) => {
     if (e.code === 'EADDRINUSE') {
       console.error(`✖ Port ${PORT} sedang dipakai program lain (mungkin Kamar Editor sudah terbuka di jendela lain).`);
       console.error(`  Buka http://localhost:${PORT} di browser, atau isi PORT=3005 di file .env lalu jalankan lagi.`);
-      if (process.env.BUKA_BROWSER === '1') bukaBrowser(`http://localhost:${PORT}`);
+      const halaman = (process.env.BUKA_HALAMAN ?? '').replace(/[^a-z-]/g, '');
+      if (process.env.BUKA_BROWSER === '1') bukaBrowser(`http://localhost:${PORT}${halaman ? `/#${halaman}` : ''}`);
     } else console.error('✖ Dashboard gagal dijalankan:', e.message);
     process.exit(1);
   });

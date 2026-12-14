@@ -70,3 +70,10 @@ Keputusan yang diambil selama membangun aplikasi (tanpa bertanya ke user). Entri
   (horor: malam kedua, gua, peringatan; umum: latihan, ujian, klimaks kedua) sampai ±2 menit.
 - 2026-12-13 — Render lebih cepat: semua inti CPU (`concurrency`), x264 `veryfast`. Video 54 detik: ±150 → 100 detik
   di mesin uji 4 inti. Ditambah **Render Cepat** 540×960 (`scale: 0.5`): 42 detik, untuk cek alur.
+- 2026-12-14 — **Penulis Naskah** (halaman `#naskah` di dashboard, `PENULIS-NASKAH.bat`, `npm run naskah`):
+  naskah = daftar baris (narator/tokoh + teks + arahan visual opsional), disimpan di `naskah/<id>.json` + `.md`.
+  Durasi target 30–300 detik (kelipatan 15); estimasi = karakter ÷ 13,5. Claude menulis naskah teks saja (lebih
+  murah & mudah diedit), lalu saat "Kirim ke Studio Video" Claude (atau sutradara otomatis berbasis kata kunci)
+  menambahkan arahan visual tanpa mengubah teks. Naskah dari penulis lokal membawa arahan visual aslinya.
+  Persingkat tanpa Claude membuang baris tengah; perpanjang tanpa Claude hanya untuk naskah lokal (menyisipkan
+  adegan dari kerangka yang sama) agar tidak mencampur cerita lain ke naskah buatan sendiri.

@@ -109,6 +109,37 @@ untuk video panjang (konflik bertingkat, kejutan tiap ±30 detik); kalau naskahn
 memperpanjang sekali lagi. Penulis lokal (tanpa key Claude) sanggup sampai ±2 menit.
 Patokan: ±13,5 kredit ElevenLabs per detik narasi (1 menit ≈ 800, 2 menit ≈ 1.600, 3 menit ≈ 2.400).
 
+### 📝 Penulis Naskah — tulis & atur durasi naskah dulu, baru jadikan video
+
+Klik dua kali **PENULIS-NASKAH.bat** (Windows) / **PENULIS-NASKAH.command** (macOS) / `bash penulis-naskah.sh`
+(Linux), atau klik tombol **📝 Penulis Naskah** di bagian atas dashboard (alamat: http://localhost:3000/#naskah).
+
+- **Naskah Baru** dengan 3 cara: ✨ *tulis dari ide* (Claude, atau penulis lokal tanpa key), 📋 *tempel naskah
+  sendiri* (satu baris = satu adegan, dialog ditulis `NAMA: kalimat`; format `naskah.md` juga dikenali),
+  atau ✍ *mulai kosong*.
+- **Durasi bebas 30 detik – 5 menit** (geser per 15 detik, atau tombol cepat 30d / 45d / 1m / 1½m / 2m / 3m / 4m / 5m).
+  Meteran di kanan menunjukkan perkiraan durasi vs target (*kurang / pas / kelebihan*), berapa karakter yang
+  perlu ditambah, dan biaya kredit ElevenLabs.
+- Tiap baris menampilkan detik mulai & panjangnya, pilihan pembicara (narator / tokoh), dan kolom *arahan visual*
+  (tidak dibacakan, mis. `gua · malam · Raka terkejut`). Baris bisa disisip, digeser, dihapus; **Ctrl+Enter** =
+  baris baru.
+- **✨ Perpanjang / Persingkat otomatis** ke target: Claude menulis ulang sampai pas. Tanpa Claude: baris di tengah
+  dibuang (persingkat), atau adegan dari kerangka cerita disisipkan (hanya untuk naskah buatan penulis lokal).
+- **Salin teks / unduh .md / .txt**. Semua naskah tersimpan otomatis di folder `naskah/`.
+- **🎬 Kirim ke Studio Video**: teks dipakai persis apa adanya; Claude (atau *sutradara otomatis* tanpa key)
+  menyusun latar, waktu, ekspresi, gerakan, kamera, transisi, partikel & efek suara untuk setiap baris, lalu
+  proyek terbuka di Studio Video.
+
+Lewat terminal:
+
+```bash
+npm run naskah -- "anak penjual kayu menemukan naga kecil" --durasi 90
+npm run naskah -- --impor naskahku.txt --durasi 2m
+npm run naskah -- --sesuaikan <id-naskah> --durasi 3m
+npm run naskah -- --daftar
+npm run buat -- --naskah <id-naskah>
+```
+
 ## 3. Dashboard studio
 
 ```bash
@@ -134,6 +165,8 @@ Semua perubahan tersimpan otomatis ke `storyboard.json`.
 
 | Perintah | Fungsi |
 |---|---|
+| `npm run naskah -- "ide" --durasi 2m` | tulis naskah saja (lihat *Penulis Naskah*) |
+| `npm run buat -- --naskah <id>` | buat video dari naskah di `naskah/` |
 | `npm run siapkan` | cek & unduh ulang yang kurang (FFmpeg, browser render, `.env`) |
 | `npm run render -- <nama> --cepat` | render pratinjau 540×960, ±2× lebih cepat (cek alur) |
 | `npm run render -- <nama>` | render ulang proyek (tanpa memanggil ElevenLabs) |
@@ -148,6 +181,8 @@ Semua perubahan tersimpan otomatis ke `storyboard.json`.
 ```
 KAMAR_EDITOR/
 ├── MULAI.bat / MULAI.command / mulai.sh   klik untuk pasang otomatis + buka studio
+├── PENULIS-NASKAH.bat / .command / penulis-naskah.sh   sama, langsung ke Penulis Naskah
+├── naskah/           naskah dari Penulis Naskah (<id>.json + <id>.md)
 ├── alat/             Node.js portabel (diunduh otomatis bila perlu)
 ├── app/              kode (Remotion, pipeline, server, dashboard)
 ├── .env              API key (jangan di-commit)

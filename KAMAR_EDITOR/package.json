@@ -5,6 +5,7 @@
   "scripts": {
     "pasang": "cd app && npm install && npm run siapkan",
     "buat": "cd app && npm run buat --",
+    "naskah": "cd app && npm run naskah --",
     "studio": "cd app && npm run studio",
     "render": "cd app && npm run render --",
     "pustaka": "cd app && npm run pustaka",
