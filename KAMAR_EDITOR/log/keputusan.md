@@ -80,6 +80,6 @@ Keputusan yang diambil selama membangun aplikasi (tanpa bertanya ke user). Entri
 - 2026-12-14 — **Cari Inspirasi Otomatis**: riset memakai alat *web search + web fetch* bawaan Claude API (berjalan
   di server Anthropic, tanpa key tambahan; `pause_turn` dilanjutkan maks 5×), lalu naskah ditulis ulang dengan
   durasi target. Bukan mengikis Google langsung (melanggar ketentuan Google dan mudah diblokir); Google Custom
-  Search API juga tidak dipakai karena butuh key terpisah dan sudah ditutup untuk pengguna baru. Tanpa key Claude:
+  Search API juga tidak dipakai karena butuh key & pengaturan terpisah. Tanpa key Claude:
   Wikipedia bahasa Indonesia (API publik gratis), kalimat dipilih berdasarkan bobot peristiwa + awal/akhir cerita
   sampai pas durasi; atribusi CC BY-SA dicantumkan.
