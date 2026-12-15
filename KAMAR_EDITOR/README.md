@@ -167,6 +167,27 @@ Setiap cerita baru otomatis mendapat tokoh dan tempat yang sesuai naskahnya. And
 - Tokoh baru tersimpan di `pustaka/karakter/` dan bisa diubah di tab **Pustaka**. Di sana ada pilihan tutup kepala, pakaian, kalung, dan selendang.
 - Kalau ada key Claude, Claude yang merancang tokohnya. Tanpa key, perancang otomatis yang bekerja.
 
+### ⚔️ Senjata adat per suku
+
+Daftar senjata adat dikelompokkan per budaya: Jawa, Sunda, Bali, Madura, Betawi, Melayu, Minangkabau, Aceh, Batak, Palembang, Dayak, Bugis/Makassar, Toraja, Minahasa, Maluku, Papua, NTT, NTB, dan Nusantara umum. Ada 37 senjata, antara lain keris, kujang, golok, celurit, rencong, mandau, badik, piso, kerambit, klewang, sumpit, busur-panah, dan perisai.
+
+- **Budaya dikenali dari naskah.** Contohnya: Majapahit → Jawa, Cut Nyak Dhien → Aceh, Dayak → Kalimantan.
+- **Senjata dipilih sesuai budaya dan peran.** Tokoh memegang senjata adatnya saat bertarung atau saat senjata disebut di naskah.
+- Daftar lengkap ada di tab **Pustaka → ⚔️ Senjata adat per suku**.
+- Untuk memilih sendiri per adegan, pakai tab **Adegan → Memegang senjata**. Untuk senjata bawaan tokoh, pakai editor karakter di Pustaka.
+
+### 🎵 Musik pengiring beragam
+
+Ada 33 gaya musik. Semuanya disusun oleh kode, jadi orisinal dan bebas royalti.
+
+- **Suasana:** santai, hangat, ceria, sedih, misteri, horor, menegangkan, perang, epik, dan religi.
+- **Alunan suku:** gamelan Jawa, gamelan Bali, degung Sunda, talempong Minang, gondang Batak, sape Dayak, sasando NTT, kolintang Minahasa, tifa Papua, gambus Melayu, rapai Aceh, dan lainnya.
+- **Pilihan "Otomatis":**
+  - cerita horor, perang, atau tegang mendapat musik yang sesuai;
+  - selain itu, musik mengikuti suku yang terdeteksi;
+  - kalau tidak ada suku yang terdeteksi, musik mengikuti suasana cerita.
+- Untuk mengganti musik, buka tab **Subtitle & Gaya → Musik pengiring**. Tombol **▶ Dengar contoh** memutar contoh, dan tombol **🎵 Susun ulang musik dengan gaya ini** menyusun musik baru. Semua gaya bisa didengar di tab **Pustaka → 🎵 Musik pengiring**.
+
 ### 🔄 Memperbarui tanpa kehilangan proyek
 
 Klik dua kali **`PERBARUI.bat`**. Aplikasi akan mengunduh versi terbaru dan hanya mengganti file aplikasi. Yang **tidak** disentuh: `.env`, `proyek\`, `naskah\`, karakter buatan Anda, `cache\`, dan `alat\`.

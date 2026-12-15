@@ -4,7 +4,7 @@ import React from 'react';
 import type {Aksi, DesainKarakter, Ekspresi} from '../../shared/tipe';
 import {GARIS, nada, alfa} from '../warna';
 import {hitungPose, type Lengan, type Kaki} from './pose';
-import {Pedang} from '../efek/Pedang';
+import {Senjata} from '../efek/Senjata';
 
 const RAD = Math.PI / 180;
 const arah = (deg: number): [number, number] => [Math.sin(deg * RAD), Math.cos(deg * RAD)];
@@ -16,6 +16,8 @@ export interface PropsKarakter {
   t: number; // detik sejak adegan mulai
   mulut: number; // 0..1 bukaan mulut (lip-sync)
   memegangPedang?: boolean;
+  /** id senjata yang digenggam ('pedang' / senjata adat); diutamakan dari memegangPedang */
+  senjata?: string;
   garis?: number;
   seed?: number;
 }
@@ -41,10 +43,10 @@ function Ruas({x, y, sudut1, p1, sudut2, p2, lebar, warna1, warna2, ujung, g}: {
   );
 }
 
-function LenganSvg({x, y, l, d, g, pedang, t}: {x: number; y: number; l: Lengan; d: DesainKarakter; g: number; pedang?: boolean; t: number}) {
+function LenganSvg({x, y, l, d, g, pedang, t}: {x: number; y: number; l: Lengan; d: DesainKarakter; g: number; pedang?: string; t: number}) {
   const tangan = (
     <g>
-      {pedang ? <Pedang panjang={250} t={t} dipegang /> : null}
+      {pedang ? <Senjata id={pedang} t={t} /> : null}
       <circle cx={0} cy={6} r={17} fill={d.kulit} stroke={GARIS} strokeWidth={g} />
     </g>
   );
@@ -413,7 +415,8 @@ function Aura({kuat, warna, t}: {kuat: number; warna: string; t: number}) {
 }
 
 // ───────── Karakter lengkap ─────────
-export const Karakter: React.FC<PropsKarakter> = ({desain: d, ekspresi, aksi, t, mulut, memegangPedang, garis = 5, seed = 1}) => {
+export const Karakter: React.FC<PropsKarakter> = ({desain: d, ekspresi, aksi, t, mulut, memegangPedang, senjata, garis = 5, seed = 1}) => {
+  const dipegang = senjata && senjata !== 'tidak' ? senjata : memegangPedang ? 'pedang' : undefined;
   const p = hitungPose(aksi, t, seed);
   // kedip: tiap ~3.3 detik, 4 frame, fase berbeda tiap karakter
   const periode = 3.1 + (seed % 5) * 0.23;
@@ -460,7 +463,7 @@ export const Karakter: React.FC<PropsKarakter> = ({desain: d, ekspresi, aksi, t,
       </g>
       {/* lengan depan */}
       <g transform={`rotate(${p.badan} 0 ${hipY})`}>
-        <LenganSvg x={50} y={hipY - 160} l={p.depan} d={d} g={g} pedang={memegangPedang} t={t} />
+        <LenganSvg x={50} y={hipY - 160} l={p.depan} d={d} g={g} pedang={dipegang} t={t} />
       </g>
     </g>
   );

@@ -1,3 +1,5 @@
+import type {GayaMusik} from '../shared/musik';
+import type {Senjata} from '../shared/senjata';
 import type {DesainKarakter, PropsVideo, Storyboard} from '../shared/tipe';
 import type {PresetGaya} from '../shared/preset';
 import type {Naskah} from '../shared/naskah';
@@ -17,6 +19,9 @@ export interface DataProyek {
 }
 
 export interface Meta {
+  musik: GayaMusik[];
+  senjata: Senjata[];
+  adat: Array<{id: string; nama: string; daerah: string; senjata: string[]}>;
   preset: Record<string, PresetGaya>;
   latar: string[];
   waktu: string[];
@@ -87,6 +92,7 @@ export const api = {
   simpan: (n: string, sb: Storyboard) => minta<DataProyek>(`/api/proyek/${encodeURIComponent(n)}/storyboard`, {method: 'PUT', json: sb}),
   buat: (b: {ide: string; nama?: string; gaya?: string; voice?: string; tanpaSuara?: boolean; durasi?: number}) => minta<{pekerjaan: string}>('/api/proyek', {method: 'POST', json: b}),
   suara: (n: string, ids?: string[], sfx = false) => minta<{pekerjaan: string}>(`/api/proyek/${encodeURIComponent(n)}/suara`, {method: 'POST', json: {ids, sfx}}),
+  musik: (n: string) => minta<{pekerjaan: string}>(`/api/proyek/${encodeURIComponent(n)}/musik`, {method: 'POST', json: {}}),
   render: (n: string, cepat = false) => minta<{pekerjaan: string}>(`/api/proyek/${encodeURIComponent(n)}/render`, {method: 'POST', json: {cepat}}),
   bukaFolder: (n: string) => minta<{ok: boolean; folder: string}>(`/api/proyek/${encodeURIComponent(n)}/buka-folder`, {method: 'POST', json: {}}),
   pustaka: () => minta<{karakter: DesainKarakter[]}>('/api/pustaka'),

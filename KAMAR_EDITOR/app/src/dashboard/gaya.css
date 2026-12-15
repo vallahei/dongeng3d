@@ -232,3 +232,17 @@ input[type='range'] { padding: 0; accent-color: var(--aksen); }
 .ringkasan-riset { font-size: 12.5px; color: #c9ced8; }
 .daftar-sumber { margin: 0; padding-left: 16px; display: grid; gap: 3px; font-size: 12px; }
 .daftar-sumber a { color: #8cc4ff; word-break: break-word; }
+
+/* ── Senjata adat & musik ── */
+.adat h4 { margin: 14px 0 6px; }
+.grid-senjata { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.grid-senjata figure { margin: 0; background: #1b1e26; border-radius: 10px; padding: 6px; text-align: center; }
+.grid-senjata img { width: 100%; height: 100px; object-fit: contain; }
+.grid-senjata figcaption { display: flex; flex-direction: column; gap: 2px; font-size: 12px; }
+.grid-senjata figcaption span { color: #9aa0ad; font-size: 11px; }
+.daftar-musik { display: flex; flex-direction: column; gap: 6px; }
+.item-musik { display: flex; gap: 10px; align-items: center; background: #1b1e26; border-radius: 10px; padding: 8px 10px; }
+.item-musik.aktif { outline: 1px solid #f5a623; }
+.item-musik div { display: flex; flex-direction: column; font-size: 13px; }
+.item-musik span { color: #9aa0ad; font-size: 12px; }
+.pilih-musik { align-items: end; }

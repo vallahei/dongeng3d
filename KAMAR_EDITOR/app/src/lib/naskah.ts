@@ -8,7 +8,8 @@ import {logError} from './log';
 import {ambilJson, tebakGenre, tulisLokal} from './penulis';
 import {daftarDesainPustaka} from './proyek';
 import {PRESET} from '../shared/preset';
-import {SKEMA_DESAIN, latarDariTeks, latarDominan, rancangKarakter} from '../shared/desainOtomatis';
+import {SKEMA_DESAIN, latarDariTeks, latarDominan, rancangKarakter, senjataVarianAdat} from '../shared/desainOtomatis';
+import {SENJATA, daftarSenjataTeks, senjataDisebut, tebakAdat} from '../shared/senjata';
 import {normalisasi, storyboardKosong} from '../shared/storyboard';
 import {AKSI, EKSPRESI, GERAK_KAMERA, LATAR, PARTIKEL, PROPERTI, TRANSISI, WAKTU} from '../shared/tipe';
 import type {Adegan, Aksi, DesainKarakter, Ekspresi, GerakKamera, JenisLatar, JenisProperti, KarakterDiAdegan, Partikel, SfxAdegan, Storyboard, Transisi, Waktu} from '../shared/tipe';
@@ -473,7 +474,8 @@ export interface HasilArahan {
   sumber: 'claude' | 'lokal';
 }
 
-const GELAR = 'raja|ratu|prabu|patih|mahapatih|putri|puteri|pangeran|sang|sunan|syekh|kyai|kiai|nyai|nyi|ki|mbok|resi|empu|mpu|adipati|tumenggung|raden|dewi|dewa|sultan|baginda|panglima|senopati|pendekar|kakek|nenek|si|pak|bu|ibu|ayah|tuan|datuk|dayang|permaisuri|begawan|eyang|mbah|haji|bapak';
+const GELAR = 'teuku|teungku|tengku|tuanku|daeng|andi|opu|karaeng|raja|ratu|prabu|patih|mahapatih|putri|puteri|pangeran|sang|sunan|syekh|kyai|kiai|nyai|nyi|ki|mbok|resi|empu|mpu|adipati|tumenggung|raden|dewi|dewa|sultan|baginda|panglima|senopati|pendekar|kakek|nenek|si|pak|bu|ibu|ayah|tuan|datuk|dayang|permaisuri|begawan|eyang|mbah|haji|bapak';
+const NAMA_BERGELAR = /^(teuku|teungku|tengku|tuanku|daeng|andi|raden|sunan|syekh|ki|nyi|nyai|empu|mpu|dewi|cut|opu|karaeng|datuk|si|sultan)$/i;
 const PENANDA_TEMPAT = new Set(['di', 'ke', 'dari', 'kerajaan', 'desa', 'kota', 'pulau', 'gunung', 'danau', 'sungai', 'negeri', 'wilayah', 'daerah', 'tanah', 'kampung', 'istana', 'candi', 'laut', 'selat', 'teluk', 'bukit', 'hutan', 'pantai', 'kabupaten', 'provinsi', 'kesultanan', 'kadipaten', 'bernama']);
 const BUKAN_NAMA = new Set(['Ia', 'Dia', 'Mereka', 'Namun', 'Tetapi', 'Tapi', 'Lalu', 'Kemudian', 'Setelah', 'Sejak', 'Pada', 'Saat', 'Ketika', 'Di', 'Dari', 'Dengan', 'Dan', 'Ini', 'Itu', 'Konon', 'Suatu', 'Akhirnya', 'Sementara', 'Meski', 'Walau', 'Karena', 'Sebab', 'Kini', 'Sekarang', 'Hingga', 'Sampai', 'Tak', 'Tidak', 'Bahkan', 'Justru', 'Inilah', 'Itulah', 'Jadi', 'Maka', 'Apa', 'Siapa', 'Kenapa', 'Mengapa', 'Bagaimana', 'Pernah', 'Ternyata', 'Ikuti', 'Jangan', 'Menurut', 'Selain', 'Sebagai', 'Dalam', 'Tahun', 'Masehi', 'Hari', 'Malam', 'Pagi', 'Sore', 'Semua', 'Seorang', 'Para', 'Sang', 'Si', 'Kisah', 'Cerita', 'Legenda', 'Sejarah', 'Bagi', 'Oleh', 'Untuk', 'Agar', 'Supaya', 'Jika', 'Kalau', 'Begitu', 'Yang', 'Tuhan', 'Allah', 'Belanda', 'Indonesia', 'Jawa', 'Sumatra', 'Bali', 'Kalimantan', 'Sulawesi', 'Nusantara', 'Hindu', 'Buddha', 'Islam']);
 
@@ -501,7 +503,11 @@ function temukanTokohNarasi(n: Naskah): TokohTemuan[] {
       // gelar yang ikut tertangkap ("Patih Gajah Mada") → pisahkan
       const kata = nama.split(/\s+/);
       let gelar = new RegExp(`^(${GELAR})$`, 'i').test(kataSebelum) ? kataSebelum : '';
-      while (kata.length > 1 && new RegExp(`^(${GELAR})$`, 'i').test(kata[0])) gelar = kata.shift()!.toLowerCase();
+      while (kata.length > 1 && new RegExp(`^(${GELAR})$`, 'i').test(kata[0])) {
+        gelar = kata[0].toLowerCase();
+        if (NAMA_BERGELAR.test(kata[0])) break; // "Teuku Umar", "Raden Wijaya": gelar bagian dari nama
+        kata.shift();
+      }
       nama = kata.join(' ');
       if (kata.length === 1 && (BUKAN_NAMA.has(nama) || nama.length < 3)) continue;
       if (BUKAN_NAMA.has(kata[0]) && kata.length > 1) continue;
@@ -514,7 +520,7 @@ function temukanTokohNarasi(n: Naskah): TokohTemuan[] {
       const e = temuan.get(kunci) ?? {nama, skor: 0, jumlah: 0, petunjuk: []};
       e.skor += skor;
       e.jumlah++;
-      e.petunjuk.push(`${gelar} ${sebelum.join(' ')} ${sesudah}`);
+      e.petunjuk.push(`${gelar} ${gelar} ${gelar} ${sebelum.join(' ')} ${sesudah}`);
       temuan.set(kunci, e);
     }
   }
@@ -561,6 +567,7 @@ function siapkanTokoh(n: Naskah, pustaka: DesainKarakter[], desainDariLuar: Desa
     tokoh.push({id, nama: t.nama, deskripsi: t.petunjuk.slice(0, 300)});
     terdaftar.add(id);
   }
+  const adat = tebakAdat([n.judul, n.ide, ...n.baris.map((b) => b.teks)].join(' '));
   const peta: Record<string, string> = {};
   for (const t of tokoh) {
     const id = slugTokoh(t.id || t.nama);
@@ -569,7 +576,7 @@ function siapkanTokoh(n: Naskah, pustaka: DesainKarakter[], desainDariLuar: Desa
       peta[t.id] = cocok.id;
       continue;
     }
-    const d = rancangKarakter(t.nama, `${t.peran ?? ''} ${t.deskripsi ?? ''}`, id, konteksTokoh(n, t.nama));
+    const d = rancangKarakter(t.nama, `${t.peran ?? ''} ${t.deskripsi ?? ''}`, id, konteksTokoh(n, t.nama), adat);
     desainBaru.push(d);
     semua.set(d.id, d);
     peta[t.id] = d.id;
@@ -580,7 +587,7 @@ function siapkanTokoh(n: Naskah, pustaka: DesainKarakter[], desainDariLuar: Desa
 /** Pemeran utama untuk naskah tanpa tokoh bernama: dirancang dari judul & ide cerita. */
 function pemeranUtama(n: Naskah): DesainKarakter {
   const teks = `${n.judul} ${n.ide} ${n.baris.slice(0, 6).map((b) => b.teks).join(' ')}`;
-  return rancangKarakter(`Tokoh ${n.judul}`.slice(0, 40), teks, `pemeran-${slugTokoh(n.judul)}`.slice(0, 48));
+  return rancangKarakter(`Tokoh ${n.judul}`.slice(0, 40), teks, `pemeran-${slugTokoh(n.judul)}`.slice(0, 48), '', tebakAdat(teks));
 }
 
 const ada = (s: string, re: RegExp) => re.test(s);
@@ -617,6 +624,10 @@ function arahLokal(n: Naskah, pustaka: DesainKarakter[], log: Log, desainDariLua
   let latar: JenisLatar = latarDariTeks(`${n.judul} ${n.ide}`) ?? latarDominan(semuaTeks, 'desa');
   let waktu: Waktu = horor ? 'malam' : 'pagi';
   let pegangPedang = false;
+  const adatCerita = tebakAdat(semuaTeks.join(' '));
+  if (adatCerita) log(`Budaya cerita terdeteksi: ${adatCerita.nama} → senjata adat: ${adatCerita.senjata.map((x) => SENJATA.find((y) => y.id === x)?.nama ?? x).join(', ')}.`);
+  const senjataDipegang: Record<string, string> = {}; // senjata yang sudah disebut/dicabut tokoh
+  const senjataDari = (id: string) => senjataDipegang[id] ?? semuaDesain.find((d) => d.id === id)?.senjata ?? (pegangPedang ? 'pedang' : undefined);
   let sfxDipakai = 0;
   const kameraPutar: GerakKamera[] = ['zoom-in', 'pan-kanan', 'zoom-out', 'pan-kiri', 'naik'];
   const transisiPutar: Transisi[] = ['pudar', 'geser', 'pudar', 'potong'];
@@ -653,33 +664,41 @@ function arahLokal(n: Naskah, pustaka: DesainKarakter[], log: Log, desainDariLua
 
     if (dialog && ekspresi === (horor ? 'takut' : 'netral') && /!/.test(b.teks)) ekspresi = idTampil === protagonis ? 'tekad' : /(jahat|musuh|bandit|penjahat)/.test(`${idTampil} ${n.tokoh.find((t) => t.id === b.pembicara)?.peran ?? ''}`) ? 'marah' : 'tekad';
     if (ada(s, /pedang/)) pegangPedang = true;
+    const senjataKalimat = senjataDisebut(s);
     let aksi: Aksi = dialog ? 'bicara' : 'diam';
     if (ada(s, /menyerang|tebas|menebas|memukul|bertarung|melawan|serangan|duel/)) aksi = 'menyerang';
     else if (ada(s, /berlari|kabur|lari|mengejar/)) aksi = 'berlari';
     else if (ada(s, /terjatuh|jatuh|terperosok|tersungkur/)) aksi = 'jatuh';
     else if (ada(s, /melompat|lompat/)) aksi = 'melompat';
     else if (ada(s, /bersemedi|meditasi|bertapa/)) aksi = 'meditasi';
-    else if (ada(s, /mengangkat pedang|mencabut|menghunus|menggenggam gagang|menarik(nya)? sekuat/)) aksi = 'angkat-pedang';
+    else if (ada(s, /mengangkat (pedang|keris|tombak|senjata|kujang|mandau|badik|rencong|golok|celurit)|mencabut|menghunus|menggenggam gagang|menarik(nya)? sekuat|mengacungkan/)) aksi = 'angkat-pedang';
     else if (ada(s, /siaga|bersiap|menghadang|berlatih/)) aksi = 'siaga';
     else if (ada(s, /menunjuk|lihat itu|di sana/)) aksi = 'menunjuk';
     else if (ada(s, /menunduk|tertunduk|berlutut/)) aksi = 'menunduk';
     else if (!dialog && ada(s, /berjalan|melangkah|pergi|menuju|tiba di|datang/)) aksi = 'berjalan';
     else if (!dialog && ekspresi === 'terkejut') aksi = 'terkejut';
-    const pedang = (pegangPedang && ['menyerang', 'siaga'].includes(aksi)) || aksi === 'angkat-pedang' ? 'pedang' : 'tidak';
+    const bersenjata = ['menyerang', 'siaga', 'angkat-pedang'].includes(aksi) || (Boolean(senjataKalimat) && !['jatuh', 'meditasi', 'menunduk'].includes(aksi));
 
     // Siapa yang tampil: pembicara; untuk narasi: tokoh yang disebut (maks 2), bawaan protagonis.
     const disebut = n.tokoh.filter((t) => sebutan(t).some((k) => new RegExp(`\\b${k}\\b`).test(s))).map((t) => peta[t.id]).filter(Boolean);
     const lain = disebut.filter((id) => id !== protagonis);
     const tampil = dialog ? [idTampil] : lain.length ? [protagonis, ...lain].slice(0, 2) : [protagonis];
+    if (senjataKalimat && tampil[0]) senjataDipegang[tampil[0]] = senjataVarianAdat(senjataKalimat, adatCerita);
+    const pegangan = (id: string, k: number) => {
+      if (k === 0 && bersenjata) return senjataDari(id) ?? (aksi === 'angkat-pedang' || aksi === 'menyerang' ? 'pedang' : 'tidak');
+      // lawan dalam adegan pertarungan ikut memegang senjatanya
+      if (k === 1 && aksi === 'menyerang' && semuaDesain.find((d) => d.id === id)?.senjata) return senjataDari(id) ?? 'tidak';
+      return 'tidak';
+    };
     const karakter: KarakterDiAdegan[] = tampil.map((id, k) => ({
       id,
       x: tampil.length === 1 ? 0.5 : k === 0 ? 0.3 : 0.72,
       skala: tampil.length === 2 ? 0.9 : undefined,
       y: semuaDesain.find((d) => d.id === id)?.tembus ? 0.8 : undefined,
       ekspresi: k === 0 ? ekspresi : aksi === 'menyerang' ? 'takut' : 'netral',
-      aksi: k === 0 ? aksi : aksi === 'menyerang' ? 'terkejut' : 'diam',
+      aksi: k === 0 ? aksi : aksi === 'menyerang' ? (semuaDesain.find((d) => d.id === id)?.senjata ? 'siaga' : 'terkejut') : 'diam',
       menghadap: k === 1 || (id !== protagonis && tampil.length === 1) ? 'kiri' : 'kanan',
-      memegang: k === 0 && id === protagonis ? pedang : 'tidak',
+      memegang: pegangan(id, k),
       bicara: dialog,
       masuk: aksi === 'berjalan' && k === 0 ? 'kiri' : 'tidak',
     }));
@@ -774,7 +793,7 @@ Balas HANYA dengan satu objek JSON:
     "no": nomor baris,
     "latar": ${JSON.stringify(LATAR)},
     "waktu": ${JSON.stringify(WAKTU)},
-    "karakter": [{"id": string, "x": 0..1, "y"?: 0.6..0.95, "skala"?: 0.6..1.3, "ekspresi": ${JSON.stringify(EKSPRESI)}, "aksi": ${JSON.stringify(AKSI)}, "menghadap"?: "kanan"|"kiri", "memegang"?: "pedang"|"tidak", "bicara"?: boolean, "masuk"?: "kiri"|"kanan"|"tidak"}],
+    "karakter": [{"id": string, "x": 0..1, "y"?: 0.6..0.95, "skala"?: 0.6..1.3, "ekspresi": ${JSON.stringify(EKSPRESI)}, "aksi": ${JSON.stringify(AKSI)}, "menghadap"?: "kanan"|"kiri", "memegang"?: "tidak"|"pedang"|id senjata adat, "bicara"?: boolean, "masuk"?: "kiri"|"kanan"|"tidak"}],
     "properti"?: [{"jenis": ${JSON.stringify(PROPERTI)}, "x": 0..1, "y"?: 0..1}],
     "kamera": {"gerak": ${JSON.stringify(GERAK_KAMERA)}, "kekuatan"?: 0.5..1.5},
     "transisi": ${JSON.stringify(TRANSISI)},
@@ -783,6 +802,9 @@ Balas HANYA dengan satu objek JSON:
   }],
   "thumbnail": {"adegan": indeks (0-based) adegan paling dramatis, "teks": judul pendek memancing klik}
 }
+
+Senjata adat per suku (pakai yang sesuai budaya cerita; "memegang" diisi id-nya saat tokoh bertarung/menghunus/siaga):
+${daftarSenjataTeks()}
 
 Aturan: maksimal 2 tokoh per adegan; tokoh yang berbicara harus tampil dengan "bicara": true; ikuti "catatan" sutradara bila ada; variasikan kamera & transisi ("kilat" untuk kejutan, "guncang" untuk aksi); SFX hanya momen penting (maks ${r.sfxMaks}).
 ${SKEMA_DESAIN}

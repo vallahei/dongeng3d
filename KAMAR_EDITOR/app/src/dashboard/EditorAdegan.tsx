@@ -107,12 +107,10 @@ export const EditorAdegan: React.FC<{
             <Geser label="Posisi X" nilai={k.x} min={0} maks={1} ubah={(v) => setK(i, {x: v})} />
             <Geser label="Skala" nilai={k.skala ?? 1} min={0.4} maks={1.6} ubah={(v) => setK(i, {skala: v})} />
           </div>
+          <PilihSenjata meta={meta} nilai={k.memegang ?? 'tidak'} ubah={(v) => setK(i, {memegang: v})} />
           <div className="baris-centang">
             <label className="centang">
               <input type="checkbox" checked={k.menghadap === 'kiri'} onChange={(e) => setK(i, {menghadap: e.target.checked ? 'kiri' : 'kanan'})} /> Hadap kiri
-            </label>
-            <label className="centang">
-              <input type="checkbox" checked={k.memegang === 'pedang'} onChange={(e) => setK(i, {memegang: e.target.checked ? 'pedang' : 'tidak'})} /> Pegang pedang
             </label>
             <label className="centang">
               <input type="checkbox" checked={Boolean(k.bicara)} onChange={(e) => setK(i, {bicara: e.target.checked})} /> Gerak mulut
@@ -164,5 +162,37 @@ export const EditorAdegan: React.FC<{
         </div>
       ))}
     </div>
+  );
+};
+
+/** Pilihan senjata yang dipegang, dikelompokkan per suku/adat. */
+export const PilihSenjata: React.FC<{meta: Meta; nilai: string; ubah: (v: string) => void; label?: string; kosong?: string}> = ({meta, nilai, ubah, label = 'Memegang senjata', kosong = 'Tidak memegang'}) => {
+  const nama = (id: string) => meta.senjata.find((s) => s.id === id)?.nama ?? id;
+  return (
+    <label>
+      {label}
+      <select value={nilai} onChange={(e) => ubah(e.target.value)}>
+        <option value="tidak">{kosong}</option>
+        <option value="pedang">Pedang pusaka (bercahaya)</option>
+        {meta.adat.map((a) => (
+          <optgroup key={a.id} label={`${a.nama} — ${a.daerah}`}>
+            {a.senjata.map((id) => (
+              <option key={`${a.id}-${id}`} value={id}>
+                {nama(id)}
+              </option>
+            ))}
+          </optgroup>
+        ))}
+        <optgroup label="Lainnya">
+          {meta.senjata
+            .filter((s) => s.id !== 'pedang' && !meta.adat.some((a) => a.senjata.includes(s.id)))
+            .map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.nama}
+              </option>
+            ))}
+        </optgroup>
+      </select>
+    </label>
   );
 };

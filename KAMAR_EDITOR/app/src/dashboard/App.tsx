@@ -369,7 +369,7 @@ export const App: React.FC = () => {
           ) : tab === 'suara' ? (
             <PanelSuara sb={sb} voices={voices} ubahSb={ubahSb} perlu={perluSuara} sibuk={sibuk} kuota={status?.kuota ?? null} generate={(sfx) => jalankan(() => api.suara(data.nama, perluSuara.ids, sfx), 'suara', () => muatProyek(data.nama))} />
           ) : tab === 'subtitle' ? (
-            <PanelSubtitle sb={sb} meta={meta} ubahSb={ubahSb} />
+            <PanelSubtitle sb={sb} meta={meta} ubahSb={ubahSb} sibuk={sibuk} buatMusik={() => jalankan(async () => {await api.simpan(data.nama, sb); return api.musik(data.nama);}, 'musik', () => muatProyek(data.nama))} />
           ) : tab === 'pustaka' ? (
             <PanelPustaka meta={meta} />
           ) : tab === 'render' ? (
@@ -424,7 +424,7 @@ const PanelPekerjaan: React.FC<{p: StatePekerjaan; tutup: () => void}> = ({p, tu
   useEffect(() => {
     ref.current?.scrollTo(0, ref.current.scrollHeight);
   }, [p.log.length]);
-  const nama = {buat: 'Membuat video', suara: 'Generate suara', render: 'Render video', naskah: 'Menulis naskah', inspirasi: 'Cari inspirasi & tulis naskah', sesuaikan: 'Menyesuaikan durasi naskah'}[p.jenis] ?? p.jenis;
+  const nama = {buat: 'Membuat video', suara: 'Generate suara', render: 'Render video', naskah: 'Menulis naskah', inspirasi: 'Cari inspirasi & tulis naskah', sesuaikan: 'Menyesuaikan durasi naskah', musik: 'Menyusun musik'}[p.jenis] ?? p.jenis;
   return (
     <div className={`pekerjaan ${p.status}`}>
       <div className="pekerjaan-atas">

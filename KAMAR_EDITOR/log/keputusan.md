@@ -89,3 +89,8 @@ Keputusan yang diambil selama membangun aplikasi (tanpa bertanya ke user). Entri
   - Karakter SVG kini punya tutup kepala (mahkota, blangkon, caping, peci, sorban, helm, kerudung), pakaian (jubah, kain, zirah), kalung, selendang, serta rambut sanggul dan pendek.
   - Ada 4 latar baru: istana, pantai, padang, candi.
   - Pembaruan memakai PERBARUI.bat (robocopy tanpa menyentuh .env, proyek, dan naskah), agar proyek pengguna tidak hilang.
+- 2026-12-15 — **Senjata adat per suku & pustaka musik.**
+  - Ada 37 senjata adat dalam 19 budaya (`shared/senjata.ts`), digambar sebagai SVG di `efek/Senjata.tsx`.
+  - Budaya ditebak dari kata kunci naskah. Senjata dipilih dari budaya ditambah peran tokoh.
+  - Musik memakai sintesis aditif buatan sendiri (`lib/musik.ts`), bukan unduhan, sehingga gratis, orisinal, dan tidak butuh kredit ElevenLabs. Ada 33 gaya dengan tangga nada pelog/slendro/pentatonik.
+  - Pilihan otomatis: horor, perang, dan tegang didahulukan; lalu alunan suku; lalu suasana.

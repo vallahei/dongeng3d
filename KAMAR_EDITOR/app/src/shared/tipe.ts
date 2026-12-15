@@ -64,6 +64,8 @@ export interface DesainKarakter {
   pakaian?: JenisPakaian; // bawaan 'baju'
   kalung?: string; // warna kalung/perhiasan, kosong = tidak ada
   selendang?: string; // warna selendang/sampur, kosong = tidak ada
+  senjata?: string; // senjata adat bawaan tokoh (id di shared/senjata.ts)
+  adat?: string; // suku/budaya tokoh (id di shared/senjata.ts)
   topeng?: boolean; // penutup wajah bawah (bandit)
   tambalan?: boolean; // baju bertambal (miskin)
   mata: string;
@@ -80,7 +82,7 @@ export interface KarakterDiAdegan {
   ekspresi: Ekspresi;
   aksi: Aksi;
   menghadap?: 'kanan' | 'kiri';
-  memegang?: 'pedang' | 'tidak';
+  memegang?: string; // 'tidak', 'pedang', atau id senjata adat (lihat shared/senjata.ts)
   bicara?: boolean; // gerak mulut mengikuti audio adegan
   masuk?: 'kiri' | 'kanan' | 'tidak'; // berjalan masuk dari tepi
 }
@@ -157,7 +159,7 @@ export interface Storyboard {
   setelanSuara: {stability: number; similarity_boost: number; style: number; speed: number};
   karakter: string[]; // id desain karakter (pustaka)
   subtitle: GayaSubtitle;
-  musik: {file?: string; volume: number; ducking: number};
+  musik: {file?: string; volume: number; ducking: number; gaya?: string /* id di shared/musik.ts, kosong = otomatis */; dibuat?: string /* gaya yang dipakai untuk latar.mp3 */};
   thumbnail: {adegan: number; teks?: string};
   adegan: Adegan[];
 }

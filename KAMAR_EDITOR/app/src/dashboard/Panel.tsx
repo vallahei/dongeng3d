@@ -2,7 +2,7 @@ import React, {useEffect, useRef, useState} from 'react';
 import type {DesainKarakter, Storyboard} from '../shared/tipe';
 import {GAYA_RAMBUT, PAKAIAN, TUTUP_KEPALA} from '../shared/tipe';
 import {api, type DataProyek, type Meta, type Status, type Voice} from './api';
-import {Geser, Pilih} from './EditorAdegan';
+import {Geser, Pilih, PilihSenjata} from './EditorAdegan';
 
 type UbahSb = (fn: (s: Storyboard) => Storyboard) => void;
 
@@ -88,7 +88,7 @@ export const PanelSuara: React.FC<{
 // ───────────────────────── Subtitle & Gaya ─────────────────────────
 const FONT = ['Baloo 2', 'Arial Black', 'Impact', 'Georgia', 'Verdana'];
 
-export const PanelSubtitle: React.FC<{sb: Storyboard; meta: Meta; ubahSb: UbahSb}> = ({sb, meta, ubahSb}) => {
+export const PanelSubtitle: React.FC<{sb: Storyboard; meta: Meta; ubahSb: UbahSb; buatMusik?: () => void; sibuk?: boolean}> = ({sb, meta, ubahSb, buatMusik, sibuk}) => {
   const g = sb.subtitle;
   const set = <K extends keyof Storyboard['subtitle']>(k: K, v: Storyboard['subtitle'][K]) => ubahSb((x) => ({...x, subtitle: {...x.subtitle, [k]: v}}));
   return (
@@ -109,6 +109,16 @@ export const PanelSubtitle: React.FC<{sb: Storyboard; meta: Meta; ubahSb: UbahSb
         </select>
       </label>
       <p className="kecil">{meta.preset[sb.gaya]?.deskripsi}</p>
+      <PilihMusik meta={meta} nilai={sb.musik.gaya ?? ''} ubah={(v) => ubahSb((x) => ({...x, musik: {...x.musik, gaya: v || undefined}}))} />
+      <p className="kecil">
+        {sb.musik.gaya ? meta.musik.find((m) => m.id === sb.musik.gaya)?.deskripsi : `Otomatis: dipilih dari isi cerita${sb.musik.dibuat ? ` (sekarang: ${meta.musik.find((m) => m.id === sb.musik.dibuat)?.nama ?? sb.musik.dibuat})` : ''}.`}{' '}
+        Musik disusun oleh kode — orisinal & bebas royalti. Musik Anda sendiri? Taruh file mp3 di folder musik/ proyek.
+      </p>
+      {buatMusik ? (
+        <button className="tombol" disabled={sibuk} onClick={buatMusik}>
+          🎵 Susun ulang musik dengan gaya ini
+        </button>
+      ) : null}
       <div className="dua">
         <Geser label="Volume musik" nilai={sb.musik.volume} min={0} maks={1} ubah={(v) => ubahSb((x) => ({...x, musik: {...x.musik, volume: v}}))} />
         <Geser label="Ducking saat narasi" nilai={sb.musik.ducking} min={0} maks={1} ubah={(v) => ubahSb((x) => ({...x, musik: {...x.musik, ducking: v}}))} />
@@ -167,6 +177,103 @@ export const PanelSubtitle: React.FC<{sb: Storyboard; meta: Meta; ubahSb: UbahSb
         </label>
       </div>
     </div>
+  );
+};
+
+// ───────────────────────── Musik ─────────────────────────
+let audioContoh: HTMLAudioElement | null = null;
+/** Putar / hentikan contoh 20 detik sebuah gaya musik. */
+function putarContoh(id: string, setDiputar: (x: string | null) => void, diputar: string | null) {
+  audioContoh?.pause();
+  if (diputar === id) return setDiputar(null);
+  audioContoh = new Audio(`/api/musik/contoh/${id}.mp3`);
+  audioContoh.onended = () => setDiputar(null);
+  audioContoh.play().catch(() => setDiputar(null));
+  setDiputar(id);
+}
+
+export const PilihMusik: React.FC<{meta: Meta; nilai: string; ubah: (v: string) => void}> = ({meta, nilai, ubah}) => {
+  const [diputar, setDiputar] = useState<string | null>(null);
+  useEffect(() => () => audioContoh?.pause(), []);
+  return (
+    <div className="dua pilih-musik">
+      <label>
+        Musik pengiring
+        <select value={nilai} onChange={(e) => ubah(e.target.value)}>
+          <option value="">✨ Otomatis (sesuai isi cerita)</option>
+          <optgroup label="Suasana">
+            {meta.musik.filter((m) => m.kelompok === 'suasana').map((m) => (
+              <option key={m.id} value={m.id}>
+                {m.nama}
+              </option>
+            ))}
+          </optgroup>
+          <optgroup label="Alunan suku Nusantara">
+            {meta.musik.filter((m) => m.kelompok === 'suku').map((m) => (
+              <option key={m.id} value={m.id}>
+                {m.nama}
+              </option>
+            ))}
+          </optgroup>
+        </select>
+      </label>
+      <button className="tombol" disabled={!nilai} onClick={() => nilai && putarContoh(nilai, setDiputar, diputar)} title="Dengar contoh 20 detik (pertama kali butuh beberapa detik untuk disusun)">
+        {diputar && diputar === nilai ? '⏹ Hentikan' : '▶ Dengar contoh'}
+      </button>
+    </div>
+  );
+};
+
+const DaftarMusik: React.FC<{meta: Meta}> = ({meta}) => {
+  const [diputar, setDiputar] = useState<string | null>(null);
+  useEffect(() => () => audioContoh?.pause(), []);
+  return (
+    <>
+      {(['suasana', 'suku'] as const).map((k) => (
+        <div key={k}>
+          <h4>{k === 'suasana' ? 'Suasana' : 'Alunan suku Nusantara'}</h4>
+          <div className="daftar-musik">
+            {meta.musik.filter((m) => m.kelompok === k).map((m) => (
+              <div key={m.id} className={`item-musik ${diputar === m.id ? 'aktif' : ''}`}>
+                <button className="tombol kecil" onClick={() => putarContoh(m.id, setDiputar, diputar)}>
+                  {diputar === m.id ? '⏹' : '▶'}
+                </button>
+                <div>
+                  <b>{m.nama}</b>
+                  <span>{m.deskripsi}</span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      ))}
+    </>
+  );
+};
+
+const DaftarSenjata: React.FC<{meta: Meta}> = ({meta}) => {
+  const data = (id: string) => meta.senjata.find((s) => s.id === id);
+  return (
+    <>
+      {meta.adat.map((a) => (
+        <div key={a.id} className="adat">
+          <h4>
+            {a.nama} <span className="kecil">· {a.daerah}</span>
+          </h4>
+          <div className="grid-senjata">
+            {a.senjata.map((id) => (
+              <figure key={id} title={data(id)?.keterangan}>
+                <img loading="lazy" src={`/api/pustaka/senjata/${id}.svg`} alt={data(id)?.nama} />
+                <figcaption>
+                  <b>{data(id)?.nama}</b>
+                  <span>{data(id)?.keterangan}</span>
+                </figcaption>
+              </figure>
+            ))}
+          </div>
+        </div>
+      ))}
+    </>
   );
 };
 
@@ -232,6 +339,7 @@ export const PanelPustaka: React.FC<{meta: Meta}> = ({meta}) => {
             <Pilih label="Tutup kepala" nilai={edit.tutupKepala ?? 'tidak'} opsi={[...TUTUP_KEPALA]} ubah={(v) => setEdit({...edit, tutupKepala: v === 'tidak' ? undefined : (v as DesainKarakter['tutupKepala'])})} />
             <Pilih label="Pakaian" nilai={edit.pakaian ?? 'baju'} opsi={[...PAKAIAN]} ubah={(v) => setEdit({...edit, pakaian: v as DesainKarakter['pakaian']})} />
           </div>
+          <PilihSenjata meta={meta} label="Senjata bawaan tokoh" kosong="Tanpa senjata" nilai={edit.senjata ?? 'tidak'} ubah={(v) => setEdit({...edit, senjata: v === 'tidak' ? undefined : v})} />
           <div className="empat">
             {WARNA_KARAKTER.map(([k, l]) => (
               <label key={k}>
@@ -270,6 +378,12 @@ export const PanelPustaka: React.FC<{meta: Meta}> = ({meta}) => {
           </div>
         </div>
       ) : null}
+      <h3>⚔️ Senjata adat per suku</h3>
+      <p className="kecil">Dipakai otomatis sesuai budaya cerita (mis. cerita Majapahit → keris & tombak, Aceh → rencong, Dayak → mandau). Bisa juga dipilih manual di tab Adegan → "Memegang senjata".</p>
+      <DaftarSenjata meta={meta} />
+      <h3>🎵 Musik pengiring</h3>
+      <p className="kecil">Klik ▶ untuk mendengar contoh. Pilih untuk proyek di tab "Subtitle & Gaya". Semua musik disusun oleh kode (orisinal, bebas royalti).</p>
+      <DaftarMusik meta={meta} />
       <h3>Latar</h3>
       <div className="grid-latar">
         {meta.latar.flatMap((j) =>

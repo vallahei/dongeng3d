@@ -6,14 +6,17 @@ import {spawn} from 'node:child_process';
 import express from 'express';
 import {createServer as createVite} from 'vite';
 import react from '@vitejs/plugin-react';
-import {APP, PROYEK, PUSTAKA, ROOT, folderProyek, tulisJson, bacaJson} from '../lib/jalur';
+import {APP, CACHE, PROYEK, PUSTAKA, ROOT, folderProyek, pastikan, tulisJson, bacaJson} from '../lib/jalur';
 import {logError} from '../lib/log';
 import * as el from '../lib/elevenlabs';
 import {bacaStoryboard, daftarDesainPustaka, daftarProyek, eksporSubtitle, siapkanProps, simpanStoryboard, statusSuara} from '../lib/proyek';
 import {buatVideo, generateSuara, generateSfx, siapkanMusik, type Log} from '../lib/pipeline';
 import {renderProyek} from '../lib/render';
 import {cekFfmpeg} from '../lib/audio';
-import {svgKarakter, svgLatar} from '../lib/aset';
+import {svgKarakter, svgLatar, svgSenjata} from '../lib/aset';
+import {susunMusik} from '../lib/musik';
+import {GAYA_MUSIK, MUSIK_PER_ID} from '../shared/musik';
+import {ADAT, SENJATA, SENJATA_PER_ID} from '../shared/senjata';
 import {PRESET} from '../shared/preset';
 import {AKSI, EKSPRESI, GERAK_KAMERA, LATAR, PARTIKEL, PROPERTI, TRANSISI, WAKTU, type DesainKarakter, type JenisLatar, type Storyboard, type Waktu} from '../shared/tipe';
 import {normalisasi} from '../shared/storyboard';
@@ -154,7 +157,7 @@ async function main() {
       return {elevenlabs: el.adaKey(), catatanEnv: catatan, kuotaTakTerbaca, kuota, galatKuota, claude: Boolean((process.env.ANTHROPIC_API_KEY ?? '').trim()), ffmpeg: cekFfmpeg().ada, root: ROOT};
     }),
   );
-  api.get('/meta', bungkus(() => ({preset: PRESET, latar: LATAR, waktu: WAKTU, ekspresi: EKSPRESI, aksi: AKSI, kamera: GERAK_KAMERA, transisi: TRANSISI, partikel: PARTIKEL, properti: PROPERTI})));
+  api.get('/meta', bungkus(() => ({musik: GAYA_MUSIK, senjata: SENJATA, adat: ADAT.map(({kunci: _k, ...a}) => a), preset: PRESET, latar: LATAR, waktu: WAKTU, ekspresi: EKSPRESI, aksi: AKSI, kamera: GERAK_KAMERA, transisi: TRANSISI, partikel: PARTIKEL, properti: PROPERTI})));
   api.get('/voices', bungkus(async (req) => el.daftarVoice(req.query.segar === '1')));
   api.get('/proyek', bungkus(() => daftarProyek()));
   api.post(
@@ -182,6 +185,7 @@ async function main() {
         if (l?.sfx) for (const s of a.sfx ?? []) s.file = s.file ?? l.sfx.find((x) => x.prompt === s.prompt && x.durasi === s.durasi)?.file;
       }
       masuk.musik.file = lama.musik.file;
+      masuk.musik.dibuat = lama.musik.dibuat;
       simpanStoryboard(nama, masuk);
       return dataProyek(nama);
     }),
@@ -202,6 +206,33 @@ async function main() {
       return {pekerjaan: p.id};
     }),
   );
+  api.post(
+    '/proyek/:nama/musik',
+    bungkus((req) => {
+      const nama = validNama(req.params.nama);
+      const p = mulaiPekerjaan('musik', nama, async (log) => {
+        await siapkanMusik(nama, log, true);
+        return {ok: true};
+      });
+      return {pekerjaan: p.id};
+    }),
+  );
+  // Contoh 20 detik tiap gaya musik (dibuat sekali, disimpan di cache/musik-contoh/)
+  api.get('/musik/contoh/:id.mp3', async (req, res) => {
+    const g = MUSIK_PER_ID[req.params.id];
+    if (!g) return res.status(404).end();
+    try {
+      const f = path.join(pastikan(path.join(CACHE, 'musik-contoh')), `${g.id}.mp3`);
+      if (!fs.existsSync(f)) await susunMusik(f, 20, g, 11);
+      res.type('audio/mpeg').sendFile(f);
+    } catch (e) {
+      res.status(500).send(String(e));
+    }
+  });
+  api.get('/pustaka/senjata/:id.svg', (req, res) => {
+    if (!SENJATA_PER_ID[req.params.id]) return res.status(404).end();
+    res.type('image/svg+xml').send(svgSenjata(req.params.id));
+  });
   api.post(
     '/proyek/:nama/render',
     bungkus((req) => {

@@ -5,7 +5,10 @@ import path from 'node:path';
 import {PROYEK, PUSTAKA, ROOT, folderProyek, siapkanFolderProyek, slug, tulisJson, bacaJson} from './jalur';
 import {logError, logKeputusan} from './log';
 import * as el from './elevenlabs';
-import {amplitudoPerFrame, buatMusik, cekFfmpeg, CARA_INSTAL_FFMPEG, durasiAudio} from './audio';
+import {susunMusik} from './musik';
+import {MUSIK_PER_ID, pilihMusikOtomatis} from '../shared/musik';
+import {tebakAdat} from '../shared/senjata';
+import {amplitudoPerFrame, cekFfmpeg, CARA_INSTAL_FFMPEG, durasiAudio} from './audio';
 import {tulisCerita} from './penulis';
 import {bacaDesain, bacaStoryboard, daftarDesainPustaka, eksporSubtitle, idKarakterDipakai, siapkanProps, simpanStoryboard, setelanTTS, voiceAdegan} from './proyek';
 import {eksporAsetProyek} from './aset';
@@ -202,10 +205,12 @@ export async function siapkanMusik(nama: string, log: Log = logKonsol, paksa = f
     const detik = props.totalFrame / sb.fps;
     const file = path.join(dirMusik, 'latar.mp3');
     const lama = sb.musik.file === 'musik/latar.mp3' && fs.existsSync(file) ? await durasiAudio(file) : 0;
-    if (paksa || Math.abs(lama - (detik + 1)) > 1.5) {
-      const p = ambilPreset(sb.gaya);
-      log(`Musik latar: menyusun musik orisinal ${detik.toFixed(0)} detik (${p.musik.skala}, ${p.musik.tempo} bpm)...`);
-      await buatMusik(file, detik, {...p.musik, seed: nama.length * 31 + 7});
+    const teks = [sb.judul, sb.ide, ...sb.adegan.map((a) => a.narasi)].join(' ');
+    const gaya = (sb.musik.gaya && MUSIK_PER_ID[sb.musik.gaya]) || pilihMusikOtomatis(teks, sb.gaya, tebakAdat(teks)?.id);
+    if (paksa || Math.abs(lama - (detik + 1)) > 1.5 || sb.musik.dibuat !== gaya.id) {
+      log(`Musik latar: menyusun musik orisinal "${gaya.nama}" ${detik.toFixed(0)} detik (${sb.musik.gaya ? 'pilihan Anda' : 'dipilih otomatis dari isi cerita'})...`);
+      await susunMusik(file, detik, gaya, nama.length * 31 + 7);
+      sb.musik.dibuat = gaya.id;
     }
     sb.musik.file = 'musik/latar.mp3';
   }

@@ -2,6 +2,7 @@
 // dibuat DesainKarakter baru — pakaian, tutup kepala, rambut & warna berbeda untuk tiap tokoh.
 // Deterministik: nama yang sama selalu menghasilkan desain yang sama (konsisten antar video).
 import type {DesainKarakter, JenisLatar} from './tipe';
+import {ADAT_PER_ID, SENJATA_PER_ID, senjataDisebut, senjataTokoh, tebakAdat, type Adat} from './senjata';
 
 function hash(s: string): number {
   let h = 2166136261;
@@ -46,7 +47,7 @@ const POLA: Array<[Arketipe, RegExp]> = [
   ['raja', R('raja|prabu|sultan|baginda|maharaja|sri baginda|sunan amangkurat|kaisar')],
   ['putri', R('putri|tuan putri|dewi sri|puteri')],
   ['pangeran', R('pangeran|putra mahkota|raden')],
-  ['patih', R('mahapatih|patih|adipati|tumenggung|menteri|bupati|demang|bangsawan|ningrat|penasihat|senopati')],
+  ['patih', R('mahapatih|patih|adipati|tumenggung|menteri|bupati|demang|bangsawan|ningrat|penasihat|senopati|teuku|tengku|tuanku|daeng|karaeng|andi|datuk|opu')],
   ['prajurit', R('prajurit|panglima|pasukan|tentara|bhayangkara|ksatria|kesatria|laskar|hulubalang|pengawal|serdadu|jenderal|pahlawan')],
   ['pendekar', R('pendekar|jawara|pesilat|murid|pemburu|kelana')],
   ['ulama', R('ulama|sunan|wali|kyai|kiai|syekh|ustaz|ustadz|haji|imam|santri')],
@@ -57,9 +58,9 @@ const POLA: Array<[Arketipe, RegExp]> = [
 ];
 
 const PEREMPUAN = R(
-  'ratu|putri|puteri|dewi|ibu|ibunya|nenek|gadis|perempuan|wanita|nyai|nyi|mbok|bibi|permaisuri|dayang|istri|istrinya|janda|bidadari|dara|anak perempuan|kakak perempuan|adik perempuan|ratu|srikandi|kuntilanak|si cantik',
+  'cut nyak|cut|ratu|putri|puteri|dewi|ibu|ibunya|nenek|gadis|perempuan|wanita|nyai|nyi|mbok|bibi|permaisuri|dayang|istri|istrinya|janda|bidadari|dara|anak perempuan|kakak perempuan|adik perempuan|ratu|srikandi|kuntilanak|si cantik',
 );
-const TUA = R('kakek|nenek|tua|sepuh|renta|resi|begawan|empu|mpu|eyang|mbah|pertapa|orang tua|lanjut usia');
+const TUA = new RegExp('\\b(kakek|nenek|tua|sepuh|renta|resi|begawan|empu|mpu|eyang|mbah|pertapa|orang tua|lanjut usia)\\b', 'gi');
 const ANAK = R('anak kecil|bocah|si kecil|anak-anak|balita|cilik');
 const AKHIRAN_PEREMPUAN = /(wati|sari|ningsih|ningrum|ayu|asih|dewi|rini|yanti|ratih|kencana|wulan|ningtyas)$/i;
 
@@ -130,7 +131,7 @@ export function slugNama(s: string): string {
  * @param nama nama tokoh (mis. "Gajah Mada")
  * @param petunjuk peran/deskripsi/konteks kalimat (mis. "mahapatih Majapahit, prajurit")
  */
-export function rancangKarakter(nama: string, petunjuk = '', id?: string, konteks = ''): DesainKarakter {
+export function rancangKarakter(nama: string, petunjuk = '', id?: string, konteks = '', adatCerita?: Adat): DesainKarakter {
   // petunjuk = peran/deskripsi (diutamakan); konteks = kalimat naskah yang menyebut tokoh (cadangan)
   let arketipe = tebakArketipe(`${nama} ${petunjuk}`);
   if (arketipe === 'rakyat' && konteks) arketipe = tebakArketipe(konteks);
@@ -218,9 +219,42 @@ export function rancangKarakter(nama: string, petunjuk = '', id?: string, kontek
       } else if (r() < 0.35) d.ikatKepala = pilih(['#c0392b', '#2a2a2a', '#d9a441', '#1f6b5a'], r);
   }
   if (perempuan) d.jenggot = 'tidak';
+  terapkanAdat(d, arketipe, adatCerita ?? tebakAdat(`${nama} ${petunjuk}`), `${petunjuk} ${konteks}`);
   if (d.tutupKepala === 'tidak') delete d.tutupKepala;
   return d;
 }
+
+/** Sesuaikan busana & senjata dengan suku/budaya cerita (iket Sunda, udeng Bali, peci Melayu, dst.). */
+function terapkanAdat(d: DesainKarakter, arketipe: Arketipe, adat: Adat | undefined, teks: string) {
+  if (adat) {
+    d.adat = adat.id;
+    d.deskripsi = d.deskripsi?.replace(/\)\.$/, `, ${adat.nama}).`);
+    if (d.tutupKepala === 'blangkon') {
+      if (adat.id === 'sunda') Object.assign(d, {tutupKepala: undefined, ikatKepala: d.warnaTutup ?? '#3a2a20'});
+      else if (adat.id === 'bali') Object.assign(d, {tutupKepala: undefined, ikatKepala: '#f3efe4'});
+      else if (['melayu', 'minangkabau', 'aceh', 'bugis', 'banjar', 'palembang', 'lampung', 'betawi', 'madura', 'nusa-tenggara'].includes(adat.id))
+        Object.assign(d, {tutupKepala: 'peci', warnaTutup: adat.id === 'minangkabau' ? '#5a1a1a' : adat.id === 'aceh' ? '#8a1a1a' : '#1c1c22'});
+      else if (['dayak', 'papua', 'toraja', 'nias', 'maluku'].includes(adat.id)) Object.assign(d, {tutupKepala: undefined, ikatKepala: '#c0392b'});
+    }
+    if (['dayak', 'papua', 'nias', 'maluku'].includes(adat.id) && ['prajurit', 'pendekar', 'rakyat', 'petani'].includes(arketipe)) {
+      Object.assign(d, {ikatKepala: d.ikatKepala ?? '#c0392b', tutupKepala: d.tutupKepala === 'helm' ? undefined : d.tutupKepala, pakaian: d.pakaian === 'zirah' ? 'baju' : d.pakaian});
+    }
+  }
+  // senjata yang disebut bersama tokoh di naskah menang atas senjata bawaan adat
+  const disebut = senjataDisebut(teks);
+  const bawaan = senjataTokoh(arketipe, adat);
+  const pilihan = disebut ? senjataVarianAdat(disebut, adat) : bawaan;
+  if (pilihan) d.senjata = pilihan;
+}
+
+/** "keris" di cerita Bali → keris-bali; "tombak" di cerita Batak → hujur, dst. */
+export function senjataVarianAdat(id: string, adat: Adat | undefined): string {
+  const bentuk = SENJATA_PER_ID[id]?.bentuk;
+  if (!adat || !bentuk) return id;
+  return adat.senjata.find((x) => SENJATA_PER_ID[x]?.bentuk === bentuk) ?? id;
+}
+
+
 
 // ───────── Latar dari teks ─────────
 const POLA_LATAR: Array<[JenisLatar, RegExp]> = [
@@ -228,9 +262,9 @@ const POLA_LATAR: Array<[JenisLatar, RegExp]> = [
   ['candi', /\b(candi|kuil|pura|petilasan|makam|prasasti|arca|pertapaan|biara|vihara|keramat|altar|pemujaan)\b/i],
   ['istana', /\b(istana|keraton|kraton|kedaton|singgasana|takhta|tahta|balairung|pendopo|paseban|ibu ?kota kerajaan|di hadapan (sang )?(raja|ratu|prabu))\b/i],
   ['pantai', /\b(pantai|laut|lautan|samudra|samudera|kapal|perahu|berlayar|pelabuhan|ombak|dermaga|teluk|nelayan|danau|sungai|selat|bahtera|armada)\b/i],
-  ['padang', /\b(perang|pertempuran|medan|bertempur|menyerbu|menyerang kerajaan|ekspedisi|menaklukkan|penaklukan|pemberontakan|memberontak|padang|sabana|lapangan|alun-alun|pasukan)\b/i],
   ['hutan-bambu', /\b(hutan|rimba|bambu|pepohonan|belantara)\b/i],
   ['puncak', /\b(gunung|puncak|tebing|bukit|lereng|kawah)\b/i],
+  ['padang', /\b(perang|pertempuran|medan|bertempur|menyerbu|menyerang kerajaan|ekspedisi|menaklukkan|penaklukan|pemberontakan|memberontak|padang|sabana|lapangan|alun-alun|pasukan)\b/i],
   ['desa', /\b(desa|rumah|kampung|pasar|pintu|halaman|sawah|gubuk|jendela|dusun|ladang|dapur)\b/i],
 ];
 
@@ -250,4 +284,5 @@ export function latarDominan(teks: string[], cadangan: JenisLatar = 'desa'): Jen
 }
 
 export const SKEMA_DESAIN = `DesainKarakter = {"id": kebab-case (sama dengan id tokoh), "nama", "deskripsi", "kulit": hex, "rambut": hex, "gayaRambut": "acak"|"ikat"|"panjang"|"botak"|"kepang"|"sanggul"|"pendek", "jenggot"?: "tidak"|"panjang"|"tipis", "baju": hex, "bajuAksen": hex, "celana": hex, "sepatu": hex, "sabuk": hex, "ikatKepala"?: hex, "tutupKepala"?: "mahkota"|"blangkon"|"caping"|"peci"|"sorban"|"helm"|"kerudung", "warnaTutup"?: hex, "pakaian"?: "baju"|"jubah"|"kain"|"zirah", "kalung"?: hex, "selendang"?: hex, "topeng"?: boolean, "tambalan"?: boolean, "mata": hex, "tinggi"?: 0.7..1.2, "tembus"?: boolean (roh/hantu)}.
-Buat desain yang SESUAI tokoh & zamannya (raja: mahkota + kain + kalung; patih: blangkon; prajurit: helm + zirah; ulama: sorban/peci + jubah; petani/nelayan: caping; putri/ratu: sanggul/mahkota + kain), dan beri warna berbeda tiap tokoh.`;
+"senjata"?: id senjata adat, "adat"?: id suku.
+Buat desain yang SESUAI tokoh, suku & zamannya (raja: mahkota + kain + kalung; patih: blangkon; prajurit: helm + zirah; ulama: sorban/peci + jubah; petani/nelayan: caping; putri/ratu: sanggul/mahkota + kain), dan beri warna berbeda tiap tokoh.`;

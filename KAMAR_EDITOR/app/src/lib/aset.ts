@@ -6,6 +6,7 @@ import {renderToStaticMarkup} from 'react-dom/server';
 import type {DesainKarakter, JenisLatar, Waktu} from '../shared/tipe';
 import {Karakter} from '../remotion/karakter/Karakter';
 import {Latar, W, H} from '../remotion/latar/Latar';
+import {Senjata} from '../remotion/efek/Senjata';
 import {pastikan, tulisJson} from './jalur';
 
 const diam = {x: 0, y: 0, zoom: 1, putar: 0};
@@ -23,6 +24,12 @@ function svgString(el: React.ReactElement): string {
 export function svgKarakter(d: DesainKarakter): string {
   const isi = svgString(React.createElement(Karakter, {desain: d, ekspresi: 'netral', aksi: 'diam', t: 0.5, mulut: 0, seed: 3}));
   return bungkus(`<g transform="translate(250 620)">${isi}</g>`, 500, 650, '0 0 500 650');
+}
+
+/** Gambar senjata adat (dibaringkan miring agar muat). */
+export function svgSenjata(id: string): string {
+  const isi = svgString(React.createElement(Senjata, {id, t: 0.3}));
+  return bungkus(`<g transform="translate(200 150) rotate(-125) scale(0.62)">${isi}</g>`, 400, 300, '0 0 400 300');
 }
 
 export function svgLatar(jenis: JenisLatar, waktu: Waktu): string {

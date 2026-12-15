@@ -139,7 +139,7 @@ export const AdeganView: React.FC<{
             const mulut = k.bicara ? bukaanMulut(info.amplitudo, iAudio) : 0;
             return (
               <g key={`${k.id}-${i}`} transform={`translate(${x} ${(k.y ?? 0.86) * H}) scale(${s * balik} ${s})`}>
-                <Karakter desain={d} ekspresi={k.ekspresi} aksi={aksi} t={t} mulut={mulut} memegangPedang={k.memegang === 'pedang'} garis={preset.garisTepi} seed={i * 7 + k.id.length} />
+                <Karakter desain={d} ekspresi={k.ekspresi} aksi={aksi} t={t} mulut={mulut} senjata={k.memegang} garis={preset.garisTepi} seed={i * 7 + k.id.length} />
               </g>
             );
           })}

@@ -3,7 +3,8 @@
 // 2) Bila tidak → penulis lokal berbasis kerangka cerita (gratis & offline, hasil lebih generik).
 import Anthropic from '@anthropic-ai/sdk';
 import type {DesainKarakter, Storyboard, Adegan} from '../shared/tipe';
-import {SKEMA_DESAIN, rancangKarakter, slugNama} from '../shared/desainOtomatis';
+import {SKEMA_DESAIN, rancangKarakter, senjataVarianAdat, slugNama} from '../shared/desainOtomatis';
+import {SENJATA, senjataDisebut, tebakAdat} from '../shared/senjata';
 import {AKSI, EKSPRESI, GERAK_KAMERA, LATAR, PARTIKEL, PROPERTI, TRANSISI, WAKTU} from '../shared/tipe';
 import {normalisasi, storyboardKosong} from '../shared/storyboard';
 import {PRESET} from '../shared/preset';
@@ -59,7 +60,7 @@ Balas HANYA dengan satu objek JSON (tanpa teks lain) berbentuk:
     "pembicara": "narator" | id tokoh,
     "latar": ${JSON.stringify(LATAR)},
     "waktu": ${JSON.stringify(WAKTU)},
-    "karakter": [{"id": string, "x": 0..1, "y"?: 0.6..0.95, "skala"?: 0.6..1.3, "ekspresi": ${JSON.stringify(EKSPRESI)}, "aksi": ${JSON.stringify(AKSI)}, "menghadap"?: "kanan"|"kiri", "memegang"?: "pedang"|"tidak", "bicara"?: boolean, "masuk"?: "kiri"|"kanan"|"tidak"}],
+    "karakter": [{"id": string, "x": 0..1, "y"?: 0.6..0.95, "skala"?: 0.6..1.3, "ekspresi": ${JSON.stringify(EKSPRESI)}, "aksi": ${JSON.stringify(AKSI)}, "menghadap"?: "kanan"|"kiri", "memegang"?: "tidak"|"pedang"|id senjata adat (${SENJATA.map((x) => x.id).join('|')}), "bicara"?: boolean, "masuk"?: "kiri"|"kanan"|"tidak"}],
     "properti"?: [{"jenis": ${JSON.stringify(PROPERTI)}, "x": 0..1, "y"?: 0..1, "skala"?: number}],
     "kamera": {"gerak": ${JSON.stringify(GERAK_KAMERA)}, "kekuatan"?: 0.5..1.5},
     "transisi": ${JSON.stringify(TRANSISI)},
@@ -227,16 +228,22 @@ function tulisHororLokal(ide: string, gaya: string, r: RencanaDurasi): HasilPenu
 /** Ganti tokoh kerangka (raka/kakek-roh/bandit) dengan tokoh yang dirancang khusus untuk ide ini. */
 function tokohKhusus(sb: Storyboard, ide: string, peran: Record<string, [string, string, string?]>): DesainKarakter[] {
   const dasar = slugNama(sb.judul).slice(0, 28);
+  const adat = tebakAdat(ide);
+  const disebut = senjataDisebut(ide);
   const baru: DesainKarakter[] = [];
   const peta: Record<string, string> = {};
   for (const [lama, [nama, petunjuk, kunci]] of Object.entries(peran)) {
     // ide cerita hanya dipakai sebagai konteks cadangan (agar guru/musuh tidak ikut menjadi "putri", dst.)
-    const d = rancangKarakter(nama, petunjuk, `${dasar}-${kunci ?? slugNama(nama).slice(0, 18)}`, lama === 'raka' ? ide : '');
+    const d = rancangKarakter(nama, petunjuk, `${dasar}-${kunci ?? slugNama(nama).slice(0, 18)}`, lama === 'raka' ? ide : '', adat);
     baru.push(d);
     peta[lama] = d.id;
   }
   for (const a of sb.adegan) {
-    for (const k of a.karakter) k.id = peta[k.id] ?? k.id;
+    for (const k of a.karakter) {
+      k.id = peta[k.id] ?? k.id;
+      // pedang kerangka → senjata yang disebut di ide / senjata adat tokoh
+      if (k.memegang === 'pedang' && (adat || disebut)) k.memegang = disebut ? senjataVarianAdat(disebut, adat) : baru.find((d) => d.id === k.id)?.senjata ?? 'pedang';
+    }
     a.pembicara = peta[a.pembicara] ?? a.pembicara;
   }
   sb.karakter = sb.karakter.map((id) => peta[id] ?? id);
@@ -253,7 +260,7 @@ export function tulisLokal(ide: string, gayaDiminta: string | undefined, r: Renc
   const s = ide.toLowerCase();
   const tempat = /gua|goa/.test(s) ? 'gua' : /hutan|bambu/.test(s) ? 'hutan-bambu' : /gunung|puncak|langit/.test(s) ? 'puncak' : 'desa';
   const horor = gaya === 'horor-ringan';
-  const pedang = /pedang|senjata|pusaka/.test(s);
+  const pedang = /pedang|senjata|pusaka|keris|kujang|tombak|mandau|badik|rencong|golok|celurit|kerambit|klewang|trisula|panah/.test(s);
   const pro = 'raka';
   const mentor = 'kakek-roh';
   const musuh = 'bandit';
