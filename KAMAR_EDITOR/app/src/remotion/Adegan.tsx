@@ -8,6 +8,8 @@ import {Karakter} from './karakter/Karakter';
 import {Partikel} from './efek/Partikel';
 import {LapisanCuaca} from './efek/Cuaca';
 import {Properti} from './efek/Properti';
+import {Singgasana, Kursi} from './efek/Singgasana';
+import {pilihFiguran, dudukOtomatis, dudukManual, tataFiguran} from '../shared/figuran';
 
 export function hitungKamera(a: Adegan, f: number, durasi: number, seed: string): Kamera {
   const k = a.kamera?.kekuatan ?? 1;
@@ -108,7 +110,20 @@ export const AdeganView: React.FC<{
     }
   }
 
-  const karakter = [...a.karakter].sort((x, y) => (x.y ?? 0.86) - (y.y ?? 0.86));
+  // Sutradara otomatis: siapa yang duduk (singgasana/kursi/bersila) dan pemeran latar yang mengisi panggung.
+  const otomatis = a.sutradaraOtomatis !== false;
+  const duduk = otomatis ? dudukOtomatis(a, desain) : dudukManual(a);
+  const figuran = tataFiguran(a, a.figuran ?? (otomatis ? pilihFiguran(a, desain) : []), desain, duduk);
+  const gambarFiguran = (fg: (typeof figuran)[number]) => {
+    const s = 1.55 * fg.skala;
+    const balik = fg.menghadap === 'kiri' ? -1 : 1;
+    return (
+      <g key={fg.kunci} transform={`translate(${fg.x * W} ${fg.y * H}) scale(${s * balik} ${s})`} style={{filter: fg.y < 0.86 ? 'saturate(0.82) brightness(0.9)' : 'saturate(0.9) brightness(0.8)'}}>
+        <Karakter desain={fg.desain} ekspresi={fg.ekspresi} aksi={fg.aksi} t={t + fg.seed * 0.13} mulut={0} senjata={fg.memegang} garis={preset.garisTepi} seed={fg.seed} duduk={fg.duduk} />
+      </g>
+    );
+  };
+  const karakter = a.karakter.map((k, i) => ({...k, duduk: duduk[i]})).sort((x, y) => (x.y ?? 0.86) - (y.y ?? 0.86));
   return (
     <AbsoluteFill style={{background: '#000', overflow: 'hidden'}}>
       <svg
@@ -124,6 +139,7 @@ export const AdeganView: React.FC<{
               <Properti jenis={p.jenis} t={t} />
             </g>
           ))}
+          {figuran.filter((fg) => fg.y < 0.86).map(gambarFiguran)}
           {karakter.map((k, i) => {
             const d = desain[k.id];
             if (!d) return null;
@@ -140,10 +156,18 @@ export const AdeganView: React.FC<{
             const mulut = k.bicara ? bukaanMulut(info.amplitudo, iAudio) : 0;
             return (
               <g key={`${k.id}-${i}`} transform={`translate(${x} ${(k.y ?? 0.86) * H}) scale(${s * balik} ${s})`}>
-                <Karakter desain={d} ekspresi={k.ekspresi} aksi={aksi} t={t} mulut={mulut} senjata={k.memegang} garis={preset.garisTepi} seed={i * 7 + k.id.length} />
+                {k.duduk === 'singgasana' ? (
+                  <g transform="scale(0.82 1)">
+                    <Singgasana t={t} />
+                  </g>
+                ) : k.duduk === 'kursi' ? (
+                  <Kursi />
+                ) : null}
+                <Karakter desain={d} ekspresi={k.ekspresi} aksi={aksi} t={t} mulut={mulut} senjata={k.memegang} garis={preset.garisTepi} seed={i * 7 + k.id.length} duduk={k.duduk} />
               </g>
             );
           })}
+          {figuran.filter((fg) => fg.y >= 0.86).map(gambarFiguran)}
         </Lapisan>
         <LatarDepan jenis={a.latar} waktu={a.waktu} cuaca={a.cuaca} t={t} kamera={kamera} />
         <Lapisan d={0.6} k={kamera}>

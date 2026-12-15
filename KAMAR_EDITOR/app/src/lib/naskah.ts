@@ -10,9 +10,10 @@ import {daftarDesainPustaka} from './proyek';
 import {PRESET} from '../shared/preset';
 import {SKEMA_DESAIN, latarDariTeks, rancangKarakter, senjataVarianAdat} from '../shared/desainOtomatis';
 import {keadaanBerikut, latarAwal} from '../shared/suasana';
+import {dudukOtomatis, pilihFiguran} from '../shared/figuran';
 import {SENJATA, daftarSenjataTeks, senjataDisebut, tebakAdat} from '../shared/senjata';
 import {normalisasi, storyboardKosong} from '../shared/storyboard';
-import {AKSI, CUACA, EKSPRESI, GERAK_KAMERA, LATAR, PARTIKEL, PROPERTI, TRANSISI, WAKTU} from '../shared/tipe';
+import {AKSI, CUACA, EKSPRESI, GERAK_KAMERA, LATAR, PARTIKEL, PERAN_FIGURAN, PROPERTI, TRANSISI, WAKTU} from '../shared/tipe';
 import type {Adegan, Aksi, Cuaca, DesainKarakter, Ekspresi, GerakKamera, JenisLatar, JenisProperti, KarakterDiAdegan, Partikel, SfxAdegan, Storyboard, Transisi, Waktu} from '../shared/tipe';
 import {
   KARAKTER_PER_DETIK,
@@ -490,7 +491,7 @@ interface TokohTemuan {
  * Cari tokoh yang disebut di narasi (untuk naskah yang hanya berisi narator, mis. kisah sejarah):
  * nama berhuruf kapital yang muncul berulang, terutama yang diawali gelar ("Patih Gajah Mada").
  */
-function temukanTokohNarasi(n: Naskah): TokohTemuan[] {
+export function temukanTokohNarasi(n: Naskah): TokohTemuan[] {
   const temuan = new Map<string, {nama: string; skor: number; jumlah: number; petunjuk: string[]}>();
   const teks = n.baris.map((b) => b.teks);
   const reNama = /([A-Z][a-zà-ÿ'’-]+(?:\s+[A-Z][a-zà-ÿ'’-]+){0,2})/g;
@@ -512,6 +513,7 @@ function temukanTokohNarasi(n: Naskah): TokohTemuan[] {
       nama = kata.join(' ');
       if (kata.length === 1 && (BUKAN_NAMA.has(nama) || nama.length < 3)) continue;
       if (BUKAN_NAMA.has(kata[0]) && kata.length > 1) continue;
+      if (senjataDisebut(kata[0])) continue; // "Pedang tua itu…", "Keris Mpu Gandring" bukan tokoh
       if (PENANDA_TEMPAT.has(kataSebelum) && !gelar) continue;
       const awalKalimat = awal === 0 || /[.!?"“]\s*$/.test(kalimat.slice(0, awal));
       let skor = gelar ? 3 : 0;
@@ -529,7 +531,8 @@ function temukanTokohNarasi(n: Naskah): TokohTemuan[] {
   const dariJudul = n.judul.replace(/^(kisah|legenda|asal[- ]usul|cerita|hikayat|sejarah|misteri|mitos|dongeng|riwayat|perjalanan|sumpah|kutukan)\s+/i, '').toLowerCase();
   for (const [k, e] of temuan) if (dariJudul.includes(k)) e.skor += 3;
   return [...temuan.values()]
-    .filter((e) => e.skor >= 2.5 && (e.jumlah >= 2 || e.skor >= 4))
+    // bergelar & disebut sekali ("Sunan Kalijaga") cukup; tanpa gelar harus disebut ≥2× sebagai pelaku
+    .filter((e) => (e.skor >= 2.5 && (e.jumlah >= 2 || e.skor >= 3.5)) || (e.jumlah >= 2 && e.skor >= 2))
     .sort((a, b) => b.skor - a.skor)
     .slice(0, 4)
     .map((e) => ({nama: e.nama, jumlah: e.jumlah, petunjuk: e.petunjuk.join(' | ')}));
@@ -673,6 +676,7 @@ function arahLokal(n: Naskah, pustaka: DesainKarakter[], log: Log, desainDariLua
     else if (ada(s, /bersemedi|meditasi|bertapa/)) aksi = 'meditasi';
     else if (ada(s, /mengangkat (pedang|keris|tombak|senjata|kujang|mandau|badik|rencong|golok|celurit)|mencabut|menghunus|menggenggam gagang|menarik(nya)? sekuat|mengacungkan/)) aksi = 'angkat-pedang';
     else if (ada(s, /siaga|bersiap|menghadang|berlatih/)) aksi = 'siaga';
+    else if (ada(s, /berjaga|menjaga (gerbang|pintu|istana|benteng)|berdiri tegap/)) aksi = 'berjaga';
     else if (ada(s, /menunjuk|lihat itu|di sana/)) aksi = 'menunjuk';
     else if (ada(s, /menunduk|tertunduk|berlutut/)) aksi = 'menunduk';
     else if (!dialog && ada(s, /berjalan|melangkah|pergi|menuju|tiba di|datang/)) aksi = 'berjalan';
@@ -682,7 +686,13 @@ function arahLokal(n: Naskah, pustaka: DesainKarakter[], log: Log, desainDariLua
     // Siapa yang tampil: pembicara; untuk narasi: tokoh yang disebut (maks 2), bawaan protagonis.
     const disebut = n.tokoh.filter((t) => sebutan(t).some((k) => new RegExp(`\\b${k}\\b`).test(s))).map((t) => peta[t.id]).filter(Boolean);
     const lain = disebut.filter((id) => id !== protagonis);
-    const tampil = dialog ? [idTampil] : lain.length ? [protagonis, ...lain].slice(0, 2) : [protagonis];
+    // Narasi tentang orang banyak tanpa menyebut tokoh ("Pasar ramai", "Pasukan menyerbu") → panggung diisi figuran saja.
+    const kerumunan =
+      !dialog &&
+      !disebut.length &&
+      !/\b(ia|dia|beliau|kami|aku)\b|\w+nya\b/.test(s.replace(/\b(rupanya|tampaknya|ternyata|lainnya|semuanya|sebelumnya|selanjutnya|akhirnya|setelahnya|sekitarnya|biasanya)\b/g, '')) &&
+      pilihFiguran({narasi: s, latar, waktu, karakter: []}, {}).some((f) => ['pasukan', 'warga', 'pedagang', 'petani', 'penonton', 'santri'].includes(f.peran));
+    const tampil = dialog ? [idTampil] : kerumunan ? [] : lain.length ? [protagonis, ...lain].slice(0, 2) : [protagonis];
     if (senjataKalimat && tampil[0]) senjataDipegang[tampil[0]] = senjataVarianAdat(senjataKalimat, adatCerita);
     const pegangan = (id: string, k: number) => {
       if (k === 0 && bersenjata) return senjataDari(id) ?? (aksi === 'angkat-pedang' || aksi === 'menyerang' ? 'pedang' : 'tidak');
@@ -778,6 +788,10 @@ function arahLokal(n: Naskah, pustaka: DesainKarakter[], log: Log, desainDariLua
   });
   sb.karakter = [...new Set(sb.adegan.flatMap((a) => a.karakter.map((k) => k.id)))];
   const dipakai = new Set(sb.karakter);
+  const petaDesain = Object.fromEntries(semuaDesain.map((d) => [d.id, d]));
+  const nFiguran = sb.adegan.filter((a) => pilihFiguran(a, petaDesain).length).length;
+  const nTakhta = sb.adegan.filter((a) => dudukOtomatis(a, petaDesain).includes('singgasana')).length;
+  if (nFiguran || nTakhta) log(`Panggung diisi otomatis: ${nFiguran} adegan dengan figuran (pengawal/dayang/pasukan/warga…), ${nTakhta} adegan dengan singgasana.`, 'ok');
   return {storyboard: sb, desainBaru: desainBaru.filter((d) => dipakai.has(d.id)), sumber: 'lokal'};
 }
 
@@ -795,7 +809,8 @@ Balas HANYA dengan satu objek JSON:
     "latar": ${JSON.stringify(LATAR)},
     "waktu": ${JSON.stringify(WAKTU)},
     "cuaca"?: ${JSON.stringify(CUACA)} (default "cerah"; pakai hujan/badai/kabut/terik bila naskah menyebutnya atau suasana menuntut),
-    "karakter": [{"id": string, "x": 0..1, "y"?: 0.6..0.95, "skala"?: 0.6..1.3, "ekspresi": ${JSON.stringify(EKSPRESI)}, "aksi": ${JSON.stringify(AKSI)}, "menghadap"?: "kanan"|"kiri", "memegang"?: "tidak"|"pedang"|id senjata adat, "bicara"?: boolean, "masuk"?: "kiri"|"kanan"|"tidak"}],
+    "karakter": [{"id": string, "x": 0..1, "y"?: 0.6..0.95, "skala"?: 0.6..1.3, "ekspresi": ${JSON.stringify(EKSPRESI)}, "aksi": ${JSON.stringify(AKSI)}, "menghadap"?: "kanan"|"kiri", "memegang"?: "tidak"|"pedang"|id senjata adat, "bicara"?: boolean, "masuk"?: "kiri"|"kanan"|"tidak", "duduk"?: "singgasana"|"kursi"|"lantai"|"berdiri"}],
+    "figuran"?: [{"peran": ${JSON.stringify(PERAN_FIGURAN)}, "jumlah"?: 1..12}] (pemeran latar; JANGAN diisi bila ragu — kosong = dipilih otomatis dari narasi),
     "properti"?: [{"jenis": ${JSON.stringify(PROPERTI)}, "x": 0..1, "y"?: 0..1}],
     "kamera": {"gerak": ${JSON.stringify(GERAK_KAMERA)}, "kekuatan"?: 0.5..1.5},
     "transisi": ${JSON.stringify(TRANSISI)},
@@ -808,7 +823,7 @@ Balas HANYA dengan satu objek JSON:
 Senjata adat per suku (pakai yang sesuai budaya cerita; "memegang" diisi id-nya saat tokoh bertarung/menghunus/siaga):
 ${daftarSenjataTeks()}
 
-Aturan: maksimal 2 tokoh per adegan; tokoh yang berbicara harus tampil dengan "bicara": true; ikuti "catatan" sutradara bila ada; variasikan kamera & transisi ("kilat" untuk kejutan, "guncang" untuk aksi); SFX hanya momen penting (maks ${r.sfxMaks}).
+Aturan: maksimal 2 tokoh utama per adegan (pengawal, dayang, pasukan, warga cukup lewat "figuran" — raja/ratu di istana otomatis duduk di singgasana dengan pengawal & dayang); tokoh yang berbicara harus tampil dengan "bicara": true; ikuti "catatan" sutradara bila ada; variasikan kamera & transisi ("kilat" untuk kejutan, "guncang" untuk aksi); SFX hanya momen penting (maks ${r.sfxMaks}).
 ${SKEMA_DESAIN}
 WAJIB: setiap tokoh yang tampil (termasuk tokoh yang hanya disebut narator, mis. tokoh sejarah) harus punya desain — pakai id pustaka HANYA bila itu memang tokoh yang sama; selain itu buat desainBaru yang meniru penampilan tokoh dari naskah (pakaian, tutup kepala, aksesoris, usia, jenis kelamin). Jangan memakai karakter pustaka sebagai pengganti tokoh lain.
 

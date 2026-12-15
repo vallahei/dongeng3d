@@ -1,9 +1,11 @@
-// Properti adegan: pedang tertancap di batu, pedang tergeletak, api unggun, gubuk terbakar, pilar cahaya.
+// Properti adegan: pedang tertancap di batu, pedang tergeletak, api unggun, gubuk terbakar, pilar cahaya,
+// singgasana, payung kebesaran, lapak pedagang.
 import React from 'react';
 import type {JenisProperti} from '../../shared/tipe';
 import {GARIS} from '../warna';
 import {Pedang} from './Pedang';
 import {Pendar} from './Pendar';
+import {Singgasana, PayungKebesaran, LapakDagang} from './Singgasana';
 
 function Api({t, s = 1, seed = 0}: {t: number; s?: number; seed?: number}) {
   const f = (k: number) => Math.sin(t * (9 + k) + seed + k) * 0.12 + 1;
@@ -70,6 +72,24 @@ export const Properti: React.FC<{jenis: JenisProperti; t: number}> = ({jenis, t}
         <g>
           <path d="M -120 -2200 L 120 -2200 L 260 0 L -260 0 Z" fill="#fff6c8" opacity={0.25 + 0.1 * Math.sin(t * 2)} />
           <path d="M -50 -2200 L 50 -2200 L 120 0 L -120 0 Z" fill="#fffbe8" opacity={0.35} />
+        </g>
+      );
+    case 'singgasana':
+      return (
+        <g transform="scale(1.55)">
+          <Singgasana t={t} />
+        </g>
+      );
+    case 'payung-kebesaran':
+      return (
+        <g transform="scale(1.55)">
+          <PayungKebesaran t={t} />
+        </g>
+      );
+    case 'lapak':
+      return (
+        <g transform="scale(1.4)">
+          <LapakDagang t={t} />
         </g>
       );
   }

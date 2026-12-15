@@ -248,3 +248,6 @@ input[type='range'] { padding: 0; accent-color: var(--aksen); }
 .item-musik div { display: flex; flex-direction: column; font-size: 13px; }
 .item-musik span { color: #9aa0ad; font-size: 12px; }
 .pilih-musik { align-items: end; }
+.editor p.kecil { font-size: 12px; line-height: 1.5; color: var(--redup, #9aa3b2); margin: 6px 0 0; }
+.editor p.kecil b { color: #f2c14e; }
+.grid-figuran { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 10px; margin-top: 6px; }

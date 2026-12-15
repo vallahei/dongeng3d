@@ -5,7 +5,7 @@ import Anthropic from '@anthropic-ai/sdk';
 import type {DesainKarakter, Storyboard, Adegan} from '../shared/tipe';
 import {SKEMA_DESAIN, rancangKarakter, senjataVarianAdat, slugNama} from '../shared/desainOtomatis';
 import {SENJATA, senjataDisebut, tebakAdat} from '../shared/senjata';
-import {AKSI, CUACA, EKSPRESI, GERAK_KAMERA, LATAR, PARTIKEL, PROPERTI, TRANSISI, WAKTU} from '../shared/tipe';
+import {AKSI, CUACA, EKSPRESI, GERAK_KAMERA, LATAR, PARTIKEL, PERAN_FIGURAN, PROPERTI, TRANSISI, WAKTU} from '../shared/tipe';
 import {normalisasi, storyboardKosong} from '../shared/storyboard';
 import {PRESET} from '../shared/preset';
 import {logError} from './log';
@@ -61,7 +61,8 @@ Balas HANYA dengan satu objek JSON (tanpa teks lain) berbentuk:
     "latar": ${JSON.stringify(LATAR)},
     "waktu": ${JSON.stringify(WAKTU)},
     "cuaca"?: ${JSON.stringify(CUACA)} (default "cerah"; hujan/badai untuk suasana sedih/tegang/horor, terik untuk siang panas, kabut untuk misteri),
-    "karakter": [{"id": string, "x": 0..1, "y"?: 0.6..0.95, "skala"?: 0.6..1.3, "ekspresi": ${JSON.stringify(EKSPRESI)}, "aksi": ${JSON.stringify(AKSI)}, "menghadap"?: "kanan"|"kiri", "memegang"?: "tidak"|"pedang"|id senjata adat (${SENJATA.map((x) => x.id).join('|')}), "bicara"?: boolean, "masuk"?: "kiri"|"kanan"|"tidak"}],
+    "karakter": [{"id": string, "x": 0..1, "y"?: 0.6..0.95, "skala"?: 0.6..1.3, "ekspresi": ${JSON.stringify(EKSPRESI)}, "aksi": ${JSON.stringify(AKSI)}, "menghadap"?: "kanan"|"kiri", "memegang"?: "tidak"|"pedang"|id senjata adat (${SENJATA.map((x) => x.id).join('|')}), "bicara"?: boolean, "masuk"?: "kiri"|"kanan"|"tidak", "duduk"?: "singgasana"|"kursi"|"lantai"|"berdiri"}],
+    "figuran"?: [{"peran": ${JSON.stringify(PERAN_FIGURAN)}, "jumlah"?: 1..12}] (pemeran latar; JANGAN diisi bila ragu — kosong = dipilih otomatis dari narasi),
     "properti"?: [{"jenis": ${JSON.stringify(PROPERTI)}, "x": 0..1, "y"?: 0..1, "skala"?: number}],
     "kamera": {"gerak": ${JSON.stringify(GERAK_KAMERA)}, "kekuatan"?: 0.5..1.5},
     "transisi": ${JSON.stringify(TRANSISI)},
@@ -71,7 +72,7 @@ Balas HANYA dengan satu objek JSON (tanpa teks lain) berbentuk:
   "thumbnail": {"adegan": indeks adegan paling dramatis, "teks": judul pendek yang memancing klik}
 }
 
-Aturan visual: maksimal 2 tokoh per adegan; tokoh yang bicara diberi "bicara": true; variasikan gerak kamera & transisi; pakai "kilat" untuk momen kejutan, "guncang" untuk aksi; partikel sesuai suasana. SFX hanya untuk momen penting (maks ${r.sfxMaks} di seluruh video).
+Aturan visual: maksimal 2 tokoh utama per adegan (pengawal, dayang, pasukan, warga cukup lewat "figuran" — raja/ratu di istana otomatis duduk di singgasana dengan pengawal & dayang); tokoh yang bicara diberi "bicara": true; variasikan gerak kamera & transisi; pakai "kilat" untuk momen kejutan, "guncang" untuk aksi; partikel sesuai suasana. SFX hanya untuk momen penting (maks ${r.sfxMaks} di seluruh video).
 
 ${SKEMA_DESAIN}
 Untuk setiap cerita baru, rancang tokoh-tokohnya sendiri lewat desainBaru (tiru penampilan, pakaian & aksesoris tokoh dalam cerita); pakai id pustaka hanya bila tokohnya memang sama.

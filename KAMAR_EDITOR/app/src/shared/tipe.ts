@@ -17,6 +17,8 @@ export const AKSI = [
   'melompat',
   'meditasi',
   'jatuh',
+  'duduk',
+  'berjaga',
 ] as const;
 export type Aksi = (typeof AKSI)[number];
 
@@ -39,7 +41,7 @@ export type Waktu = (typeof WAKTU)[number];
 export const CUACA = ['cerah', 'terik', 'berawan', 'mendung', 'gerimis', 'hujan', 'badai', 'kabut'] as const;
 export type Cuaca = (typeof CUACA)[number];
 
-export const PROPERTI = ['pedang-batu', 'pedang-tergeletak', 'api-unggun', 'gubuk-terbakar', 'cahaya-ilahi'] as const;
+export const PROPERTI = ['pedang-batu', 'pedang-tergeletak', 'api-unggun', 'gubuk-terbakar', 'cahaya-ilahi', 'singgasana', 'payung-kebesaran', 'lapak'] as const;
 export type JenisProperti = (typeof PROPERTI)[number];
 
 export const TUTUP_KEPALA = ['tidak', 'mahkota', 'blangkon', 'caping', 'peci', 'sorban', 'helm', 'kerudung'] as const;
@@ -76,6 +78,7 @@ export interface DesainKarakter {
   tinggi?: number; // skala relatif, 1 = normal
   tembus?: boolean; // roh/hantu: semi transparan & bercahaya
   suara?: string; // voice_id ElevenLabs bawaan untuk dialog
+  jubahBesar?: string; // warna jubah kebesaran (raja/pangeran/ratu); '' = tanpa jubah
 }
 
 export interface KarakterDiAdegan {
@@ -89,6 +92,17 @@ export interface KarakterDiAdegan {
   memegang?: string; // 'tidak', 'pedang', atau id senjata adat (lihat shared/senjata.ts)
   bicara?: boolean; // gerak mulut mengikuti audio adegan
   masuk?: 'kiri' | 'kanan' | 'tidak'; // berjalan masuk dari tepi
+  /** Posisi duduk: di singgasana (digambar otomatis di belakang tokoh), di kursi biasa, atau bersila di lantai. */
+  duduk?: 'singgasana' | 'kursi' | 'lantai' | 'berdiri'; // 'berdiri' = paksa berdiri (sutradara otomatis tidak mendudukkannya)
+}
+
+/** Peran figuran (pemeran latar): digambar otomatis lebih kecil di belakang tokoh utama. */
+export const PERAN_FIGURAN = ['pengawal', 'dayang', 'pasukan', 'pejabat', 'warga', 'pedagang', 'petani', 'santri', 'penonton'] as const;
+export type PeranFiguran = (typeof PERAN_FIGURAN)[number];
+
+export interface FiguranDiAdegan {
+  peran: PeranFiguran;
+  jumlah?: number; // bawaan sesuai peran
 }
 
 export interface PropertiDiAdegan {
@@ -130,6 +144,10 @@ export interface Adegan {
   cuaca?: Cuaca; // default 'cerah'
   karakter: KarakterDiAdegan[];
   properti?: PropertiDiAdegan[];
+  /** Pemeran latar (pengawal, dayang, pasukan, warga, ...). Kosong/tidak diisi = sutradara otomatis memilih dari naskah; [] = tanpa figuran. */
+  figuran?: FiguranDiAdegan[];
+  /** false = jangan tambahkan figuran/singgasana otomatis untuk adegan ini. */
+  sutradaraOtomatis?: boolean;
   kamera: {gerak: GerakKamera; kekuatan?: number};
   transisi: Transisi;
   partikel: Partikel;

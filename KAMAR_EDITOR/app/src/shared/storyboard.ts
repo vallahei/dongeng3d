@@ -1,6 +1,6 @@
 import type {Adegan, Storyboard} from './tipe';
 import {SENJATA_PER_ID} from './senjata';
-import {AKSI, CUACA, EKSPRESI, GERAK_KAMERA, LATAR, PARTIKEL, PROPERTI, TRANSISI, WAKTU} from './tipe';
+import {AKSI, CUACA, EKSPRESI, GERAK_KAMERA, LATAR, PARTIKEL, PERAN_FIGURAN, PROPERTI, TRANSISI, WAKTU} from './tipe';
 import {ambilPreset, PRESET_BAWAAN} from './preset';
 
 // Voice "premade" ElevenLabs (bisa dipakai paket gratis lewat API).
@@ -72,7 +72,12 @@ export function normalisasi(input: Partial<Storyboard>): Storyboard {
         memegang: k.memegang && (k.memegang === 'pedang' || SENJATA_PER_ID[k.memegang]) ? k.memegang : 'tidak',
         bicara: Boolean(k.bicara),
         masuk: k.masuk === 'kiri' || k.masuk === 'kanan' ? k.masuk : 'tidak',
+        duduk: k.duduk && ['singgasana', 'kursi', 'lantai', 'berdiri'].includes(k.duduk) ? k.duduk : undefined,
       })),
+      figuran: Array.isArray(a.figuran)
+        ? a.figuran.filter((f) => f && PERAN_FIGURAN.includes(f.peran)).map((f) => ({peran: f.peran, jumlah: f.jumlah === undefined ? undefined : Math.round(angka(f.jumlah, 2, 0, 12))}))
+        : undefined,
+      sutradaraOtomatis: a.sutradaraOtomatis === false ? false : undefined,
       properti: (a.properti ?? [])
         .filter((p) => PROPERTI.includes(p.jenis))
         .map((p) => ({jenis: p.jenis, x: angka(p.x, 0.5), y: p.y, skala: p.skala})),

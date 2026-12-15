@@ -1,5 +1,7 @@
 import React from 'react';
-import type {Adegan, KarakterDiAdegan, Storyboard} from '../shared/tipe';
+import type {Adegan, DesainKarakter, KarakterDiAdegan, Storyboard} from '../shared/tipe';
+import {PERAN_FIGURAN} from '../shared/tipe';
+import {JUMLAH_BAWAAN, NAMA_FIGURAN, dudukOtomatis, pilihFiguran, ringkasFiguran} from '../shared/figuran';
 import type {Meta, StatusSuara, Voice} from './api';
 
 const LABEL: Record<string, string> = {
@@ -10,6 +12,7 @@ const LABEL: Record<string, string> = {
 };
 
 const NAMA_WAKTU: Record<string, string> = {pagi: '🌅 pagi', siang: '☀️ siang', sore: '🌇 sore', senja: '🌆 senja (matahari terbenam)', malam: '🌙 malam'};
+const NAMA_DUDUK: Record<string, string> = {singgasana: '👑 duduk di singgasana', kursi: '🪑 duduk di kursi', lantai: '🧘 duduk bersila', berdiri: '🧍 berdiri'};
 const NAMA_CUACA: Record<string, string> = {cerah: '☀️ cerah', terik: '🔥 terik / panas menyengat', berawan: '⛅ berawan', mendung: '☁️ mendung', gerimis: '🌦 gerimis', hujan: '🌧 hujan', badai: '⛈ badai petir', kabut: '🌫 berkabut'};
 
 export const Pilih: React.FC<{nilai: string; opsi: string[]; ubah: (v: string) => void; label?: string; kosong?: string; nama?: Record<string, string>}> = ({nilai, opsi, ubah, label, kosong, nama}) => (
@@ -43,12 +46,19 @@ export const EditorAdegan: React.FC<{
   voices: Voice[];
   status?: StatusSuara;
   sibuk: boolean;
+  desain?: Record<string, DesainKarakter>;
   ubah: (fn: (a: Adegan) => Adegan) => void;
   generateSuara: () => void;
-}> = ({nomor, adegan: a, sb, meta, voices, status = 'belum', sibuk, ubah, generateSuara}) => {
+}> = ({nomor, adegan: a, sb, meta, voices, status = 'belum', sibuk, desain = {}, ubah, generateSuara}) => {
   const set = <K extends keyof Adegan>(k: K, v: Adegan[K]) => ubah((x) => ({...x, [k]: v}));
   const setK = (i: number, patch: Partial<KarakterDiAdegan>) => ubah((x) => ({...x, karakter: x.karakter.map((k, j) => (j === i ? {...k, ...patch} : k))}));
   const tokoh = sb.karakter;
+  const modePanggung = a.sutradaraOtomatis === false ? 'mati' : a.figuran ? 'atur' : 'otomatis';
+  const figuranOtomatis = pilihFiguran(a, desain);
+  const dudukAuto = dudukOtomatis(a, desain);
+  const jumlahFiguran = (peran: string) => a.figuran?.find((f) => f.peran === peran)?.jumlah ?? (a.figuran?.some((f) => f.peran === peran) ? JUMLAH_BAWAAN[peran as keyof typeof JUMLAH_BAWAAN] : 0);
+  const setJumlah = (peran: (typeof PERAN_FIGURAN)[number], n: number) =>
+    set('figuran', [...(a.figuran ?? []).filter((f) => f.peran !== peran), ...(n > 0 ? [{peran, jumlah: n}] : [])]);
   return (
     <div className="editor">
       <h3>Adegan {nomor}</h3>
@@ -91,6 +101,58 @@ export const EditorAdegan: React.FC<{
       </div>
       <Geser label="Durasi tambahan (detik)" nilai={a.durasiTambahan ?? 0} min={0} maks={5} langkah={0.1} ubah={(v) => set('durasiTambahan', v || undefined)} />
 
+      <div className="judul-bagian">🎬 Panggung (figuran &amp; singgasana)</div>
+      <div className="kartu">
+        <label>
+          Isi panggung
+          <select
+            value={modePanggung}
+            onChange={(e) => {
+              const m = e.target.value;
+              ubah((x) => ({
+                ...x,
+                sutradaraOtomatis: m === 'mati' ? false : undefined,
+                figuran: m === 'atur' ? (x.figuran ?? figuranOtomatis.map((f) => ({...f, jumlah: f.jumlah ?? JUMLAH_BAWAAN[f.peran]}))) : m === 'mati' ? [] : undefined,
+              }));
+            }}
+          >
+            <option value="otomatis">🤖 Otomatis dari naskah (disarankan)</option>
+            <option value="atur">✋ Atur sendiri</option>
+            <option value="mati">🚫 Tanpa figuran &amp; tanpa duduk otomatis</option>
+          </select>
+        </label>
+        {modePanggung === 'otomatis' ? (
+          <p className="kecil">
+            Sutradara memilih: <b>{ringkasFiguran(figuranOtomatis)}</b>
+            {dudukAuto.some(Boolean) ? (
+              <>
+                {' '}· duduk:{' '}
+                <b>
+                  {a.karakter
+                    .map((k, i) => (dudukAuto[i] ? `${desain[k.id]?.nama ?? k.id} (${dudukAuto[i]})` : ''))
+                    .filter(Boolean)
+                    .join(', ')}
+                </b>
+              </>
+            ) : null}
+            . Raja/ratu di istana otomatis duduk di singgasana; kata seperti “pasukan”, “warga”, “dayang”, “santri”, “pasar” di narasi menambah pemeran latar.
+          </p>
+        ) : modePanggung === 'atur' ? (
+          <div className="grid-figuran">
+            {PERAN_FIGURAN.map((p) => (
+              <label key={p} className="geser">
+                <span>
+                  {NAMA_FIGURAN[p]} <em>{jumlahFiguran(p)}</em>
+                </span>
+                <input type="range" min={0} max={12} step={1} value={jumlahFiguran(p)} onChange={(e) => setJumlah(p, Number(e.target.value))} />
+              </label>
+            ))}
+          </div>
+        ) : (
+          <p className="kecil">Hanya tokoh utama yang tampil.</p>
+        )}
+      </div>
+
       <div className="judul-bagian">
         Karakter
         <button className="tombol kecil" disabled={!tokoh.length} onClick={() => set('karakter', [...a.karakter, {id: tokoh[0], x: 0.5, ekspresi: 'netral', aksi: 'diam'}])}>
@@ -111,7 +173,17 @@ export const EditorAdegan: React.FC<{
             <Geser label="Posisi X" nilai={k.x} min={0} maks={1} ubah={(v) => setK(i, {x: v})} />
             <Geser label="Skala" nilai={k.skala ?? 1} min={0.4} maks={1.6} ubah={(v) => setK(i, {skala: v})} />
           </div>
-          <PilihSenjata meta={meta} nilai={k.memegang ?? 'tidak'} ubah={(v) => setK(i, {memegang: v})} />
+          <div className="dua">
+            <PilihSenjata meta={meta} nilai={k.memegang ?? 'tidak'} ubah={(v) => setK(i, {memegang: v})} />
+            <Pilih
+              label="Posisi tubuh"
+              nilai={k.duduk ?? ''}
+              kosong={`Otomatis${dudukAuto[i] && !k.duduk ? ` (${NAMA_DUDUK[dudukAuto[i] as string]})` : ''}`}
+              opsi={['singgasana', 'kursi', 'lantai', 'berdiri']}
+              nama={NAMA_DUDUK}
+              ubah={(v) => setK(i, {duduk: (v || undefined) as KarakterDiAdegan['duduk']})}
+            />
+          </div>
           <div className="baris-centang">
             <label className="centang">
               <input type="checkbox" checked={k.menghadap === 'kiri'} onChange={(e) => setK(i, {menghadap: e.target.checked ? 'kiri' : 'kanan'})} /> Hadap kiri

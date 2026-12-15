@@ -105,3 +105,11 @@ Keputusan yang diambil selama membangun aplikasi (tanpa bertanya ke user). Entri
   - Proyek lama (dibuat sebelum ada fitur latar/cuaca) kini bisa diperbaiki dengan satu klik.
   - Kata tempat, waktu, dan cuaca di narasi kini menang atas latar bawaan kerangka penulis lokal. Sebelumnya cerita Gajah Mada tetap di "desa".
   - PANDUAN.html dibuat otomatis dari data aplikasi (`npm run panduan`), jadi kamus kata kuncinya selalu cocok dengan versi terpasang.
+- 2026-12-15 — **Panggung otomatis (figuran, singgasana, duduk, jubah kebesaran).**
+  - `shared/figuran.ts` memilih pemeran latar dari narasi, latar, dan arketipe tokoh: pengawal, dayang, pasukan, menteri, warga, pedagang, petani, santri, penonton. Ia juga menentukan siapa yang duduk di singgasana, kursi, atau bersila.
+  - Pilihan dihitung **saat render**, bukan disimpan di storyboard. `figuran` kosong berarti otomatis, `[]` berarti tanpa figuran, dan `sutradaraOtomatis: false` mematikan semuanya. Dengan begitu proyek lama langsung ikut dan mengubah narasi langsung mengubah isi panggung.
+  - Desain figuran deterministik (`rancangKarakter` per peran, nomor, dan adat) dan tidak disimpan ke pustaka, supaya pustaka tidak penuh figuran.
+  - Figuran digambar lebih kecil di belakang tokoh utama dengan warna sedikit diredam (kedalaman). Menteri yang bersila ditaruh di latar depan.
+  - Aksi baru: `duduk` dan `berjaga` (tombak tegak). Properti baru: `singgasana`, `payung-kebesaran`, `lapak`.
+  - Narasi kerumunan tanpa nama tokoh menampilkan figuran saja. Deteksi tokoh bergelar yang disebut sekali ("Sunan Kalijaga") dilonggarkan, sedangkan nama senjata ("Pedang tua itu…") tidak dianggap tokoh.
+  - Gaya visual tetap kartun SVG buatan kode (gratis, tanpa layanan gambar). "Realistis" diartikan sebagai isi adegan yang masuk akal: busana sesuai pangkat, pengiring, dan perabot. Ini bukan fotorealisme.

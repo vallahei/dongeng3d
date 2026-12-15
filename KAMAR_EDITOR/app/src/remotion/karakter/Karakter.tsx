@@ -3,7 +3,7 @@
 import React from 'react';
 import type {Aksi, DesainKarakter, Ekspresi} from '../../shared/tipe';
 import {GARIS, nada, alfa} from '../warna';
-import {hitungPose, type Lengan, type Kaki} from './pose';
+import {hitungPose, type Lengan, type Kaki, type CaraDuduk} from './pose';
 import {Senjata} from '../efek/Senjata';
 
 const RAD = Math.PI / 180;
@@ -20,6 +20,7 @@ export interface PropsKarakter {
   senjata?: string;
   garis?: number;
   seed?: number;
+  duduk?: CaraDuduk;
 }
 
 // ───────── Anggota tubuh (lengan / kaki) ─────────
@@ -339,17 +340,48 @@ function Kepala({d, ekspresi, mulut, kedip, g, t}: {d: DesainKarakter; ekspresi:
 }
 
 // ───────── Jubah / kain panjang (menutupi kaki bagian atas) ─────────
-function Bawahan({d, g, t, gerak}: {d: DesainKarakter; g: number; t: number; gerak: number}) {
+function Bawahan({d, g, t, gerak, duduk}: {d: DesainKarakter; g: number; t: number; gerak: number; duduk?: boolean}) {
   if (d.pakaian !== 'jubah' && d.pakaian !== 'kain') return null;
   const ayun = Math.sin(t * 6) * 10 * gerak;
   const warna = d.pakaian === 'jubah' ? d.baju : d.celana;
   const panjang = d.pakaian === 'jubah' ? 128 : 118;
+  if (duduk) {
+    // kain menutup pangkuan lalu jatuh di depan lutut
+    return (
+      <g>
+        <path d="M -74 -12 L 76 -26 Q 122 -22 124 12 L 120 72 Q 70 84 30 66 L -20 40 Z" fill={warna} stroke={GARIS} strokeWidth={g} strokeLinejoin="round" />
+        {d.pakaian === 'kain' ? [6, 34, 60].map((y) => <path key={y} d={`M ${-40 + y * 0.8} ${y - 16} Q 60 ${y - 6} 120 ${y - 8}`} fill="none" stroke={d.bajuAksen} strokeWidth={5} strokeDasharray="14 8" />) : null}
+      </g>
+    );
+  }
   return (
     <g>
       <path d={`M -74 -10 L ${-92 + ayun} ${panjang} Q 0 ${panjang + 12} ${92 + ayun} ${panjang} L 74 -10 Z`} fill={warna} stroke={GARIS} strokeWidth={g} strokeLinejoin="round" />
       {d.pakaian === 'kain'
         ? [24, 56, 88].map((y) => <path key={y} d={`M ${-80 + ayun * (y / 128)} ${y} Q 0 ${y + 8} ${80 + ayun * (y / 128)} ${y}`} fill="none" stroke={d.bajuAksen} strokeWidth={5} strokeDasharray="14 8" />)
         : <path d={`M 0 -10 L ${ayun * 0.5} ${panjang + 6}`} stroke={nada(warna, -0.25)} strokeWidth={5} />}
+    </g>
+  );
+}
+
+// ───────── Jubah kebesaran (raja/pangeran/ratu) ─────────
+function JubahBesar({warna, tepi, g, t, duduk, gerak}: {warna: string; tepi: string; g: number; t: number; duduk: boolean; gerak: number}) {
+  const ayun = Math.sin(t * 2.2) * 8 + Math.sin(t * 6) * 10 * gerak;
+  const bawah = duduk ? 70 : 142;
+  const belakang = duduk ? -150 : -128;
+  return (
+    <g>
+      <path
+        d={`M 44 -182 C -10 -196 -64 -186 -78 -150 Q -100 -40 ${belakang + ayun} ${bawah} Q -60 ${bawah + 18} 18 ${bawah - 6} Q 30 -20 44 -182 Z`}
+        fill={warna}
+        stroke={GARIS}
+        strokeWidth={g}
+        strokeLinejoin="round"
+      />
+      <path d={`M -78 -150 Q -100 -40 ${belakang + ayun} ${bawah}`} fill="none" stroke={nada(warna, 0.18)} strokeWidth={8} opacity={0.6} />
+      <path d={`M ${belakang + ayun + 6} ${bawah - 2} Q -60 ${bawah + 14} 16 ${bawah - 10}`} fill="none" stroke={tepi} strokeWidth={9} strokeLinecap="round" />
+      {/* kerah tegak berbordir */}
+      <path d="M -60 -176 Q -40 -206 0 -200 Q 40 -206 60 -176" fill="none" stroke={tepi} strokeWidth={10} strokeLinecap="round" />
     </g>
   );
 }
@@ -415,9 +447,12 @@ function Aura({kuat, warna, t}: {kuat: number; warna: string; t: number}) {
 }
 
 // ───────── Karakter lengkap ─────────
-export const Karakter: React.FC<PropsKarakter> = ({desain: d, ekspresi, aksi, t, mulut, memegangPedang, senjata, garis = 5, seed = 1}) => {
+export const Karakter: React.FC<PropsKarakter> = ({desain: d, ekspresi, aksi, t, mulut, memegangPedang, senjata, garis = 5, seed = 1, duduk}) => {
   const dipegang = senjata && senjata !== 'tidak' ? senjata : memegangPedang ? 'pedang' : undefined;
-  const p = hitungPose(aksi, t, seed);
+  const p = hitungPose(aksi, t, seed, duduk);
+  const sedangDuduk = Boolean(duduk || aksi === 'duduk') && !['berjalan', 'berlari', 'melompat', 'jatuh', 'meditasi'].includes(aksi);
+  // jubah kebesaran: dari desain, atau otomatis untuk tokoh bermahkota (raja, ratu, pangeran)
+  const jubah = d.jubahBesar ?? (d.tutupKepala === 'mahkota' && !d.tembus ? nada(d.baju, -0.28) : '');
   // kedip: tiap ~3.3 detik, 4 frame, fase berbeda tiap karakter
   const periode = 3.1 + (seed % 5) * 0.23;
   const u = (t + seed * 0.77) % periode;
@@ -431,6 +466,11 @@ export const Karakter: React.FC<PropsKarakter> = ({desain: d, ekspresi, aksi, t,
   const tubuh = (
     <g transform={`translate(${p.geser} ${p.naik})`}>
       <Aura kuat={auraKuat} warna={warnaAura} t={t} />
+      {jubah ? (
+        <g transform={`translate(0 ${hipY}) rotate(${p.badan})`}>
+          <JubahBesar warna={jubah} tepi={d.bajuAksen} g={g} t={t} duduk={sedangDuduk} gerak={['berjalan', 'berlari'].includes(aksi) ? 1 : 0.2} />
+        </g>
+      ) : null}
       {/* lengan belakang */}
       <g transform={`rotate(${p.badan} 0 ${hipY})`}>
         <LenganSvg x={-50} y={hipY - 160} l={p.belakang} d={{...d, baju: nada(d.baju, -0.18), kulit: nada(d.kulit, -0.12)}} g={g} t={t} />
@@ -452,7 +492,7 @@ export const Karakter: React.FC<PropsKarakter> = ({desain: d, ekspresi, aksi, t,
       )}
       {!roh ? (
         <g transform={`translate(0 ${hipY})`}>
-          <Bawahan d={d} g={g} t={t} gerak={['berjalan', 'berlari'].includes(aksi) ? 1 : 0.15} />
+          <Bawahan d={d} g={g} t={t} gerak={['berjalan', 'berlari'].includes(aksi) ? 1 : 0.15} duduk={sedangDuduk} />
         </g>
       ) : null}
       <g transform={`translate(0 ${hipY}) rotate(${p.badan})`}>

@@ -12,6 +12,12 @@ import {POLA_WAKTU, POLA_CUACA} from '../shared/suasana';
 import {ADAT, SENJATA, SENJATA_PER_ID} from '../shared/senjata';
 import {GAYA_MUSIK, KATA_MUSIK} from '../shared/musik';
 import {PRESET} from '../shared/preset';
+import React from 'react';
+import {renderToStaticMarkup} from 'react-dom/server';
+import {AdeganView} from '../remotion/Adegan';
+import {rancangKarakter} from '../shared/desainOtomatis';
+import {JUMLAH_BAWAAN, NAMA_FIGURAN, pilihFiguran, ringkasFiguran} from '../shared/figuran';
+import {PERAN_FIGURAN, type Adegan, type DesainKarakter} from '../shared/tipe';
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const dataUri = (svg: string) => `data:image/svg+xml;base64,${Buffer.from(svg).toString('base64')}`;
@@ -127,6 +133,54 @@ const musikBaris = GAYA_MUSIK.map((m) => {
   return `<tr class="cari"><td><b>${esc(m.nama)}</b><br><code>${m.id}</code></td><td>${m.kelompok === 'suasana' ? 'Suasana' : `Suku · ${esc(adat ?? '')}`}</td><td>${esc(m.deskripsi)}</td><td>${kunci ? chip(kata(kunci)) : m.adat ? `otomatis bila cerita bernuansa ${esc(adat ?? '')}` : '—'}</td></tr>`;
 }).join('\n');
 
+// ───────── contoh panggung otomatis (digambar dari kode yang sama dengan video) ─────────
+const ADAT_JAWA = ADAT.find((a) => a.id === 'jawa');
+const contohDesain: Record<string, DesainKarakter> = Object.fromEntries(
+  [
+    rancangKarakter('Prabu Hayam Wuruk', 'raja Majapahit', 'contoh-raja', '', ADAT_JAWA),
+    rancangKarakter('Gajah Mada', 'mahapatih Majapahit, sumpah palapa', 'contoh-patih', '', ADAT_JAWA),
+    rancangKarakter('Raka', 'pemuda desa', 'contoh-raka', '', ADAT_JAWA),
+    rancangKarakter('Sunan Kalijaga', 'sunan wali ulama', 'contoh-sunan', '', ADAT_JAWA),
+  ].map((d) => [d.id, d]),
+);
+function svgAdegan(a: Adegan): string {
+  const html = renderToStaticMarkup(
+    React.createElement(AdeganView, {
+      adegan: a,
+      info: {id: a.id, mulaiFrame: 0, durasiFrame: 90, offsetAudioFrame: 0, amplitudo: [], kata: [], sfx: []},
+      desain: contohDesain,
+      preset: PRESET.kultivasi ?? Object.values(PRESET)[0],
+      f: 45,
+      fps: 30,
+      denganTransisi: false,
+    }),
+  );
+  const m = /<svg[\s\S]*<\/svg>/.exec(html);
+  return (m?.[0] ?? '<svg/>').replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"').replace(/ width="100%" height="100%"/, '');
+}
+const contohA = (id: string, narasi: string, latar: Adegan['latar'], waktu: Adegan['waktu'], karakter: Adegan['karakter']): Adegan => ({id, narasi, latar, waktu, karakter, pembicara: 'narator', kamera: {gerak: 'diam'}, transisi: 'potong', partikel: 'tidak-ada'});
+const CONTOH_PANGGUNG: Adegan[] = [
+  contohA('p1', 'Di istana, Prabu Hayam Wuruk bertahta di hadapan para menteri.', 'istana', 'siang', [{id: 'contoh-raja', x: 0.5, ekspresi: 'netral', aksi: 'bicara'}]),
+  contohA('p2', 'Pasukan Majapahit menyerbu ke medan tempur.', 'padang', 'sore', [{id: 'contoh-patih', x: 0.5, ekspresi: 'marah', aksi: 'siaga', memegang: 'keris'}]),
+  contohA('p3', 'Pasar pagi itu ramai sekali.', 'pasar', 'pagi', [{id: 'contoh-raka', x: 0.5, ekspresi: 'senang', aksi: 'diam'}]),
+  contohA('p4', 'Para santri mengaji bersama Sunan Kalijaga.', 'desa', 'senja', [{id: 'contoh-sunan', x: 0.5, ekspresi: 'senang', aksi: 'bicara'}]),
+];
+const panggungKartu = CONTOH_PANGGUNG.map(
+  (a) => `<figure class="panggung cari"><img loading="lazy" src="${dataUri(svgAdegan(a))}" alt=""><figcaption>“${esc(a.narasi)}”<br><b>→ ${esc(ringkasFiguran(pilihFiguran(a, contohDesain)))}</b></figcaption></figure>`,
+).join('\n');
+const KATA_FIGURAN: Record<string, string> = {
+  pengawal: 'otomatis di istana; atau kata: pengawal, penjaga, hulubalang, bhayangkara, prajurit, dikawal',
+  dayang: 'raja/ratu/putri di istana; atau kata: dayang, pelayan, abdi dalem, emban, inang',
+  pasukan: 'perang, pertempuran, pasukan, bala tentara, menyerbu, laskar, armada, menaklukkan, medan tempur',
+  pejabat: 'sidang, para menteri/pejabat/bangsawan, menghadap, paseban, balairung, penobatan, sumpah',
+  warga: 'warga, penduduk, rakyat, orang-orang, kerumunan, ramai, berkumpul, gotong royong; otomatis di kota & pasar',
+  pedagang: 'otomatis di pasar; atau kata: pedagang, berdagang, dagangan, pembeli',
+  petani: 'otomatis di sawah (siang); atau kata: petani, menanam, panen, membajak, ladang',
+  santri: 'santri, para murid, jamaah, pengajian, pesantren, mengaji, berguru',
+  penonton: 'penonton, bersorak, menyaksikan, sayembara, pertunjukan, arena, gelanggang',
+};
+const figuranBaris = PERAN_FIGURAN.map((p) => `<tr class="cari"><td><b>${esc(NAMA_FIGURAN[p])}</b><br><code>${p}</code> · ${JUMLAH_BAWAAN[p]} orang</td><td>${esc(KATA_FIGURAN[p])}</td></tr>`).join('\n');
+
 const tokohBaris = POLA.map(([a, re]) => `<tr class="cari"><td><b>${esc(NAMA_ARKETIPE[a] ?? a)}</b></td><td>${chip(kata(re))}</td></tr>`).join('\n');
 const presetBaris = Object.values(PRESET).map((p) => `<tr class="cari"><td><b>${esc(p.nama)}</b><br><code>${p.id}</code></td><td>${esc(p.deskripsi)}</td></tr>`).join('\n');
 
@@ -155,6 +209,7 @@ table{width:100%;border-collapse:collapse}td,th{border-bottom:1px solid var(--ga
 .kartu{display:flex;gap:12px;background:#17131f;border:1px solid var(--garis);border-radius:12px;padding:10px}.kartu img{width:96px;height:170px;border-radius:8px;object-fit:cover;flex:none}
 .kartu p{margin:6px 0 2px;color:var(--redup);font-size:13px}
 .adat{background:#17131f;border:1px solid var(--garis);border-radius:12px;padding:12px;margin-bottom:10px}.adat p{margin:6px 0}
+.panggungan{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}.panggung{margin:0;background:#17131f;border:1px solid var(--garis);border-radius:12px;padding:8px;font-size:13px;color:var(--redup)}.panggung img{width:100%;border-radius:8px;display:block;margin-bottom:6px}.panggung b{color:var(--emas)}
 .senjata{display:flex;flex-wrap:wrap;gap:8px}.senjata figure{margin:0;width:120px;text-align:center;font-size:12.5px;background:#1f1a2b;border-radius:10px;padding:6px}.senjata img{width:100px;height:100px}
 img.mini{width:56px;height:56px}
 ol li,ul li{margin:4px 0}.tip{border-left:4px solid var(--hijau);background:#17261e;padding:10px 14px;border-radius:8px;margin:10px 0}
@@ -167,7 +222,7 @@ footer{color:var(--redup);text-align:center;font-size:13px;padding:20px}
 <div class="tata">
 <nav>
 <a href="#mulai">🚀 Mulai cepat</a><a href="#update">🔄 Update tanpa kehilangan proyek</a><a href="#naskah">✍️ Menulis naskah yang "dimengerti"</a>
-<a href="#latar">🏞 Latar (${LATAR.length})</a><a href="#waktu">🌦 Waktu & cuaca</a><a href="#tokoh">🎭 Tokoh & pakaian</a><a href="#adat">⚔️ Budaya & senjata adat</a>
+<a href="#latar">🏞 Latar (${LATAR.length})</a><a href="#waktu">🌦 Waktu & cuaca</a><a href="#tokoh">🎭 Tokoh & pakaian</a><a href="#panggung">👑 Panggung: figuran & singgasana</a><a href="#adat">⚔️ Budaya & senjata adat</a>
 <a href="#senjata">🗡 Semua senjata (${SENJATA.length})</a><a href="#musik">🎵 Musik (${GAYA_MUSIK.length})</a><a href="#gaya">🎨 Gaya video</a><a href="#dashboard">🖥 Tombol di dashboard</a>
 <a href="#pilihan">🎬 Pilihan adegan</a><a href="#masalah">🛠 Masalah & solusi</a><a href="#folder">📁 Letak file</a>
 </nav>
@@ -190,7 +245,8 @@ footer{color:var(--redup);text-align:center;font-size:13px;padding:20px}
 <li><b>Cara manual:</b> unduh <code>KAMAR_EDITOR_UPDATE.zip</code>, ekstrak, buka folder <code>KAMAR_EDITOR_UPDATE</code>, Ctrl+A → Ctrl+C, buka folder KAMAR EDITOR Anda → Ctrl+V → pilih <b>"Ganti file dalam tujuan"</b>.</li>
 <li><b>Yang TIDAK pernah disentuh update:</b> <code>.env</code>, <code>proyek\\</code>, <code>naskah\\</code>, <code>cache\\</code>, <code>alat\\</code>, <code>log\\</code>, dan karakter buatan Anda.</li>
 </ul>
-<div class="awas">⚠ Proyek lama tidak berubah sendiri setelah update. Buka proyeknya lalu klik <b>🎨 Latar otomatis</b> (di atas timeline) untuk menerapkan latar, waktu & cuaca baru, lalu render ulang. Untuk tokoh/senjata/musik baru, kirim ulang naskahnya dari Penulis Naskah.</div>
+<div class="tip">✅ Figuran, singgasana & posisi duduk (lihat <a href="#panggung">Panggung otomatis</a>) langsung berlaku untuk proyek lama — cukup buka & render ulang.</div>
+<div class="awas">⚠ Latar lama tidak berubah sendiri setelah update. Buka proyeknya lalu klik <b>🎨 Latar otomatis</b> (di atas timeline) untuk menerapkan latar, waktu & cuaca baru, lalu render ulang. Untuk tokoh/senjata/musik baru, kirim ulang naskahnya dari Penulis Naskah.</div>
 </section>
 
 <section id="naskah" class="cari"><h2>✍️ Menulis naskah yang "dimengerti" aplikasi</h2>
@@ -229,6 +285,21 @@ footer{color:var(--redup);text-align:center;font-size:13px;padding:20px}
 <p>Perempuan dikenali dari kata seperti ibu, putri, ratu, nyai, cut, dewi, atau akhiran nama (‑wati, ‑sari, ‑ningsih…). Tokoh tua dari kakek, nenek, resi, empu, mbah. Budaya cerita (lihat bawah) menentukan tutup kepala adat: iket Sunda, udeng Bali, peci Melayu/Aceh, ikat merah Dayak, dll.</p>
 </section>
 
+<section id="panggung" class="cari"><h2>👑 Panggung otomatis: figuran, singgasana & posisi duduk</h2>
+<p>Setiap render, sutradara membaca narasi tiap adegan lalu <b>mengisi panggung</b>: raja/ratu di istana duduk di <b>singgasana emas</b> lengkap dengan payung kebesaran, kipas bulu merak & karpet merah, dijaga <b>pengawal bertombak</b> dan ditemani <b>dayang</b>; para menteri duduk bersila menghadap. Adegan perang diisi barisan <b>pasukan</b>, pasar diisi <b>pedagang & warga</b>, dst. Raja & pangeran memakai <b>jubah kebesaran</b>. Busana & senjata figuran ikut budaya cerita (Jawa, Aceh, Dayak, …).</p>
+<div class="panggungan">${panggungKartu}</div>
+<h3>Pemeran latar (figuran)</h3>
+<table><tr><th>Figuran</th><th>Muncul bila…</th></tr>${figuranBaris}</table>
+<h3>Posisi duduk</h3>
+<table>
+<tr class="cari"><td><b>👑 Singgasana</b></td><td>Raja/ratu (atau pangeran/putri bila tak ada raja) yang diam/berbicara di latar istana, atau naskah menyebut: singgasana, takhta, bertahta, bersemayam.</td></tr>
+<tr class="cari"><td><b>🪑 Kursi</b></td><td>Kata "duduk" di rumah/istana/kota.</td></tr>
+<tr class="cari"><td><b>🧘 Bersila</b></td><td>Kata: bersila, bersimpuh, duduk di lantai/tikar/tanah, lesehan; atau "duduk" di luar ruangan.</td></tr>
+</table>
+<div class="tip">💡 Adegan yang <b>sepi</b> (kata: sendiri, sendirian, sunyi, termenung, bersembunyi, mimpi) serta gua, kuburan, puncak & salju sengaja <b>tanpa</b> figuran. Hantu/roh juga tidak ditemani figuran.</div>
+<div class="tip">✋ Atur manual di tab <b>Adegan → 🎬 Panggung</b>: <i>Otomatis</i> (bawaan), <i>Atur sendiri</i> (geser jumlah tiap figuran), atau <i>Tanpa figuran</i>. Posisi duduk tiap tokoh di <b>Karakter → Posisi tubuh</b>. Proyek lama langsung ikut — cukup render ulang.</div>
+</section>
+
 <section id="adat"><h2>⚔️ Budaya & senjata adat (${ADAT.length} budaya)</h2>
 <p>Budaya cerita dikenali dari kata di judul/naskah. Prajurit membawa tombak/senjata utama, raja & patih membawa senjata pusaka, pendekar & penjahat membawa senjata kedua. Pilih manual di tab <b>Adegan → Memegang senjata</b>.</p>
 ${adatKartu}</section>
@@ -247,7 +318,7 @@ ${adatKartu}</section>
 <tr class="cari"><td><b>＋ Buat Video Baru</b></td><td>Buat video langsung dari satu ide.</td></tr>
 <tr class="cari"><td><b>🎨 Latar otomatis</b></td><td>Di atas timeline. Mengatur ulang latar, waktu & cuaca SEMUA adegan dari narasinya (narasi & suara tidak berubah). Pakai untuk proyek lama.</td></tr>
 <tr class="cari"><td><b>◀ ▶ / ＋ Adegan / Hapus</b></td><td>Geser, tambah, atau hapus adegan di timeline.</td></tr>
-<tr class="cari"><td><b>Tab Adegan</b></td><td>Narasi, pembicara, voice, latar, waktu, cuaca, kamera, transisi, partikel, tokoh (ekspresi, aksi, posisi, senjata).</td></tr>
+<tr class="cari"><td><b>Tab Adegan</b></td><td>Narasi, pembicara, voice, latar, waktu, cuaca, kamera, transisi, partikel, <b>🎬 Panggung</b> (figuran otomatis/atur sendiri/tanpa), tokoh (ekspresi, aksi, posisi, posisi tubuh/duduk, senjata).</td></tr>
 <tr class="cari"><td><b>Tab Suara</b></td><td>Pilih voice (▶ dengar contoh), setelan suara, perkiraan kredit, <b>Generate Ulang Suara</b>.</td></tr>
 <tr class="cari"><td><b>Tab Subtitle & Gaya</b></td><td>Judul, gaya video, musik pengiring, volume musik & ducking, font & warna subtitle, thumbnail.</td></tr>
 <tr class="cari"><td><b>Tab Pustaka</b></td><td>Semua karakter (ubah pakaian/warna/senjata bawaan), latar, daftar senjata adat per suku, daftar musik.</td></tr>

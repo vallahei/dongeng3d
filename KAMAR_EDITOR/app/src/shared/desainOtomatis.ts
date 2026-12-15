@@ -166,8 +166,8 @@ export function rancangKarakter(nama: string, petunjuk = '', id?: string, kontek
 
   switch (arketipe) {
     case 'raja':
-      Object.assign(d, {tutupKepala: 'mahkota', pakaian: 'kain', kalung: '#f2c14e', selendang: pilih(['#f2c14e', '#d6324a', '#ffffff'], r), sabuk: '#f2c14e'});
-      if (!tua && r() < 0.5) d.jenggot = 'tipis';
+      Object.assign(d, {tutupKepala: 'mahkota', pakaian: 'kain', kalung: '#f2c14e', selendang: pilih(['#f2c14e', '#d6324a', '#ffffff'], r), sabuk: '#f2c14e', gayaRambut: 'pendek', jubahBesar: pilih(['#5a1424', '#2a1a4a', '#14324a'], r)});
+      if (!tua) d.jenggot = 'tipis';
       break;
     case 'ratu':
     case 'putri':
@@ -175,7 +175,7 @@ export function rancangKarakter(nama: string, petunjuk = '', id?: string, kontek
       if (arketipe === 'putri' && r() < 0.5) Object.assign(d, {tutupKepala: 'tidak', gayaRambut: 'panjang'});
       break;
     case 'pangeran':
-      Object.assign(d, {tutupKepala: 'mahkota', warnaTutup: '#e0c070', pakaian: 'kain', kalung: '#f2c14e', gayaRambut: 'panjang'});
+      Object.assign(d, {tutupKepala: 'mahkota', warnaTutup: '#e0c070', pakaian: 'kain', kalung: '#f2c14e', gayaRambut: pilih(['ikat', 'pendek'] as const, r), sabuk: '#e0c070', jubahBesar: pilih(['#1a3a5a', '#3a1a4a', '#1f4a2f', '#5a2a14'], r)});
       break;
     case 'patih':
       Object.assign(d, {tutupKepala: 'blangkon', warnaTutup: pilih(['#4a2f22', '#2a2a3a', '#5a3a1a'], r), pakaian: 'kain', selendang: pilih(['#d9a441', '#c0392b', '#2d6a4f'], r), kalung: '#d9a441'});
@@ -293,6 +293,6 @@ export function latarDominan(teks: string[], cadangan: JenisLatar = 'desa'): Jen
   return terbaik;
 }
 
-export const SKEMA_DESAIN = `DesainKarakter = {"id": kebab-case (sama dengan id tokoh), "nama", "deskripsi", "kulit": hex, "rambut": hex, "gayaRambut": "acak"|"ikat"|"panjang"|"botak"|"kepang"|"sanggul"|"pendek", "jenggot"?: "tidak"|"panjang"|"tipis", "baju": hex, "bajuAksen": hex, "celana": hex, "sepatu": hex, "sabuk": hex, "ikatKepala"?: hex, "tutupKepala"?: "mahkota"|"blangkon"|"caping"|"peci"|"sorban"|"helm"|"kerudung", "warnaTutup"?: hex, "pakaian"?: "baju"|"jubah"|"kain"|"zirah", "kalung"?: hex, "selendang"?: hex, "topeng"?: boolean, "tambalan"?: boolean, "mata": hex, "tinggi"?: 0.7..1.2, "tembus"?: boolean (roh/hantu)}.
+export const SKEMA_DESAIN = `DesainKarakter = {"id": kebab-case (sama dengan id tokoh), "nama", "deskripsi", "kulit": hex, "rambut": hex, "gayaRambut": "acak"|"ikat"|"panjang"|"botak"|"kepang"|"sanggul"|"pendek", "jenggot"?: "tidak"|"panjang"|"tipis", "baju": hex, "bajuAksen": hex, "celana": hex, "sepatu": hex, "sabuk": hex, "ikatKepala"?: hex, "tutupKepala"?: "mahkota"|"blangkon"|"caping"|"peci"|"sorban"|"helm"|"kerudung", "warnaTutup"?: hex, "pakaian"?: "baju"|"jubah"|"kain"|"zirah", "kalung"?: hex, "selendang"?: hex, "topeng"?: boolean, "tambalan"?: boolean, "mata": hex, "tinggi"?: 0.7..1.2, "tembus"?: boolean (roh/hantu), "jubahBesar"?: hex (jubah kebesaran raja/ratu/pangeran)}.
 "senjata"?: id senjata adat, "adat"?: id suku.
 Buat desain yang SESUAI tokoh, suku & zamannya (raja: mahkota + kain + kalung; patih: blangkon; prajurit: helm + zirah; ulama: sorban/peci + jubah; petani/nelayan: caping; putri/ratu: sanggul/mahkota + kain), dan beri warna berbeda tiap tokoh.`;

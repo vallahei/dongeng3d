@@ -169,6 +169,19 @@ Setiap cerita baru otomatis mendapat tokoh dan tempat yang sesuai naskahnya. And
 - Tokoh baru tersimpan di `pustaka/karakter/` dan bisa diubah di tab **Pustaka**. Di sana ada pilihan tutup kepala, pakaian, kalung, dan selendang.
 - Kalau ada key Claude, Claude yang merancang tokohnya. Tanpa key, perancang otomatis yang bekerja.
 
+### 👑 Panggung otomatis: figuran, singgasana & posisi duduk
+
+Setiap render, sutradara membaca narasi tiap adegan dan **mengisi panggung** sesuai cerita:
+
+- **Raja/ratu di istana duduk di singgasana emas** lengkap dengan payung kebesaran, kipas bulu merak, dan karpet merah. Mereka dijaga **pengawal bertombak** dan ditemani **dayang**. Saat sidang ("para menteri", "menghadap", "balairung"), para menteri duduk bersila menghadap.
+- Raja dan pangeran memakai **jubah kebesaran**.
+- **Adegan perang** ("pasukan", "menyerbu", "pertempuran") diisi barisan prajurit. **Pasar** diisi pedagang dan warga. "Warga berkumpul" memunculkan kerumunan. "Para santri mengaji" memunculkan santri yang bersila. Di sawah ada petani.
+- Narasi tentang orang banyak yang tidak menyebut tokoh (misalnya "Pasar ramai sekali") hanya menampilkan kerumunannya, tanpa memaksa tokoh utama hadir.
+- Adegan sepi ("sendirian", "sunyi", "termenung"), gua, kuburan, dan hantu sengaja dibiarkan tanpa figuran.
+- Busana dan senjata figuran mengikuti budaya cerita (Jawa, Aceh, Dayak, …).
+- **Proyek lama langsung ikut.** Cukup buka dan render ulang.
+- **Atur sendiri** di tab **Adegan → 🎬 Panggung**: *Otomatis*, *Atur sendiri* (geser jumlah pengawal, dayang, pasukan, warga, dll.), atau *Tanpa figuran*. Posisi duduk tiap tokoh diatur di **Karakter → Posisi tubuh** (singgasana, kursi, bersila, berdiri).
+
 ### 🌦 Waktu & cuaca
 
 - **Waktu:** pagi, siang, **sore**, senja (matahari terbenam), dan malam.

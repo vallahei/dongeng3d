@@ -385,6 +385,7 @@ export const App: React.FC = () => {
               voices={voices}
               status={data.statusSuara[adeganAktif.id]}
               sibuk={sibuk}
+              desain={props?.desain}
               ubah={(fn) => ubahSb((s) => ({...s, adegan: s.adegan.map((a, i) => (i === pilih ? fn(a) : a))}))}
               generateSuara={() => jalankan(() => api.suara(data.nama, [adeganAktif.id]), 'suara', () => muatProyek(data.nama))}
             />

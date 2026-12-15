@@ -24,7 +24,10 @@ export interface Pose {
 
 const mudah = (x: number) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
 
-export function hitungPose(aksi: Aksi, t: number, seed: number): Pose {
+export type CaraDuduk = 'singgasana' | 'kursi' | 'lantai';
+
+export function hitungPose(aksi: Aksi, t: number, seed: number, duduk?: CaraDuduk): Pose {
+  if (aksi === 'duduk' && !duduk) duduk = 'kursi';
   const fase = seed * 1.7;
   const napas = 1 + Math.sin(t * 2.4 + fase) * 0.012;
   const bob = Math.sin(t * 2.4 + fase) * 2;
@@ -152,6 +155,16 @@ export function hitungPose(aksi: Aksi, t: number, seed: number): Pose {
       p.kepala = 0;
       break;
     }
+    case 'berjaga': {
+      // berdiri tegap memegang tombak/senjata tegak di sisi badan
+      p.depan = {bahu: 24, siku: 146 + Math.sin(t * 1.2 + fase) * 2};
+      p.belakang = {bahu: -6, siku: -8};
+      p.kakiDepan = {paha: 7, lutut: 0};
+      p.kakiBelakang = {paha: -7, lutut: 0};
+      p.kepala = -2;
+      p.naik = bob * 0.4;
+      break;
+    }
     case 'jatuh': {
       const k = mudah(t / 0.5);
       p.kakiDepan = {paha: 70 * k, lutut: -100 * k};
@@ -162,6 +175,27 @@ export function hitungPose(aksi: Aksi, t: number, seed: number): Pose {
       p.belakang = {bahu: -5, siku: -10};
       p.naik = 62 * k;
       break;
+    }
+  }
+  if (duduk && !['berjalan', 'berlari', 'melompat', 'jatuh', 'meditasi'].includes(aksi)) {
+    if (duduk === 'lantai') {
+      // bersila
+      p.kakiDepan = {paha: 85, lutut: -150};
+      p.kakiBelakang = {paha: -85, lutut: 150};
+      p.naik = 87 + bob * 0.3;
+    } else {
+      // duduk tegak di kursi/singgasana: paha mendatar, betis tegak, telapak menapak lantai
+      p.kakiDepan = {paha: 86, lutut: -84};
+      p.kakiBelakang = {paha: 80, lutut: -76};
+      p.naik = 75 + bob * 0.3;
+    }
+    p.geser = 0;
+    p.badan = Math.max(-6, Math.min(8, p.badan));
+    if (aksi === 'duduk' || aksi === 'diam') {
+      // tangan bertumpu di sandaran / pangkuan, dagu terangkat (wibawa)
+      p.depan = {bahu: 38, siku: 52};
+      p.belakang = {bahu: 30, siku: 40};
+      p.kepala = -3 + Math.sin(t * 1.1 + fase) * 1.5;
     }
   }
   return p;
