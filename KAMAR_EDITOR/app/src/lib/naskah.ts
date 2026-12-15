@@ -3,11 +3,12 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import Anthropic from '@anthropic-ai/sdk';
-import {CACHE, ROOT, bacaJson, pastikan, slug, tulisJson} from './jalur';
+import {CACHE, PUSTAKA, ROOT, bacaJson, pastikan, slug, tulisJson} from './jalur';
 import {logError} from './log';
 import {ambilJson, tebakGenre, tulisLokal} from './penulis';
 import {daftarDesainPustaka} from './proyek';
 import {PRESET} from '../shared/preset';
+import {SKEMA_DESAIN, latarDariTeks, latarDominan, rancangKarakter} from '../shared/desainOtomatis';
 import {normalisasi, storyboardKosong} from '../shared/storyboard';
 import {AKSI, EKSPRESI, GERAK_KAMERA, LATAR, PARTIKEL, PROPERTI, TRANSISI, WAKTU} from '../shared/tipe';
 import type {Adegan, Aksi, DesainKarakter, Ekspresi, GerakKamera, JenisLatar, JenisProperti, KarakterDiAdegan, Partikel, SfxAdegan, Storyboard, Transisi, Waktu} from '../shared/tipe';
@@ -311,8 +312,14 @@ function storyboardKeBaris(sb: Storyboard): BarisNaskah[] {
 
 function tulisLokalNaskah(o: OpsiTulisNaskah, r: RencanaDurasi): Naskah {
   const h = tulisLokal(o.ide, o.gaya, r);
-  const pustaka = daftarDesainPustaka();
-  const peran: Record<string, string> = {raka: 'tokoh utama', 'kakek-roh': 'roh / guru misterius', bandit: 'penjahat'};
+  // Tokoh yang dirancang khusus untuk cerita ini langsung masuk pustaka (dipakai saat jadi video).
+  for (const d of h.desainBaru) {
+    const f = path.join(PUSTAKA, 'karakter', `${d.id}.json`);
+    if (!fs.existsSync(f)) tulisJson(f, d);
+  }
+  const pustaka = [...daftarDesainPustaka(), ...h.desainBaru];
+  const urutan = ['tokoh utama', 'roh / guru misterius', 'penjahat'];
+  const peran: Record<string, string> = Object.fromEntries(h.desainBaru.map((d, i) => [d.id, urutan[i] ?? 'tokoh']));
   const dipakai = [...new Set(h.storyboard.adegan.flatMap((a) => [a.pembicara, ...a.karakter.map((k) => k.id)]).filter((x) => x !== 'narator'))];
   return normalisasiNaskah({
     judul: h.storyboard.judul,
@@ -466,18 +473,114 @@ export interface HasilArahan {
   sumber: 'claude' | 'lokal';
 }
 
-/** Cocokkan tokoh naskah ke desain karakter yang ada di pustaka. */
-function petaTokoh(n: Naskah, pustaka: DesainKarakter[]): Record<string, string> {
-  const ada = new Set(pustaka.map((d) => d.id));
+const GELAR = 'raja|ratu|prabu|patih|mahapatih|putri|puteri|pangeran|sang|sunan|syekh|kyai|kiai|nyai|nyi|ki|mbok|resi|empu|mpu|adipati|tumenggung|raden|dewi|dewa|sultan|baginda|panglima|senopati|pendekar|kakek|nenek|si|pak|bu|ibu|ayah|tuan|datuk|dayang|permaisuri|begawan|eyang|mbah|haji|bapak';
+const PENANDA_TEMPAT = new Set(['di', 'ke', 'dari', 'kerajaan', 'desa', 'kota', 'pulau', 'gunung', 'danau', 'sungai', 'negeri', 'wilayah', 'daerah', 'tanah', 'kampung', 'istana', 'candi', 'laut', 'selat', 'teluk', 'bukit', 'hutan', 'pantai', 'kabupaten', 'provinsi', 'kesultanan', 'kadipaten', 'bernama']);
+const BUKAN_NAMA = new Set(['Ia', 'Dia', 'Mereka', 'Namun', 'Tetapi', 'Tapi', 'Lalu', 'Kemudian', 'Setelah', 'Sejak', 'Pada', 'Saat', 'Ketika', 'Di', 'Dari', 'Dengan', 'Dan', 'Ini', 'Itu', 'Konon', 'Suatu', 'Akhirnya', 'Sementara', 'Meski', 'Walau', 'Karena', 'Sebab', 'Kini', 'Sekarang', 'Hingga', 'Sampai', 'Tak', 'Tidak', 'Bahkan', 'Justru', 'Inilah', 'Itulah', 'Jadi', 'Maka', 'Apa', 'Siapa', 'Kenapa', 'Mengapa', 'Bagaimana', 'Pernah', 'Ternyata', 'Ikuti', 'Jangan', 'Menurut', 'Selain', 'Sebagai', 'Dalam', 'Tahun', 'Masehi', 'Hari', 'Malam', 'Pagi', 'Sore', 'Semua', 'Seorang', 'Para', 'Sang', 'Si', 'Kisah', 'Cerita', 'Legenda', 'Sejarah', 'Bagi', 'Oleh', 'Untuk', 'Agar', 'Supaya', 'Jika', 'Kalau', 'Begitu', 'Yang', 'Tuhan', 'Allah', 'Belanda', 'Indonesia', 'Jawa', 'Sumatra', 'Bali', 'Kalimantan', 'Sulawesi', 'Nusantara', 'Hindu', 'Buddha', 'Islam']);
+
+interface TokohTemuan {
+  nama: string;
+  petunjuk: string;
+  jumlah: number;
+}
+
+/**
+ * Cari tokoh yang disebut di narasi (untuk naskah yang hanya berisi narator, mis. kisah sejarah):
+ * nama berhuruf kapital yang muncul berulang, terutama yang diawali gelar ("Patih Gajah Mada").
+ */
+function temukanTokohNarasi(n: Naskah): TokohTemuan[] {
+  const temuan = new Map<string, {nama: string; skor: number; jumlah: number; petunjuk: string[]}>();
+  const teks = n.baris.map((b) => b.teks);
+  const reNama = /([A-Z][a-zà-ÿ'’-]+(?:\s+[A-Z][a-zà-ÿ'’-]+){0,2})/g;
+  for (const kalimat of teks) {
+    for (const m of kalimat.matchAll(reNama)) {
+      let nama = m[1];
+      const awal = m.index ?? 0;
+      const sebelum = kalimat.slice(0, awal).trim().split(/\s+/).slice(-3);
+      const kataSebelum = (sebelum[sebelum.length - 1] ?? '').toLowerCase().replace(/[^a-z]/g, '');
+      const sesudah = kalimat.slice(awal + nama.length).trim().split(/\s+/).slice(0, 5).join(' ').toLowerCase();
+      // gelar yang ikut tertangkap ("Patih Gajah Mada") → pisahkan
+      const kata = nama.split(/\s+/);
+      let gelar = new RegExp(`^(${GELAR})$`, 'i').test(kataSebelum) ? kataSebelum : '';
+      while (kata.length > 1 && new RegExp(`^(${GELAR})$`, 'i').test(kata[0])) gelar = kata.shift()!.toLowerCase();
+      nama = kata.join(' ');
+      if (kata.length === 1 && (BUKAN_NAMA.has(nama) || nama.length < 3)) continue;
+      if (BUKAN_NAMA.has(kata[0]) && kata.length > 1) continue;
+      if (PENANDA_TEMPAT.has(kataSebelum) && !gelar) continue;
+      const awalKalimat = awal === 0 || /[.!?"“]\s*$/.test(kalimat.slice(0, awal));
+      let skor = gelar ? 3 : 0;
+      if (/^(me|ber|ter|di[a-z]|pun\b|adalah|ialah|yang|sang|lalu|segera|tak|tidak|akhirnya|kembali|pergi|menjadi|bersumpah|tewas|wafat|murka|marah|mangkat|lahir|hidup|dibunuh|berkata)/.test(sesudah)) skor += 1;
+      if (!awalKalimat) skor += 0.5;
+      const kunci = nama.toLowerCase();
+      const e = temuan.get(kunci) ?? {nama, skor: 0, jumlah: 0, petunjuk: []};
+      e.skor += skor;
+      e.jumlah++;
+      e.petunjuk.push(`${gelar} ${sebelum.join(' ')} ${sesudah}`);
+      temuan.set(kunci, e);
+    }
+  }
+  // Nama dari judul ("Kisah Malin Kundang") diberi bobot ekstra bila juga muncul di narasi.
+  const dariJudul = n.judul.replace(/^(kisah|legenda|asal[- ]usul|cerita|hikayat|sejarah|misteri|mitos|dongeng|riwayat|perjalanan|sumpah|kutukan)\s+/i, '').toLowerCase();
+  for (const [k, e] of temuan) if (dariJudul.includes(k)) e.skor += 3;
+  return [...temuan.values()]
+    .filter((e) => e.skor >= 2.5 && (e.jumlah >= 2 || e.skor >= 4))
+    .sort((a, b) => b.skor - a.skor)
+    .slice(0, 4)
+    .map((e) => ({nama: e.nama, jumlah: e.jumlah, petunjuk: e.petunjuk.join(' | ')}));
+}
+
+/** Kalimat yang menyebut tokoh — dipakai sebagai petunjuk penampilan (peran, pakaian, zaman). */
+function konteksTokoh(n: Naskah, nama: string): string {
+  const k = nama.toLowerCase();
+  return n.baris
+    .filter((b) => b.teks.toLowerCase().includes(k) || b.pembicara === slugTokoh(nama))
+    .map((b) => `${b.teks} ${b.catatan ?? ''}`)
+    .join(' ')
+    .slice(0, 600);
+}
+
+interface PetaTokoh {
+  peta: Record<string, string>; // id tokoh naskah → id desain
+  tokoh: TokohNaskah[]; // tokoh naskah + tokoh yang ditemukan di narasi
+  desainBaru: DesainKarakter[];
+}
+
+/**
+ * Siapkan desain untuk setiap tokoh: pakai desain pustaka bila id/namanya sudah ada,
+ * selain itu RANCANG desain baru dari peran, deskripsi & kalimat naskah (pakaian, tutup kepala, aksesoris).
+ */
+function siapkanTokoh(n: Naskah, pustaka: DesainKarakter[], desainDariLuar: DesainKarakter[] = []): PetaTokoh {
+  const semua = new Map(pustaka.map((d) => [d.id, d]));
+  for (const d of desainDariLuar) semua.set(d.id, d);
+  const desainBaru: DesainKarakter[] = [...desainDariLuar];
+  const tokoh: TokohNaskah[] = [...n.tokoh];
+  // tokoh yang hanya disebut narator
+  const terdaftar = new Set(tokoh.flatMap((t) => [t.id, t.nama.toLowerCase()]));
+  for (const t of temukanTokohNarasi(n)) {
+    const id = slugTokoh(t.nama);
+    if (terdaftar.has(id) || terdaftar.has(t.nama.toLowerCase()) || tokoh.some((x) => x.nama.toLowerCase().includes(t.nama.toLowerCase()))) continue;
+    tokoh.push({id, nama: t.nama, deskripsi: t.petunjuk.slice(0, 300)});
+    terdaftar.add(id);
+  }
   const peta: Record<string, string> = {};
-  const cadangan = (t: TokohNaskah) => {
-    const s = `${t.peran ?? ''} ${t.deskripsi ?? ''} ${t.nama}`.toLowerCase();
-    if (/(jahat|musuh|bandit|perampok|penjahat|preman|antagonis|pembunuh)/.test(s) && ada.has('bandit')) return 'bandit';
-    if (/(guru|kakek|nenek|roh|hantu|arwah|tua|mentor|dewa|pertapa|siluman|penunggu|sosok)/.test(s) && ada.has('kakek-roh')) return 'kakek-roh';
-    return ada.has('raka') ? 'raka' : pustaka[0]?.id ?? t.id;
-  };
-  for (const t of n.tokoh) peta[t.id] = ada.has(t.id) ? t.id : cadangan(t);
-  return peta;
+  for (const t of tokoh) {
+    const id = slugTokoh(t.id || t.nama);
+    const cocok = semua.get(t.id) ?? semua.get(id) ?? pustaka.find((d) => d.nama.toLowerCase() === t.nama.toLowerCase());
+    if (cocok) {
+      peta[t.id] = cocok.id;
+      continue;
+    }
+    const d = rancangKarakter(t.nama, `${t.peran ?? ''} ${t.deskripsi ?? ''}`, id, konteksTokoh(n, t.nama));
+    desainBaru.push(d);
+    semua.set(d.id, d);
+    peta[t.id] = d.id;
+  }
+  return {peta, tokoh, desainBaru};
+}
+
+/** Pemeran utama untuk naskah tanpa tokoh bernama: dirancang dari judul & ide cerita. */
+function pemeranUtama(n: Naskah): DesainKarakter {
+  const teks = `${n.judul} ${n.ide} ${n.baris.slice(0, 6).map((b) => b.teks).join(' ')}`;
+  return rancangKarakter(`Tokoh ${n.judul}`.slice(0, 40), teks, `pemeran-${slugTokoh(n.judul)}`.slice(0, 48));
 }
 
 const ada = (s: string, re: RegExp) => re.test(s);
@@ -489,17 +592,29 @@ const sebutan = (t: TokohNaskah) => {
   return [...new Set([nama, ...kata])].filter(Boolean);
 };
 
-function arahLokal(n: Naskah, pustaka: DesainKarakter[], log: Log): HasilArahan {
+function arahLokal(n: Naskah, pustaka: DesainKarakter[], log: Log, desainDariLuar: DesainKarakter[] = []): HasilArahan {
   const gaya = n.gaya || tebakGenre(n.ide);
   const horor = gaya === 'horor-ringan';
   const r = rencanaDurasi(n.durasi);
-  const peta = petaTokoh(n, pustaka);
-  const tokohTerlihat = n.tokoh.filter((t) => n.baris.some((b) => b.pembicara === t.id) || n.baris.some((b) => b.teks.toLowerCase().includes(t.nama.toLowerCase())));
-  const protagonis = peta[tokohTerlihat[0]?.id ?? ''] ?? (pustaka.some((d) => d.id === 'raka') ? 'raka' : pustaka[0]?.id ?? 'raka');
-  const kembar = Object.entries(peta).filter(([a, b]) => a !== b);
-  if (kembar.length) log(`Tokoh tanpa desain di pustaka memakai desain yang mirip: ${kembar.map(([a, b]) => `${n.tokoh.find((t) => t.id === a)?.nama ?? a} → ${b}`).join(', ')}. Ubah di tab Pustaka/Adegan bila perlu.`, 'peringatan');
+  const siap = siapkanTokoh(n, pustaka, desainDariLuar);
+  const {peta} = siap;
+  n = {...n, tokoh: siap.tokoh};
+  const desainBaru = [...siap.desainBaru];
+  // urutkan tokoh menurut seberapa sering tampil/berbicara/disebut → tokoh pertama = protagonis
+  const bobot = (t: TokohNaskah) =>
+    n.baris.filter((b) => b.pembicara === t.id).length * 2 + n.baris.filter((b) => sebutan(t).some((k) => b.teks.toLowerCase().includes(k))).length;
+  const tokohTerlihat = n.tokoh.filter((t) => bobot(t) > 0).sort((a, b) => bobot(b) - bobot(a));
+  let protagonis = peta[tokohTerlihat[0]?.id ?? ''];
+  if (!protagonis) {
+    const d = pemeranUtama(n);
+    if (!desainBaru.some((x) => x.id === d.id) && !pustaka.some((x) => x.id === d.id)) desainBaru.push(d);
+    protagonis = d.id;
+  }
+  const semuaDesain = [...pustaka, ...desainBaru];
+  if (desainBaru.length) log(`Karakter baru dirancang dari naskah: ${desainBaru.map((d) => `${d.nama} (${d.deskripsi?.replace(/^Dirancang otomatis \(|\)\.$/g, '') ?? ''})`).join(', ')}.`, 'ok');
 
-  let latar: JenisLatar = /gua|goa/i.test(n.ide) ? 'gua' : /hutan|bambu/i.test(n.ide) ? 'hutan-bambu' : /gunung|puncak/i.test(n.ide) ? 'puncak' : 'desa';
+  const semuaTeks = [n.judul, n.ide, ...n.baris.map((b) => `${b.teks} ${b.catatan ?? ''}`)];
+  let latar: JenisLatar = latarDariTeks(`${n.judul} ${n.ide}`) ?? latarDominan(semuaTeks, 'desa');
   let waktu: Waktu = horor ? 'malam' : 'pagi';
   let pegangPedang = false;
   let sfxDipakai = 0;
@@ -519,10 +634,7 @@ function arahLokal(n: Naskah, pustaka: DesainKarakter[], log: Log): HasilArahan 
     }
     const s = `${b.teks} ${b.catatan ?? ''}`.toLowerCase();
     const latarLama = latar;
-    if (ada(s, /\b(gua|goa)\b/)) latar = 'gua';
-    else if (ada(s, /hutan|bambu|pepohonan/)) latar = 'hutan-bambu';
-    else if (ada(s, /gunung|puncak|tebing|bukit|langit/)) latar = 'puncak';
-    else if (ada(s, /desa|rumah|kampung|pasar|pintu|halaman|sawah|gubuk|jendela/)) latar = 'desa';
+    latar = latarDariTeks(s) ?? latar;
     if (ada(s, /malam|gelap|bulan|tengah malam|pukul (dua|tiga|dua belas)/)) waktu = 'malam';
     else if (ada(s, /senja|sore|petang|matahari terbenam/)) waktu = 'senja';
     else if (ada(s, /pagi|fajar|subuh|matahari terbit/)) waktu = 'pagi';
@@ -563,7 +675,7 @@ function arahLokal(n: Naskah, pustaka: DesainKarakter[], log: Log): HasilArahan 
       id,
       x: tampil.length === 1 ? 0.5 : k === 0 ? 0.3 : 0.72,
       skala: tampil.length === 2 ? 0.9 : undefined,
-      y: pustaka.find((d) => d.id === id)?.tembus ? 0.8 : undefined,
+      y: semuaDesain.find((d) => d.id === id)?.tembus ? 0.8 : undefined,
       ekspresi: k === 0 ? ekspresi : aksi === 'menyerang' ? 'takut' : 'netral',
       aksi: k === 0 ? aksi : aksi === 'menyerang' ? 'terkejut' : 'diam',
       menghadap: k === 1 || (id !== protagonis && tampil.length === 1) ? 'kiri' : 'kanan',
@@ -645,7 +757,8 @@ function arahLokal(n: Naskah, pustaka: DesainKarakter[], log: Log): HasilArahan 
     thumbnail: {adegan: thumb >= 0 ? thumb : Math.floor(adegan.length * 0.6), teks: n.judul},
   });
   sb.karakter = [...new Set(sb.adegan.flatMap((a) => a.karakter.map((k) => k.id)))];
-  return {storyboard: sb, desainBaru: [], sumber: 'lokal'};
+  const dipakai = new Set(sb.karakter);
+  return {storyboard: sb, desainBaru: desainBaru.filter((d) => dipakai.has(d.id)), sumber: 'lokal'};
 }
 
 async function arahDenganClaude(n: Naskah, pustaka: DesainKarakter[], log: Log): Promise<HasilArahan> {
@@ -672,7 +785,8 @@ Balas HANYA dengan satu objek JSON:
 }
 
 Aturan: maksimal 2 tokoh per adegan; tokoh yang berbicara harus tampil dengan "bicara": true; ikuti "catatan" sutradara bila ada; variasikan kamera & transisi ("kilat" untuk kejutan, "guncang" untuk aksi); SFX hanya momen penting (maks ${r.sfxMaks}).
-DesainKarakter = {"id": kebab-case (sama dengan id tokoh di naskah), "nama", "deskripsi", "kulit": hex, "rambut": hex, "gayaRambut": "acak"|"ikat"|"panjang"|"botak"|"kepang", "jenggot"?: "tidak"|"panjang"|"tipis", "baju": hex, "bajuAksen": hex, "celana": hex, "sepatu": hex, "sabuk": hex, "ikatKepala"?: hex, "topeng"?: boolean, "tambalan"?: boolean, "mata": hex, "tembus"?: boolean (roh/hantu)}.
+${SKEMA_DESAIN}
+WAJIB: setiap tokoh yang tampil (termasuk tokoh yang hanya disebut narator, mis. tokoh sejarah) harus punya desain — pakai id pustaka HANYA bila itu memang tokoh yang sama; selain itu buat desainBaru yang meniru penampilan tokoh dari naskah (pakaian, tutup kepala, aksesoris, usia, jenis kelamin). Jangan memakai karakter pustaka sebagai pengganti tokoh lain.
 
 Desain karakter di pustaka (pakai id-nya bila tokohnya sama):
 ${daftarPustaka(pustaka)}`;
@@ -685,21 +799,27 @@ ${daftarPustaka(pustaka)}`;
   const arahan = j.adegan ?? [];
   if (arahan.length !== n.baris.length) log(`Claude mengarahkan ${arahan.length} dari ${n.baris.length} adegan; sisanya diarahkan otomatis.`, 'peringatan');
   const desainBaru = (j.desainBaru ?? []).filter((d) => d && d.id).map((d) => ({...d, id: slugTokoh(d.id)}));
-  const dikenal = new Set([...pustaka.map((d) => d.id), ...desainBaru.map((d) => d.id)]);
-  const cadangan = arahLokal(n, pustaka, () => {});
-  const peta = petaTokoh(n, pustaka);
+  // Tokoh yang tidak dirancang Claude dirancang otomatis dari naskah (tidak diganti karakter lain).
+  const siap = siapkanTokoh(n, pustaka, desainBaru);
+  const peta = siap.peta;
+  const cadangan = arahLokal(n, pustaka, () => {}, siap.desainBaru);
+  const semuaBaru = [...siap.desainBaru, ...cadangan.desainBaru.filter((d) => !siap.desainBaru.some((x) => x.id === d.id))];
+  const dikenal = new Set([...pustaka.map((d) => d.id), ...semuaBaru.map((d) => d.id)]);
+  const cariId = (id: string) => (dikenal.has(id) ? id : peta[id] ?? peta[slugTokoh(id)] ?? siap.tokoh.find((t) => t.nama.toLowerCase() === id.toLowerCase())?.id);
   const adegan = n.baris.map((b, i) => {
     const a = arahan.find((x) => x.no === i + 1) ?? arahan[i];
     if (!a) return cadangan.storyboard.adegan[i];
-    const karakter = (a.karakter ?? []).map((k) => ({...k, id: dikenal.has(k.id) ? k.id : peta[k.id] ?? k.id})).filter((k) => dikenal.has(k.id));
-    const pembicara = b.pembicara === 'narator' ? 'narator' : dikenal.has(b.pembicara) ? b.pembicara : peta[b.pembicara] ?? 'narator';
+    const karakter = (a.karakter ?? []).map((k) => ({...k, id: cariId(k.id) ?? k.id})).filter((k) => dikenal.has(k.id));
+    if (!karakter.length) karakter.push(...(cadangan.storyboard.adegan[i]?.karakter ?? []));
+    const pembicara = b.pembicara === 'narator' ? 'narator' : cariId(b.pembicara) ?? 'narator';
     const {no: _no, ...sisa} = a;
     return {...sisa, karakter, narasi: b.pembicara === 'narator' ? b.teks : `"${b.teks}"`, pembicara} as Partial<Adegan>;
   });
   const gaya = n.gaya || (j.gaya && PRESET[j.gaya] ? j.gaya : tebakGenre(n.ide));
   const sb = normalisasi({...storyboardKosong(n.judul, n.ide || n.judul, gaya), adegan: adegan as Adegan[], thumbnail: {adegan: j.thumbnail?.adegan ?? 0, teks: j.thumbnail?.teks ?? n.judul}});
   sb.karakter = [...new Set(sb.adegan.flatMap((a) => a.karakter.map((k) => k.id)))];
-  return {storyboard: sb, desainBaru, sumber: 'claude'};
+  const dipakai = new Set(sb.karakter);
+  return {storyboard: sb, desainBaru: semuaBaru.filter((d) => dipakai.has(d.id)), sumber: 'claude'};
 }
 
 export async function naskahKeStoryboard(n: Naskah, log: Log): Promise<HasilArahan> {

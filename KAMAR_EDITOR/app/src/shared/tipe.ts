@@ -29,7 +29,7 @@ export type Transisi = (typeof TRANSISI)[number];
 export const PARTIKEL = ['tidak-ada', 'debu', 'api', 'salju', 'cahaya', 'daun', 'hujan', 'kunang', 'energi'] as const;
 export type Partikel = (typeof PARTIKEL)[number];
 
-export const LATAR = ['desa', 'gua', 'hutan-bambu', 'puncak'] as const;
+export const LATAR = ['desa', 'gua', 'hutan-bambu', 'puncak', 'istana', 'pantai', 'padang', 'candi'] as const;
 export type JenisLatar = (typeof LATAR)[number];
 
 export const WAKTU = ['pagi', 'siang', 'senja', 'malam'] as const;
@@ -38,6 +38,12 @@ export type Waktu = (typeof WAKTU)[number];
 export const PROPERTI = ['pedang-batu', 'pedang-tergeletak', 'api-unggun', 'gubuk-terbakar', 'cahaya-ilahi'] as const;
 export type JenisProperti = (typeof PROPERTI)[number];
 
+export const TUTUP_KEPALA = ['tidak', 'mahkota', 'blangkon', 'caping', 'peci', 'sorban', 'helm', 'kerudung'] as const;
+export type TutupKepala = (typeof TUTUP_KEPALA)[number];
+export const PAKAIAN = ['baju', 'jubah', 'kain', 'zirah'] as const;
+export type JenisPakaian = (typeof PAKAIAN)[number];
+export const GAYA_RAMBUT = ['acak', 'ikat', 'panjang', 'botak', 'kepang', 'sanggul', 'pendek'] as const;
+
 /** Desain karakter bersendi (disimpan di pustaka/karakter/*.json). */
 export interface DesainKarakter {
   id: string;
@@ -45,7 +51,7 @@ export interface DesainKarakter {
   deskripsi?: string;
   kulit: string;
   rambut: string;
-  gayaRambut: 'acak' | 'ikat' | 'panjang' | 'botak' | 'kepang';
+  gayaRambut: 'acak' | 'ikat' | 'panjang' | 'botak' | 'kepang' | 'sanggul' | 'pendek';
   jenggot?: 'tidak' | 'panjang' | 'tipis';
   baju: string;
   bajuAksen: string;
@@ -53,6 +59,11 @@ export interface DesainKarakter {
   sepatu: string;
   sabuk: string;
   ikatKepala?: string; // warna, kosong = tidak ada
+  tutupKepala?: TutupKepala; // mahkota, blangkon, caping, dll.
+  warnaTutup?: string; // warna tutup kepala (bawaan: emas / gelap)
+  pakaian?: JenisPakaian; // bawaan 'baju'
+  kalung?: string; // warna kalung/perhiasan, kosong = tidak ada
+  selendang?: string; // warna selendang/sampur, kosong = tidak ada
   topeng?: boolean; // penutup wajah bawah (bandit)
   tambalan?: boolean; // baju bertambal (miskin)
   mata: string;

@@ -389,6 +389,236 @@ function Puncak({p, t, k, id}: {p: Palet; t: number; k: Kamera; id: string}) {
   );
 }
 
+// ───────────────────────── ISTANA ─────────────────────────
+function Joglo({x, y, s, p, lampu}: {x: number; y: number; s: number; p: Palet; lampu: boolean}) {
+  const kayu = sesuai('#7a4a2a', p);
+  const atap = sesuai('#8a3a2a', p);
+  const emas = sesuai('#e0b050', p);
+  return (
+    <g transform={`translate(${x} ${y}) scale(${s})`}>
+      <rect x={-330} y={-30} width={660} height={40} fill={sesuai('#c9b79a', p)} stroke={GARIS} strokeWidth={5} />
+      <rect x={-300} y={-60} width={600} height={34} fill={sesuai('#d8c8aa', p)} stroke={GARIS} strokeWidth={5} />
+      {[-240, -120, 0, 120, 240].map((px) => (
+        <g key={px}>
+          <rect x={px - 14} y={-330} width={28} height={272} fill={kayu} stroke={GARIS} strokeWidth={4} />
+          <rect x={px - 20} y={-330} width={40} height={16} fill={emas} stroke={GARIS} strokeWidth={3} />
+        </g>
+      ))}
+      {lampu ? [-180, 180].map((px) => <Pendar key={px} cx={px} cy={-220} rx={120} warna="#ffcf6b" op={0.7} />) : null}
+      {lampu ? [-180, 180].map((px) => <circle key={px} cx={px} cy={-220} r={14} fill="#ffd77a" stroke={GARIS} strokeWidth={3} />) : null}
+      <path d="M -380 -320 L -180 -430 L 180 -430 L 380 -320 Z" fill={atap} stroke={GARIS} strokeWidth={6} strokeLinejoin="round" />
+      <path d="M -180 -430 L -90 -560 L 90 -560 L 180 -430 Z" fill={nada(atap, -0.12)} stroke={GARIS} strokeWidth={6} strokeLinejoin="round" />
+      <path d="M -90 -560 L 0 -610 L 90 -560 Z" fill={nada(atap, -0.2)} stroke={GARIS} strokeWidth={5} />
+      <path d="M -380 -320 L 380 -320" stroke={emas} strokeWidth={10} />
+      <circle cx={0} cy={-612} r={14} fill={emas} stroke={GARIS} strokeWidth={4} />
+    </g>
+  );
+}
+
+function Gapura({x, y, s, p}: {x: number; y: number; s: number; p: Palet}) {
+  const bata = sesuai('#b5563a', p);
+  return (
+    <g transform={`translate(${x} ${y}) scale(${s})`}>
+      {[-1, 1].map((k) => (
+        <g key={k} transform={`scale(${k} 1)`}>
+          <path d="M 40 0 L 40 -300 L 60 -330 L 60 -380 L 80 -400 L 80 -440 L 100 -470 L 120 -440 L 120 -400 L 140 -380 L 140 -330 L 160 -300 L 160 0 Z" fill={bata} stroke={GARIS} strokeWidth={5} strokeLinejoin="round" />
+          {[-60, -120, -180, -240].map((yy) => (
+            <line key={yy} x1={44} y1={yy} x2={156} y2={yy} stroke={nada(bata, -0.25)} strokeWidth={4} />
+          ))}
+        </g>
+      ))}
+    </g>
+  );
+}
+
+function Istana({p, t, k, id}: {p: Palet; t: number; k: Kamera; id: string}) {
+  const malam = p.bulan;
+  return (
+    <g>
+      <Lapisan d={0.05} k={k}>
+        <Langit p={p} t={t} id={id} />
+      </Lapisan>
+      <Lapisan d={0.12} k={k}>
+        <Awan x={200 + ((t * 6) % 1600) - 300} y={380} s={1.1} warna={campur('#ffffff', p.langit[1], 0.35)} op={0.7} />
+        <Pegunungan y={1060} tinggi={380} warna={sesuai('#7a8fb0', p, 0.45)} seed={14} puncak={3} />
+      </Lapisan>
+      <Lapisan d={0.35} k={k}>
+        <rect x={-700} y={1060} width={W + 1400} height={300} fill={sesuai('#6a8a5a', p, 0.2)} />
+        <rect x={-700} y={1100} width={W + 1400} height={90} fill={sesuai('#b5563a', p, 0.15)} stroke={GARIS} strokeWidth={4} />
+        {Array.from({length: 22}).map((_, i) => (
+          <rect key={i} x={-700 + i * 110} y={1080} width={60} height={30} fill={sesuai('#b5563a', p, 0.15)} stroke={GARIS} strokeWidth={3} />
+        ))}
+      </Lapisan>
+      <Lapisan d={0.55} k={k}>
+        <Joglo x={540} y={1330} s={0.9} p={p} lampu={malam} />
+        <Kelapa x={-60} y={1330} s={0.75} p={p} t={t} seed={5} />
+        <Kelapa x={1140} y={1330} s={0.8} p={p} t={t} seed={6} />
+      </Lapisan>
+      <Lapisan d={1} k={k}>
+        <rect x={-700} y={1470} width={W + 1400} height={H} fill={sesuai('#cdbb98', p)} />
+        {Array.from({length: 14}).map((_, i) => (
+          <line key={i} x1={-700 + i * 200} y1={1470} x2={-1400 + i * 300} y2={H + 600} stroke={nada(sesuai('#cdbb98', p), -0.15)} strokeWidth={4} />
+        ))}
+        <path d={`M -700 1470 L ${W + 700} 1470`} stroke={GARIS} strokeWidth={5} />
+      </Lapisan>
+      <Lapisan d={1.3} k={k}>
+        <Gapura x={-120} y={H + 120} s={1.3} p={p} />
+        <Gapura x={1200} y={H + 120} s={1.3} p={p} />
+      </Lapisan>
+    </g>
+  );
+}
+
+// ───────────────────────── PANTAI ─────────────────────────
+function Perahu({x, y, s, p, t}: {x: number; y: number; s: number; p: Palet; t: number}) {
+  const goy = Math.sin(t * 1.6) * 8;
+  return (
+    <g transform={`translate(${x} ${y + goy}) scale(${s}) rotate(${Math.sin(t * 1.3) * 3})`}>
+      <path d="M -160 0 Q 0 60 160 0 L 130 -30 L -130 -30 Z" fill={sesuai('#8a4a2a', p)} stroke={GARIS} strokeWidth={5} strokeLinejoin="round" />
+      <line x1={0} y1={-30} x2={0} y2={-300} stroke={GARIS} strokeWidth={8} />
+      <path d="M 6 -290 Q 120 -170 6 -50 Z" fill={sesuai('#f0e6d0', p)} stroke={GARIS} strokeWidth={4} />
+      <path d="M -6 -260 Q -90 -170 -6 -70 Z" fill={sesuai('#c0392b', p)} stroke={GARIS} strokeWidth={4} />
+    </g>
+  );
+}
+
+function Pantai({p, t, k, id}: {p: Palet; t: number; k: Kamera; id: string}) {
+  const laut = sesuai('#2f7fb0', p, 0.15);
+  return (
+    <g>
+      <Lapisan d={0.05} k={k}>
+        <Langit p={p} t={t} id={id} />
+      </Lapisan>
+      <Lapisan d={0.12} k={k}>
+        <Awan x={100 + ((t * 7) % 1600) - 300} y={360} s={1.3} warna={campur('#ffffff', p.langit[1], 0.35)} op={0.8} />
+        <Awan x={900 - ((t * 4) % 1600) + 300} y={520} s={0.8} warna={campur('#ffffff', p.langit[1], 0.35)} op={0.6} />
+        <Pegunungan y={1020} tinggi={160} warna={sesuai('#6f8fb4', p, 0.55)} seed={31} puncak={2} />
+      </Lapisan>
+      <Lapisan d={0.25} k={k}>
+        <rect x={-700} y={1000} width={W + 1400} height={700} fill={laut} />
+        {p.bulan ? <rect x={680} y={1000} width={200} height={500} fill="#f7f3d6" opacity={0.12} /> : null}
+        {Array.from({length: 9}).map((_, i) => (
+          <path key={i} d={`M ${-600 + ((i * 260 + t * 30) % 2400)} ${1040 + (i % 4) * 70} q 30 -12 60 0`} stroke={nada(laut, 0.35)} strokeWidth={5} fill="none" strokeLinecap="round" />
+        ))}
+      </Lapisan>
+      <Lapisan d={0.45} k={k}>
+        <Perahu x={760} y={1180} s={0.6} p={p} t={t} />
+      </Lapisan>
+      <Lapisan d={1} k={k}>
+        {[0, 1, 2].map((i) => {
+          const y = 1400 + i * 30 + Math.sin(t * 1.5 + i) * 14;
+          return <path key={i} d={`M -700 ${y} Q 0 ${y - 40} 540 ${y} T ${W + 700} ${y} L ${W + 700} ${y + 30} L -700 ${y + 30} Z`} fill={i === 2 ? '#ffffff' : nada(laut, 0.2 + i * 0.15)} opacity={i === 2 ? 0.7 : 0.9} />;
+        })}
+        <path d={`M -700 1500 Q 540 1450 ${W + 700} 1510 L ${W + 700} ${H + 600} L -700 ${H + 600} Z`} fill={sesuai('#e8d29a', p)} />
+        <path d={`M -700 1640 Q 540 1600 ${W + 700} 1650 L ${W + 700} ${H + 600} L -700 ${H + 600} Z`} fill={sesuai('#d9bf80', p)} />
+        <Kelapa x={1080} y={1560} s={1.1} p={p} t={t} seed={8} />
+        <ellipse cx={160} cy={1700} rx={30} ry={12} fill={sesuai('#f2e0c0', p)} stroke={GARIS} strokeWidth={3} />
+      </Lapisan>
+    </g>
+  );
+}
+
+// ───────────────────────── PADANG (medan / lapangan terbuka) ─────────────────────────
+function Panji({x, y, s, warna, t, seed}: {x: number; y: number; s: number; warna: string; t: number; seed: number}) {
+  const k = Math.sin(t * 4 + seed) * 12;
+  return (
+    <g transform={`translate(${x} ${y}) scale(${s})`}>
+      <line x1={0} y1={0} x2={0} y2={-360} stroke={GARIS} strokeWidth={8} />
+      <path d={`M 0 -350 Q 70 ${-350 + k} 140 ${-330 + k} L 140 ${-250 + k} Q 70 ${-270 + k} 0 -260 Z`} fill={warna} stroke={GARIS} strokeWidth={4} />
+      <path d={`M 0 -310 Q 70 ${-310 + k} 140 ${-290 + k}`} stroke="#ffffff" strokeWidth={14} fill="none" />
+    </g>
+  );
+}
+
+function Padang({p, t, k, id}: {p: Palet; t: number; k: Kamera; id: string}) {
+  return (
+    <g>
+      <Lapisan d={0.05} k={k}>
+        <Langit p={p} t={t} id={id} />
+      </Lapisan>
+      <Lapisan d={0.12} k={k}>
+        <Awan x={300 + ((t * 9) % 1600) - 300} y={300} s={1.4} warna={campur('#ffffff', p.langit[1], 0.35)} op={0.75} />
+        <Pegunungan y={1080} tinggi={300} warna={sesuai('#8a90a8', p, 0.5)} seed={44} puncak={4} />
+      </Lapisan>
+      <Lapisan d={0.3} k={k}>
+        <path d={`M -700 1100 Q 300 1040 ${W + 700} 1110 L ${W + 700} 1400 L -700 1400 Z`} fill={sesuai('#a8b060', p, 0.25)} />
+        {Array.from({length: 10}).map((_, i) => (
+          <Panji key={i} x={-200 + i * 150} y={1130 + (i % 2) * 10} s={0.35} warna={sesuai(i % 2 ? '#c0392b' : '#d9a441', p)} t={t} seed={i} />
+        ))}
+      </Lapisan>
+      <Lapisan d={0.6} k={k}>
+        <path d={`M -700 1300 Q 540 1240 ${W + 700} 1310 L ${W + 700} 1600 L -700 1600 Z`} fill={sesuai('#b8a858', p)} />
+        <Panji x={120} y={1360} s={0.8} warna={sesuai('#c0392b', p)} t={t} seed={21} />
+        <Panji x={960} y={1340} s={0.7} warna={sesuai('#c0392b', p)} t={t} seed={22} />
+      </Lapisan>
+      <Lapisan d={1} k={k}>
+        <path d={`M -700 1480 Q 540 1430 ${W + 700} 1490 L ${W + 700} ${H + 600} L -700 ${H + 600} Z`} fill={sesuai('#c2a860', p)} />
+        <path d={`M -700 1620 Q 540 1580 ${W + 700} 1630 L ${W + 700} ${H + 600} L -700 ${H + 600} Z`} fill={sesuai('#a89048', p)} />
+        <Rumput y={1520} warna={sesuai('#8a8a3a', p)} seed={17} t={t} padat={70} tinggi={60} />
+      </Lapisan>
+    </g>
+  );
+}
+
+// ───────────────────────── CANDI ─────────────────────────
+function BangunanCandi({x, y, s, p}: {x: number; y: number; s: number; p: Palet}) {
+  const batu = sesuai('#8a8478', p);
+  const tingkat = [
+    [-300, 0, 600, 90],
+    [-250, -90, 500, 90],
+    [-200, -180, 400, 100],
+    [-150, -280, 300, 90],
+    [-100, -370, 200, 80],
+    [-55, -450, 110, 70],
+  ];
+  return (
+    <g transform={`translate(${x} ${y}) scale(${s})`}>
+      {tingkat.map(([tx, ty, w, h], i) => (
+        <g key={i}>
+          <rect x={tx} y={ty - h} width={w} height={h} fill={nada(batu, -i * 0.03)} stroke={GARIS} strokeWidth={5} />
+          <line x1={tx} y1={ty - h * 0.35} x2={tx + w} y2={ty - h * 0.35} stroke={nada(batu, -0.25)} strokeWidth={4} />
+        </g>
+      ))}
+      <path d="M -40 -520 Q 0 -640 40 -520 Z" fill={nada(batu, -0.1)} stroke={GARIS} strokeWidth={5} />
+      <rect x={-45} y={-90} width={90} height={90} fill={nada(batu, -0.5)} stroke={GARIS} strokeWidth={5} />
+      <path d="M -60 -90 Q 0 -150 60 -90" fill="none" stroke={GARIS} strokeWidth={6} />
+    </g>
+  );
+}
+
+function Candi({p, t, k, id}: {p: Palet; t: number; k: Kamera; id: string}) {
+  const batu = sesuai('#8a8478', p);
+  return (
+    <g>
+      <Lapisan d={0.05} k={k}>
+        <Langit p={p} t={t} id={id} />
+      </Lapisan>
+      <Lapisan d={0.15} k={k}>
+        <Pegunungan y={1080} tinggi={460} warna={sesuai('#6f86a4', p, 0.5)} seed={51} puncak={2} />
+        <rect x={-700} y={1000} width={W + 1400} height={160} fill={p.kabut} opacity={0.3} />
+      </Lapisan>
+      <Lapisan d={0.4} k={k}>
+        <rect x={-700} y={1150} width={W + 1400} height={400} fill={sesuai('#5f8a4a', p, 0.2)} />
+        <BangunanCandi x={540} y={1340} s={0.95} p={p} />
+        <Kelapa x={60} y={1300} s={0.7} p={p} t={t} seed={9} />
+      </Lapisan>
+      <Lapisan d={1} k={k}>
+        <rect x={-700} y={1480} width={W + 1400} height={H} fill={sesuai('#7a7468', p)} />
+        {Array.from({length: 40}).map((_, i) => (
+          <rect key={i} x={-700 + (i % 10) * 250 + (Math.floor(i / 10) % 2) * 125} y={1480 + Math.floor(i / 10) * 110} width={250} height={110} fill="none" stroke={nada(batu, -0.3)} strokeWidth={4} />
+        ))}
+        {[80, 1000].map((x, i) => (
+          <g key={i} transform={`translate(${x} 1520)`}>
+            <rect x={-50} y={-160} width={100} height={160} fill={batu} stroke={GARIS} strokeWidth={5} />
+            <circle cx={0} cy={-200} r={50} fill={nada(batu, 0.1)} stroke={GARIS} strokeWidth={5} />
+            <path d="M -20 -200 Q 0 -180 20 -200" stroke={GARIS} strokeWidth={4} fill="none" />
+          </g>
+        ))}
+      </Lapisan>
+    </g>
+  );
+}
+
 export const Latar: React.FC<{jenis: JenisLatar; waktu: Waktu; t: number; kamera: Kamera; id: string}> = ({jenis, waktu, t, kamera, id}) => {
   const p = PALET[waktu] ?? PALET.siang;
   switch (jenis) {
@@ -398,6 +628,14 @@ export const Latar: React.FC<{jenis: JenisLatar; waktu: Waktu; t: number; kamera
       return <HutanBambu p={p} t={t} k={kamera} id={id} />;
     case 'puncak':
       return <Puncak p={p} t={t} k={kamera} id={id} />;
+    case 'istana':
+      return <Istana p={p} t={t} k={kamera} id={id} />;
+    case 'pantai':
+      return <Pantai p={p} t={t} k={kamera} id={id} />;
+    case 'padang':
+      return <Padang p={p} t={t} k={kamera} id={id} />;
+    case 'candi':
+      return <Candi p={p} t={t} k={kamera} id={id} />;
     case 'desa':
     default:
       return <Desa p={p} t={t} k={kamera} id={id} />;
@@ -407,7 +645,7 @@ export const Latar: React.FC<{jenis: JenisLatar; waktu: Waktu; t: number; kamera
 /** Lapisan depan opsional (dipanggil setelah karakter) — untuk efek kedalaman. */
 export const LatarDepan: React.FC<{jenis: JenisLatar; waktu: Waktu; t: number; kamera: Kamera}> = ({jenis, waktu, t, kamera}) => {
   const p = PALET[waktu] ?? PALET.siang;
-  if (jenis === 'desa' || jenis === 'hutan-bambu')
+  if (jenis === 'desa' || jenis === 'hutan-bambu' || jenis === 'padang')
     return (
       <Lapisan d={1.25} k={kamera}>
         <Rumput y={H + 40} warna={nada(sesuai('#3f6b2a', p), -0.25)} seed={99} t={t} padat={36} tinggi={110} />

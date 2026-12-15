@@ -124,6 +124,14 @@ function RambutBelakang({d}: {d: DesainKarakter}) {
   const g = 4.5;
   if (d.gayaRambut === 'panjang')
     return <path d="M -88 -20 C -110 60 -100 150 -70 190 L 60 190 C 90 150 96 60 84 -20 Z" fill={d.rambut} stroke={GARIS} strokeWidth={g} />;
+  if (d.gayaRambut === 'sanggul')
+    return (
+      <g>
+        <circle cx={-72} cy={-58} r={40} fill={d.rambut} stroke={GARIS} strokeWidth={g} />
+        <path d="M -100 -70 Q -72 -96 -44 -70" fill="none" stroke={nada(d.rambut, 0.2)} strokeWidth={5} />
+        {d.kalung ? <circle cx={-46} cy={-92} r={8} fill={d.kalung} stroke={GARIS} strokeWidth={3} /> : null}
+      </g>
+    );
   if (d.gayaRambut === 'kepang')
     return (
       <g>
@@ -161,14 +169,107 @@ function RambutDepan({d, t}: {d: DesainKarakter; t: number}) {
           <rect x={-30} y={-90} width={32} height={10} rx={4} fill={d.bajuAksen} stroke={GARIS} strokeWidth={3} />
         </g>
       );
+    case 'pendek':
+      return (
+        <path d="M -94 14 C -106 -92 96 -122 98 -6 C 76 -50 36 -62 2 -58 C -36 -54 -72 -34 -94 14 Z" fill={r} stroke={GARIS} strokeWidth={g} strokeLinejoin="round" />
+      );
     case 'panjang':
     case 'kepang':
+    case 'sanggul':
       return (
         <path d="M -96 30 C -110 -100 100 -128 100 0 C 80 -36 40 -60 0 -46 C -30 -36 -60 -20 -76 20 Z" fill={r} stroke={GARIS} strokeWidth={g} strokeLinejoin="round" />
       );
     case 'botak':
     default:
       return <ellipse cx={-20} cy={-60} rx={26} ry={12} fill="#ffffff" opacity={0.25} transform="rotate(-20)" />;
+  }
+}
+
+/** Tutup kepala yang menutupi rambut bagian atas (rambut depan cukup digambar di sisi). */
+const tutupRapat = (d: DesainKarakter) => ['blangkon', 'peci', 'sorban', 'helm', 'kerudung'].includes(d.tutupKepala ?? 'tidak');
+
+function RambutSamping({d}: {d: DesainKarakter}) {
+  if (d.gayaRambut === 'botak' || d.tutupKepala === 'kerudung') return null;
+  return <path d="M -92 6 Q -98 -30 -84 -50 L -70 -30 Q -80 -10 -80 16 Z" fill={d.rambut} stroke={GARIS} strokeWidth={3.5} strokeLinejoin="round" />;
+}
+
+function TutupKepalaSvg({d, g}: {d: DesainKarakter; g: number}) {
+  const jenis = d.tutupKepala ?? 'tidak';
+  const emas = '#f2c14e';
+  switch (jenis) {
+    case 'mahkota': {
+      const c = d.warnaTutup ?? emas;
+      return (
+        <g>
+          <path d="M -72 -62 L -84 -150 L -44 -110 L -14 -170 L 16 -112 L 50 -168 L 70 -108 L 96 -146 L 82 -58 Q 6 -82 -72 -62 Z" fill={c} stroke={GARIS} strokeWidth={g} strokeLinejoin="round" />
+          <path d="M -74 -76 Q 6 -98 84 -72" fill="none" stroke={nada(c, -0.25)} strokeWidth={8} />
+          <circle cx={6} cy={-100} r={11} fill="#d6324a" stroke={GARIS} strokeWidth={3} />
+          <circle cx={-46} cy={-92} r={7} fill="#3fa7d6" stroke={GARIS} strokeWidth={3} />
+          <circle cx={58} cy={-90} r={7} fill="#3fa7d6" stroke={GARIS} strokeWidth={3} />
+          <circle cx={-14} cy={-170} r={6} fill={nada(c, 0.4)} stroke={GARIS} strokeWidth={2} />
+          <circle cx={50} cy={-168} r={6} fill={nada(c, 0.4)} stroke={GARIS} strokeWidth={2} />
+        </g>
+      );
+    }
+    case 'blangkon': {
+      const c = d.warnaTutup ?? '#4a2f22';
+      return (
+        <g>
+          <circle cx={-92} cy={-30} r={26} fill={c} stroke={GARIS} strokeWidth={g} />
+          <path d="M -96 -8 C -104 -112 100 -128 100 -10 Q 4 -46 -96 -8 Z" fill={c} stroke={GARIS} strokeWidth={g} strokeLinejoin="round" />
+          <path d="M -70 -60 Q 4 -96 80 -54 M -60 -34 Q 4 -62 74 -30" fill="none" stroke={nada(c, 0.35)} strokeWidth={5} strokeDasharray="10 8" />
+        </g>
+      );
+    }
+    case 'peci': {
+      const c = d.warnaTutup ?? '#1c1c22';
+      return (
+        <g>
+          <path d="M -78 -46 L -70 -122 Q 8 -140 86 -120 L 90 -44 Q 6 -62 -78 -46 Z" fill={c} stroke={GARIS} strokeWidth={g} strokeLinejoin="round" />
+          <path d="M -74 -110 Q 8 -126 88 -108" fill="none" stroke={nada(c, 0.25)} strokeWidth={4} />
+        </g>
+      );
+    }
+    case 'sorban': {
+      const c = d.warnaTutup ?? '#f3efe4';
+      return (
+        <g>
+          <ellipse cx={6} cy={-92} rx={104} ry={66} fill={c} stroke={GARIS} strokeWidth={g} />
+          <path d="M -90 -70 Q 6 -150 100 -90 M -80 -48 Q 10 -118 98 -60" fill="none" stroke={nada(c, -0.15)} strokeWidth={6} />
+          <path d="M -96 -60 Q 6 -40 104 -64 L 100 -40 Q 6 -20 -94 -36 Z" fill={nada(c, -0.06)} stroke={GARIS} strokeWidth={g} />
+        </g>
+      );
+    }
+    case 'helm': {
+      const c = d.warnaTutup ?? '#9aa3ad';
+      return (
+        <g>
+          <path d="M -98 -18 C -104 -130 104 -140 102 -16 L 108 -6 L -104 -6 Z" fill={c} stroke={GARIS} strokeWidth={g} strokeLinejoin="round" />
+          <path d="M -60 -96 Q 4 -128 70 -96" fill="none" stroke={nada(c, 0.4)} strokeWidth={6} />
+          <path d="M 4 -128 Q -30 -190 -86 -176 Q -40 -160 -10 -124 Z" fill={d.bajuAksen} stroke={GARIS} strokeWidth={g} strokeLinejoin="round" />
+          <rect x={-6} y={-132} width={20} height={20} rx={4} fill={emas} stroke={GARIS} strokeWidth={3} />
+        </g>
+      );
+    }
+    case 'caping': {
+      const c = d.warnaTutup ?? '#d9b46a';
+      return (
+        <g>
+          <path d="M -190 -52 L 6 -176 L 200 -52 Q 6 -30 -190 -52 Z" fill={c} stroke={GARIS} strokeWidth={g} strokeLinejoin="round" />
+          {[-120, -60, 0, 60, 120].map((x) => (
+            <line key={x} x1={6} y1={-170} x2={x + 6} y2={-48} stroke={nada(c, -0.2)} strokeWidth={3} />
+          ))}
+        </g>
+      );
+    }
+    case 'kerudung': {
+      const c = d.warnaTutup ?? d.bajuAksen;
+      return (
+        <path d="M -100 40 C -120 -120 116 -130 104 30 Q 92 -60 6 -70 Q -84 -64 -100 40 Z" fill={c} stroke={GARIS} strokeWidth={g} strokeLinejoin="round" />
+      );
+    }
+    default:
+      return null;
   }
 }
 
@@ -181,7 +282,11 @@ function Kepala({d, ekspresi, mulut, kedip, g, t}: {d: DesainKarakter; ekspresi:
   const kibar = Math.sin(t * 6) * 8;
   return (
     <g>
-      <RambutBelakang d={d} />
+      {d.tutupKepala === 'kerudung' ? (
+        <path d="M -104 -20 Q -130 120 -90 200 L 100 200 Q 128 120 104 -20 Z" fill={nada(d.warnaTutup ?? d.bajuAksen, -0.1)} stroke={GARIS} strokeWidth={g} />
+      ) : (
+        <RambutBelakang d={d} />
+      )}
       {/* telinga (sisi belakang) */}
       <ellipse cx={-84} cy={8} rx={14} ry={20} fill={d.kulit} stroke={GARIS} strokeWidth={g} />
       <circle cx={0} cy={0} r={90} fill={d.kulit} stroke={GARIS} strokeWidth={g} />
@@ -218,14 +323,31 @@ function Kepala({d, ekspresi, mulut, kedip, g, t}: {d: DesainKarakter; ekspresi:
         </g>
       ) : null}
       {d.jenggot === 'tipis' ? <path d="M -50 60 Q 16 110 80 56" fill="none" stroke={nada(d.rambut, -0.1)} strokeWidth={10} strokeLinecap="round" opacity={0.85} /> : null}
-      <RambutDepan d={d} t={t} />
-      {d.ikatKepala ? (
+      {tutupRapat(d) ? <RambutSamping d={d} /> : <RambutDepan d={d} t={t} />}
+      <TutupKepalaSvg d={d} g={g} />
+      {d.ikatKepala && !tutupRapat(d) ? (
         <g>
           <path d="M -90 -46 Q 6 -80 94 -50 L 92 -34 Q 6 -62 -90 -30 Z" fill={d.ikatKepala} stroke={GARIS} strokeWidth={g} strokeLinejoin="round" />
           <path d={`M -88 -40 Q -130 ${-32 + kibar} -160 ${-12 + kibar * 1.5}`} stroke={d.ikatKepala} strokeWidth={12} fill="none" strokeLinecap="round" />
           <path d={`M -88 -36 Q -126 ${-12 + kibar} -150 ${14 + kibar}`} stroke={nada(d.ikatKepala, -0.15)} strokeWidth={10} fill="none" strokeLinecap="round" />
         </g>
       ) : null}
+    </g>
+  );
+}
+
+// ───────── Jubah / kain panjang (menutupi kaki bagian atas) ─────────
+function Bawahan({d, g, t, gerak}: {d: DesainKarakter; g: number; t: number; gerak: number}) {
+  if (d.pakaian !== 'jubah' && d.pakaian !== 'kain') return null;
+  const ayun = Math.sin(t * 6) * 10 * gerak;
+  const warna = d.pakaian === 'jubah' ? d.baju : d.celana;
+  const panjang = d.pakaian === 'jubah' ? 128 : 118;
+  return (
+    <g>
+      <path d={`M -74 -10 L ${-92 + ayun} ${panjang} Q 0 ${panjang + 12} ${92 + ayun} ${panjang} L 74 -10 Z`} fill={warna} stroke={GARIS} strokeWidth={g} strokeLinejoin="round" />
+      {d.pakaian === 'kain'
+        ? [24, 56, 88].map((y) => <path key={y} d={`M ${-80 + ayun * (y / 128)} ${y} Q 0 ${y + 8} ${80 + ayun * (y / 128)} ${y}`} fill="none" stroke={d.bajuAksen} strokeWidth={5} strokeDasharray="14 8" />)
+        : <path d={`M 0 -10 L ${ayun * 0.5} ${panjang + 6}`} stroke={nada(warna, -0.25)} strokeWidth={5} />}
     </g>
   );
 }
@@ -242,6 +364,25 @@ function Badan({d, g, napas}: {d: DesainKarakter; g: number; napas: number}) {
       <path d="M 0 -116 L 0 -70" stroke={d.bajuAksen} strokeWidth={6} />
       <rect x={-70} y={-84} width={140} height={22} rx={8} fill={d.sabuk} stroke={GARIS} strokeWidth={g} />
       <path d="M 26 -64 L 18 -26 L 34 -30 L 38 -64 Z" fill={d.sabuk} stroke={GARIS} strokeWidth={3.5} strokeLinejoin="round" />
+      {d.pakaian === 'zirah' ? (
+        <g>
+          <path d="M -58 -170 Q -66 -120 -62 -88 L 62 -88 Q 66 -120 58 -170 Q 0 -150 -58 -170 Z" fill={d.bajuAksen} stroke={GARIS} strokeWidth={g} strokeLinejoin="round" />
+          {[-150, -126, -104].map((y) => (
+            <path key={y} d={`M -56 ${y} Q 0 ${y + 10} 56 ${y}`} fill="none" stroke={nada(d.bajuAksen, -0.3)} strokeWidth={4} />
+          ))}
+          <ellipse cx={-58} cy={-166} rx={30} ry={20} fill={nada(d.bajuAksen, 0.15)} stroke={GARIS} strokeWidth={g} />
+          <ellipse cx={58} cy={-166} rx={30} ry={20} fill={nada(d.bajuAksen, 0.15)} stroke={GARIS} strokeWidth={g} />
+        </g>
+      ) : null}
+      {d.selendang ? (
+        <path d="M -50 -176 L -34 -180 L 70 -70 L 60 -20 L 44 -24 L 52 -70 Z" fill={d.selendang} stroke={GARIS} strokeWidth={3.5} strokeLinejoin="round" />
+      ) : null}
+      {d.kalung ? (
+        <g>
+          <path d="M -30 -176 Q 0 -120 30 -176" fill="none" stroke={d.kalung} strokeWidth={8} strokeLinecap="round" />
+          <circle cx={0} cy={-136} r={9} fill={d.kalung} stroke={GARIS} strokeWidth={3} />
+        </g>
+      ) : null}
       {d.tambalan ? (
         <g>
           <rect x={-46} y={-140} width={30} height={26} fill={nada(d.baju, 0.25)} stroke={GARIS} strokeWidth={3} transform="rotate(-8 -31 -127)" />
@@ -306,6 +447,11 @@ export const Karakter: React.FC<PropsKarakter> = ({desain: d, ekspresi, aksi, t,
           <KakiSvg x={24} y={hipY} k={p.kakiDepan} d={d} g={g} />
         </g>
       )}
+      {!roh ? (
+        <g transform={`translate(0 ${hipY})`}>
+          <Bawahan d={d} g={g} t={t} gerak={['berjalan', 'berlari'].includes(aksi) ? 1 : 0.15} />
+        </g>
+      ) : null}
       <g transform={`translate(0 ${hipY}) rotate(${p.badan})`}>
         <Badan d={d} g={g} napas={p.napas} />
         <g transform={`translate(4 ${-180 * p.napas}) rotate(${p.kepala}) translate(6 -86)`}>

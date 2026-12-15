@@ -148,6 +148,29 @@ npm run naskah -- --daftar
 npm run buat -- --naskah <id-naskah>
 ```
 
+### 🎭 Tokoh, pakaian & tempat otomatis untuk setiap cerita baru
+
+Setiap cerita baru otomatis mendapat tokoh dan tempat yang sesuai naskahnya. Anda tidak perlu mengatur apa pun.
+
+- **Tokoh dicari dari naskah**, termasuk tokoh yang hanya disebut narator (misalnya "Patih Gajah Mada", "Ratu Tribhuwana", "Raja Hayam Wuruk").
+- **Penampilan ditiru dari peran tokoh:**
+  - raja dan ratu memakai mahkota, kain panjang, dan kalung emas;
+  - patih memakai blangkon (dan zirah bila ia prajurit);
+  - prajurit memakai helm dan zirah;
+  - ulama memakai sorban atau peci dan jubah;
+  - petani dan nelayan memakai caping;
+  - putri memakai sanggul;
+  - pertapa memakai jubah dan berjenggot;
+  - hantu tampil tembus cahaya.
+  Warna setiap tokoh berbeda. Tokoh yang sama selalu tampil sama di video berikutnya.
+- **Tempat dipilih dari isi naskah.** Pilihannya: desa, gua, hutan bambu, puncak, **istana**, **pantai/laut**, **padang/medan perang**, dan **candi**.
+- Tokoh baru tersimpan di `pustaka/karakter/` dan bisa diubah di tab **Pustaka**. Di sana ada pilihan tutup kepala, pakaian, kalung, dan selendang.
+- Kalau ada key Claude, Claude yang merancang tokohnya. Tanpa key, perancang otomatis yang bekerja.
+
+### 🔄 Memperbarui tanpa kehilangan proyek
+
+Klik dua kali **`PERBARUI.bat`**. Aplikasi akan mengunduh versi terbaru dan hanya mengganti file aplikasi. Yang **tidak** disentuh: `.env`, `proyek\`, `naskah\`, karakter buatan Anda, `cache\`, dan `alat\`.
+
 ## 3. Dashboard studio
 
 ```bash

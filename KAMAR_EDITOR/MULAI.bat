@@ -35,6 +35,7 @@ set "PASANG="
 if not exist "%DIR%\app\node_modules\.bin\tsx.cmd" set "PASANG=1"
 if not exist "%DIR%\app\node_modules\remotion\package.json" set "PASANG=1"
 if /i "%~1"=="pasang" set "PASANG=1"
+if exist "%DIR%\cache\perlu-pasang" set "PASANG=1"
 if not defined PASANG goto :sesudah_pasang
 echo.
 echo Memasang paket aplikasi... (beberapa menit, JANGAN tutup jendela ini)
@@ -59,6 +60,7 @@ popd
 pause
 exit /b 1
 :pasang_ok
+if exist "%DIR%\cache\perlu-pasang" del /q "%DIR%\cache\perlu-pasang"
 call npm run siapkan
 popd
 :sesudah_pasang

@@ -83,3 +83,9 @@ Keputusan yang diambil selama membangun aplikasi (tanpa bertanya ke user). Entri
   Search API juga tidak dipakai karena butuh key & pengaturan terpisah. Tanpa key Claude:
   Wikipedia bahasa Indonesia (API publik gratis), kalimat dipilih berdasarkan bobot peristiwa + awal/akhir cerita
   sampai pas durasi; atribusi CC BY-SA dicantumkan.
+
+- **Tokoh & latar otomatis per cerita.** Sebelumnya sutradara lokal memetakan semua tokoh ke 3 karakter pustaka (raka/kakek-roh/bandit), dan latarnya hanya 4. Sekarang tokoh dicari dari naskah (dialog + nama bergelar yang disebut narator) dan dirancang dari perannya (shared/desainOtomatis.ts).
+  - Desainnya deterministik per nama, jadi tokoh tetap konsisten antar video.
+  - Karakter SVG kini punya tutup kepala (mahkota, blangkon, caping, peci, sorban, helm, kerudung), pakaian (jubah, kain, zirah), kalung, selendang, serta rambut sanggul dan pendek.
+  - Ada 4 latar baru: istana, pantai, padang, candi.
+  - Pembaruan memakai PERBARUI.bat (robocopy tanpa menyentuh .env, proyek, dan naskah), agar proyek pengguna tidak hilang.

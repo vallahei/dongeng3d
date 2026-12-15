@@ -3,6 +3,7 @@
 // 2) Bila tidak → penulis lokal berbasis kerangka cerita (gratis & offline, hasil lebih generik).
 import Anthropic from '@anthropic-ai/sdk';
 import type {DesainKarakter, Storyboard, Adegan} from '../shared/tipe';
+import {SKEMA_DESAIN, rancangKarakter, slugNama} from '../shared/desainOtomatis';
 import {AKSI, EKSPRESI, GERAK_KAMERA, LATAR, PARTIKEL, PROPERTI, TRANSISI, WAKTU} from '../shared/tipe';
 import {normalisasi, storyboardKosong} from '../shared/storyboard';
 import {PRESET} from '../shared/preset';
@@ -70,7 +71,8 @@ Balas HANYA dengan satu objek JSON (tanpa teks lain) berbentuk:
 
 Aturan visual: maksimal 2 tokoh per adegan; tokoh yang bicara diberi "bicara": true; variasikan gerak kamera & transisi; pakai "kilat" untuk momen kejutan, "guncang" untuk aksi; partikel sesuai suasana. SFX hanya untuk momen penting (maks ${r.sfxMaks} di seluruh video).
 
-DesainKarakter = {"id": kebab-case, "nama", "deskripsi", "kulit": hex, "rambut": hex, "gayaRambut": "acak"|"ikat"|"panjang"|"botak"|"kepang", "jenggot"?: "tidak"|"panjang"|"tipis", "baju": hex, "bajuAksen": hex, "celana": hex, "sepatu": hex, "sabuk": hex, "ikatKepala"?: hex, "topeng"?: boolean, "tambalan"?: boolean, "mata": hex, "tembus"?: boolean (roh/hantu)}.
+${SKEMA_DESAIN}
+Untuk setiap cerita baru, rancang tokoh-tokohnya sendiri lewat desainBaru (tiru penampilan, pakaian & aksesoris tokoh dalam cerita); pakai id pustaka hanya bila tokohnya memang sama.
 
 Tokoh yang sudah ada di pustaka (pakai ulang bila cocok supaya konsisten antar video):
 ${pustaka.map((d) => `- ${d.id}: ${d.nama} — ${d.deskripsi ?? ''}`).join('\n')}`;
@@ -217,7 +219,28 @@ function tulisHororLokal(ide: string, gaya: string, r: RencanaDurasi): HasilPenu
   const adegan = perpanjang(dasar, [{sebelum: dasar.length - 2, bank}], r);
   const judul = kapital(topik.split(/\s+/).slice(0, 6).join(' '));
   const sb = normalisasi({...storyboardKosong(judul, ide, gaya), adegan: adegan as Adegan[], karakter: [pro, hantu], thumbnail: {adegan: Math.max(0, adegan.indexOf(dasar[5])), teks: judul}});
-  return {storyboard: sb, naskah: naskahDariStoryboard(sb), desainBaru: [], sumber: 'lokal'};
+  const desainBaru = tokohKhusus(sb, ide, {[pro]: ['Raka', 'pemuda desa', 'raka'], [hantu]: ['Sosok Arwah', 'hantu arwah tua', 'arwah']});
+  return {storyboard: sb, naskah: naskahDariStoryboard(sb), desainBaru, sumber: 'lokal'};
+}
+
+
+/** Ganti tokoh kerangka (raka/kakek-roh/bandit) dengan tokoh yang dirancang khusus untuk ide ini. */
+function tokohKhusus(sb: Storyboard, ide: string, peran: Record<string, [string, string, string?]>): DesainKarakter[] {
+  const dasar = slugNama(sb.judul).slice(0, 28);
+  const baru: DesainKarakter[] = [];
+  const peta: Record<string, string> = {};
+  for (const [lama, [nama, petunjuk, kunci]] of Object.entries(peran)) {
+    // ide cerita hanya dipakai sebagai konteks cadangan (agar guru/musuh tidak ikut menjadi "putri", dst.)
+    const d = rancangKarakter(nama, petunjuk, `${dasar}-${kunci ?? slugNama(nama).slice(0, 18)}`, lama === 'raka' ? ide : '');
+    baru.push(d);
+    peta[lama] = d.id;
+  }
+  for (const a of sb.adegan) {
+    for (const k of a.karakter) k.id = peta[k.id] ?? k.id;
+    a.pembicara = peta[a.pembicara] ?? a.pembicara;
+  }
+  sb.karakter = sb.karakter.map((id) => peta[id] ?? id);
+  return baru;
 }
 
 export function tulisLokal(ide: string, gayaDiminta: string | undefined, r: RencanaDurasi): HasilPenulis {
@@ -271,7 +294,12 @@ export function tulisLokal(ide: string, gayaDiminta: string | undefined, r: Renc
   const adegan = perpanjang(dasar, [{sebelum: 6, bank: latihan}, {sebelum: dasar.length - 1, bank: klimaks}], r);
   const judul = predikat ? Subjek.split(' ').slice(0, 5).join(' ') : kapital(topik.split(/\s+/).slice(0, 6).join(' '));
   const sb = normalisasi({...storyboardKosong(judul, ide, gaya), adegan: adegan as Adegan[], karakter: [pro, mentor, musuh], thumbnail: {adegan: Math.max(0, adegan.indexOf(dasar[8])), teks: judul}});
-  return {storyboard: sb, naskah: naskahDariStoryboard(sb), desainBaru: [], sumber: 'lokal'};
+  const desainBaru = tokohKhusus(sb, ide, {
+    [pro]: [kapital(subjek.replace(/^(seorang|seekor|sebuah|si|sang)\s+/i, '')).slice(0, 40) || 'Tokoh Utama', subjek, 'utama'],
+    [mentor]: ['Roh Guru', 'roh arwah kakek guru sakti', 'guru'],
+    [musuh]: ['Sang Musuh', 'penjahat musuh', 'musuh'],
+  });
+  return {storyboard: sb, naskah: naskahDariStoryboard(sb), desainBaru, sumber: 'lokal'};
 }
 
 export function naskahDariStoryboard(sb: Storyboard): string {

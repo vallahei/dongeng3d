@@ -1,0 +1,253 @@
+// Perancang karakter otomatis: dari nama + peran/petunjuk (mis. "patih", "putri", "nelayan")
+// dibuat DesainKarakter baru — pakaian, tutup kepala, rambut & warna berbeda untuk tiap tokoh.
+// Deterministik: nama yang sama selalu menghasilkan desain yang sama (konsisten antar video).
+import type {DesainKarakter, JenisLatar} from './tipe';
+
+function hash(s: string): number {
+  let h = 2166136261;
+  for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
+  return h >>> 0;
+}
+
+function acak(seed: number) {
+  let s = seed >>> 0;
+  return () => {
+    s = (s * 1664525 + 1013904223) >>> 0;
+    return s / 4294967296;
+  };
+}
+
+const KULIT = ['#f1c79e', '#e8b98c', '#e0a878', '#d29a6a', '#c68a5a', '#b07548', '#9a6640'];
+const RAMBUT = ['#1a1210', '#2a1b14', '#3b2417', '#20160f', '#4a2c1a'];
+const MATA = ['#3a2412', '#4a2c17', '#2b1d12', '#5a3a1e'];
+
+export type Arketipe =
+  | 'raja'
+  | 'ratu'
+  | 'pangeran'
+  | 'putri'
+  | 'patih'
+  | 'prajurit'
+  | 'pendekar'
+  | 'ulama'
+  | 'pertapa'
+  | 'petani'
+  | 'nelayan'
+  | 'saudagar'
+  | 'penjahat'
+  | 'roh'
+  | 'rakyat';
+
+const R = (re: string) => new RegExp(`\\b(${re})`, 'gi');
+const POLA: Array<[Arketipe, RegExp]> = [
+  ['roh', R('roh|hantu|arwah|siluman|jin|genderuwo|kuntilanak|penunggu|makhluk gaib|dewa|dewi|bidadari|peri\\b')],
+  ['penjahat', R('penjahat|perampok|bandit|begal|pencuri|penyamun|bajak laut|perompak|pembunuh|preman|musuh|antagonis|jahat')],
+  ['ratu', R('ratu|permaisuri|maharani|baginda ratu')],
+  ['raja', R('raja|prabu|sultan|baginda|maharaja|sri baginda|sunan amangkurat|kaisar')],
+  ['putri', R('putri|tuan putri|dewi sri|puteri')],
+  ['pangeran', R('pangeran|putra mahkota|raden')],
+  ['patih', R('mahapatih|patih|adipati|tumenggung|menteri|bupati|demang|bangsawan|ningrat|penasihat|senopati')],
+  ['prajurit', R('prajurit|panglima|pasukan|tentara|bhayangkara|ksatria|kesatria|laskar|hulubalang|pengawal|serdadu|jenderal|pahlawan')],
+  ['pendekar', R('pendekar|jawara|pesilat|murid|pemburu|kelana')],
+  ['ulama', R('ulama|sunan|wali|kyai|kiai|syekh|ustaz|ustadz|haji|imam|santri')],
+  ['pertapa', R('pertapa|resi|begawan|empu|mpu|petapa|guru|dukun|tabib|kakek sakti|orang tua sakti')],
+  ['nelayan', R('nelayan|pelaut|anak laut|tukang perahu|pelayar')],
+  ['petani', R('petani|penggembala|peladang|penebang|pencari kayu|buruh|miskin|yatim|janda miskin')],
+  ['saudagar', R('saudagar|pedagang|juragan|orang kaya|hartawan|kaya raya|tuan tanah|nakhoda')],
+];
+
+const PEREMPUAN = R(
+  'ratu|putri|puteri|dewi|ibu|ibunya|nenek|gadis|perempuan|wanita|nyai|nyi|mbok|bibi|permaisuri|dayang|istri|istrinya|janda|bidadari|dara|anak perempuan|kakak perempuan|adik perempuan|ratu|srikandi|kuntilanak|si cantik',
+);
+const TUA = R('kakek|nenek|tua|sepuh|renta|resi|begawan|empu|mpu|eyang|mbah|pertapa|orang tua|lanjut usia');
+const ANAK = R('anak kecil|bocah|si kecil|anak-anak|balita|cilik');
+const AKHIRAN_PEREMPUAN = /(wati|sari|ningsih|ningrum|ayu|asih|dewi|rini|yanti|ratih|kencana|wulan|ningtyas)$/i;
+
+/** Tebak arketipe dari peran/deskripsi/konteks. */
+const hitung = (re: RegExp, s: string) => (s.match(re) ?? []).length;
+const cocok = (re: RegExp, s: string) => hitung(re, s) > 0;
+
+/** Tebak arketipe dari peran/deskripsi/konteks: arketipe yang paling sering disebut menang. */
+export function tebakArketipe(petunjuk: string): Arketipe {
+  let terbaik: Arketipe = 'rakyat';
+  let maks = 0;
+  for (const [a, re] of POLA) {
+    const n = hitung(re, petunjuk);
+    if (n > maks) [terbaik, maks] = [a, n];
+  }
+  return terbaik;
+}
+
+const LELAKI = /\b(ayah|bapak|kakek|paman|pak|raja|pangeran|patih|mahapatih|lelaki|laki-laki|pria|putra|anak laki|prabu|sultan|sunan|kyai|kiai|ki|resi|empu|mpu|pemuda|tuan)\b/gi;
+
+export function tebakPerempuan(nama: string, petunjuk: string): boolean {
+  if (cocok(LELAKI, nama)) return false;
+  if (cocok(PEREMPUAN, nama) || AKHIRAN_PEREMPUAN.test(nama.trim().split(/\s+/)[0] ?? '')) return true;
+  return hitung(PEREMPUAN, petunjuk) > hitung(LELAKI, petunjuk);
+}
+
+const pilih = <T,>(xs: readonly T[], r: () => number): T => xs[Math.floor(r() * xs.length) % xs.length];
+
+interface Palet {
+  baju: string[];
+  aksen: string[];
+  celana: string[];
+}
+
+const PALET: Record<Arketipe, Palet> = {
+  raja: {baju: ['#7a1f3d', '#5b2a86', '#8e2a1f', '#1f4e79'], aksen: ['#f2c14e', '#e8b04a'], celana: ['#3a2a1a', '#4a2b5a', '#6b3a1a']},
+  ratu: {baju: ['#9b2d5a', '#6a2c91', '#1f6b5a', '#a8323e'], aksen: ['#f2c14e', '#f6d27a'], celana: ['#5a2a3a', '#3b2a5a', '#6b3a1a']},
+  pangeran: {baju: ['#1f5f8b', '#2d7a4f', '#7a3b1f', '#4a2f7a'], aksen: ['#f2c14e', '#e0c070'], celana: ['#2a2a3a', '#3a2a1a']},
+  putri: {baju: ['#e07aa0', '#c45cb0', '#5fb0c9', '#f0a35e', '#8fcf8a'], aksen: ['#f6d27a', '#ffffff', '#f2c14e'], celana: ['#7a3a5a', '#5a3a7a', '#6b4a2e']},
+  patih: {baju: ['#2f3e5c', '#5a3a22', '#3d5a3a', '#6a2a2a'], aksen: ['#d9a441', '#c89b3c'], celana: ['#4a3420', '#2e2a24', '#5a4026']},
+  prajurit: {baju: ['#6a2a22', '#3a4a2a', '#2a3a5a', '#5a3a2a'], aksen: ['#8d939c', '#a7a08a', '#7d6a4a'], celana: ['#2e2a24', '#3a2a1a']},
+  pendekar: {baju: ['#2a2a2a', '#1f4a5a', '#5a2a2a', '#3a5a3a', '#e8e2d0'], aksen: ['#c0392b', '#d9a441', '#2a2a2a'], celana: ['#1e1e24', '#3a2a1a']},
+  ulama: {baju: ['#f3efe4', '#e8e2d0', '#d9e4d0'], aksen: ['#2d6a4f', '#3a5a7a'], celana: ['#f3efe4', '#d0c8b4']},
+  pertapa: {baju: ['#c97b2a', '#8a6a4a', '#e0d4b8', '#6a7a5a'], aksen: ['#5a3a22', '#c0392b'], celana: ['#6a4a2a', '#8a6a4a']},
+  petani: {baju: ['#a9825a', '#6b7a4a', '#8a6a4a', '#5a6a7a'], aksen: ['#6b4a2e', '#4a3a2a'], celana: ['#4b3a2a', '#2e2a24']},
+  nelayan: {baju: ['#3f6f8f', '#5a8aa0', '#a9825a', '#2f5a6a'], aksen: ['#d9b46a', '#6b4a2e'], celana: ['#2e3a4a', '#4b3a2a']},
+  saudagar: {baju: ['#1f6b5a', '#7a4a1f', '#2d4a7a', '#7a1f4a'], aksen: ['#f2c14e', '#d9a441'], celana: ['#2a2a2a', '#3a2a1a']},
+  penjahat: {baju: ['#2a2a32', '#3a2222', '#22302a'], aksen: ['#6a1a1a', '#1a1a1a', '#4a3a2a'], celana: ['#1a1a1e', '#2a2420']},
+  roh: {baju: ['#cfefff', '#e8f6ff', '#d8ffe8', '#efe0ff'], aksen: ['#8ff3ff', '#bde0ff'], celana: ['#cfefff', '#e0eaff']},
+  rakyat: {baju: ['#c0623a', '#3a7a5a', '#4a6a9a', '#9a6a3a', '#7a4a7a', '#5a8a4a', '#b0503a'], aksen: ['#6b4a2e', '#2a2a2a', '#d9a441'], celana: ['#3a2a1a', '#2e2a24', '#4b3a2a', '#2a3242']},
+};
+
+export function slugNama(s: string): string {
+  return (
+    s
+      .toLowerCase()
+      .normalize('NFKD')
+      .replace(/[^\w\s-]/g, '')
+      .trim()
+      .replace(/[\s_]+/g, '-')
+      .replace(/-+/g, '-')
+      .slice(0, 40) || 'tokoh'
+  );
+}
+
+/**
+ * Rancang desain karakter baru.
+ * @param nama nama tokoh (mis. "Gajah Mada")
+ * @param petunjuk peran/deskripsi/konteks kalimat (mis. "mahapatih Majapahit, prajurit")
+ */
+export function rancangKarakter(nama: string, petunjuk = '', id?: string, konteks = ''): DesainKarakter {
+  // petunjuk = peran/deskripsi (diutamakan); konteks = kalimat naskah yang menyebut tokoh (cadangan)
+  let arketipe = tebakArketipe(`${nama} ${petunjuk}`);
+  if (arketipe === 'rakyat' && konteks) arketipe = tebakArketipe(konteks);
+  if (konteks) petunjuk = `${petunjuk} ${arketipe === 'rakyat' ? konteks : ''}`;
+  const teks = `${nama} ${petunjuk}`;
+  const perempuan = arketipe === 'ratu' || arketipe === 'putri' || (arketipe !== 'raja' && arketipe !== 'pangeran' && tebakPerempuan(nama, petunjuk));
+  const tua = cocok(TUA, teks) || arketipe === 'pertapa';
+  const anak = cocok(ANAK, teks) && !tua;
+  const r = acak(hash((id ?? nama).toLowerCase()));
+  const p = PALET[arketipe];
+  const baju = pilih(p.baju, r);
+  const d: DesainKarakter = {
+    id: id ?? slugNama(nama),
+    nama,
+    deskripsi: `Dirancang otomatis (${arketipe}${perempuan ? ', perempuan' : ''}${tua ? ', tua' : ''}${anak ? ', anak' : ''}).`,
+    kulit: pilih(KULIT, r),
+    rambut: tua ? pilih(['#d8d8d4', '#bdbdb8', '#e8e6e0'], r) : pilih(RAMBUT, r),
+    gayaRambut: perempuan ? pilih(['panjang', 'sanggul', 'kepang'] as const, r) : pilih(['acak', 'pendek', 'ikat', 'pendek'] as const, r),
+    jenggot: 'tidak',
+    baju,
+    bajuAksen: pilih(p.aksen, r),
+    celana: pilih(p.celana, r),
+    sepatu: pilih(['#3a2618', '#2a1d14', '#4a3020', '#1e1a18'], r),
+    sabuk: pilih(['#7a2e22', '#d9a441', '#2a2a2a', '#5a3a22', '#2d6a4f'], r),
+    mata: pilih(MATA, r),
+    tutupKepala: 'tidak',
+    pakaian: 'baju',
+  };
+  if (anak) d.tinggi = 0.78;
+  if (tua && !perempuan) d.jenggot = r() < 0.6 ? 'panjang' : 'tipis';
+  if (tua && perempuan) d.gayaRambut = 'sanggul';
+
+  switch (arketipe) {
+    case 'raja':
+      Object.assign(d, {tutupKepala: 'mahkota', pakaian: 'kain', kalung: '#f2c14e', selendang: pilih(['#f2c14e', '#d6324a', '#ffffff'], r), sabuk: '#f2c14e'});
+      if (!tua && r() < 0.5) d.jenggot = 'tipis';
+      break;
+    case 'ratu':
+    case 'putri':
+      Object.assign(d, {tutupKepala: 'mahkota', pakaian: 'kain', kalung: '#f2c14e', gayaRambut: 'sanggul', selendang: pilih(['#f6d27a', '#ffffff', '#e07aa0'], r)});
+      if (arketipe === 'putri' && r() < 0.5) Object.assign(d, {tutupKepala: 'tidak', gayaRambut: 'panjang'});
+      break;
+    case 'pangeran':
+      Object.assign(d, {tutupKepala: 'mahkota', warnaTutup: '#e0c070', pakaian: 'kain', kalung: '#f2c14e', gayaRambut: 'panjang'});
+      break;
+    case 'patih':
+      Object.assign(d, {tutupKepala: 'blangkon', warnaTutup: pilih(['#4a2f22', '#2a2a3a', '#5a3a1a'], r), pakaian: 'kain', selendang: pilih(['#d9a441', '#c0392b', '#2d6a4f'], r), kalung: '#d9a441'});
+      if (/prajurit|perang|pasukan|panglima|senopati|menaklukkan|sumpah|bhayangkara/i.test(`${petunjuk} ${konteks}`)) Object.assign(d, {pakaian: 'zirah', bajuAksen: '#b8a46a'});
+      if (!tua && r() < 0.5) d.jenggot = 'tipis';
+      break;
+    case 'prajurit':
+      Object.assign(d, {tutupKepala: 'helm', pakaian: 'zirah', warnaTutup: pilih(['#9aa3ad', '#b8a46a', '#8d7a5a'], r)});
+      break;
+    case 'pendekar':
+      Object.assign(d, {ikatKepala: pilih(['#c0392b', '#2a2a2a', '#d9a441', '#1f4a8a'], r), gayaRambut: perempuan ? 'ikat' : pilih(['acak', 'ikat'] as const, r)});
+      break;
+    case 'ulama':
+      Object.assign(d, {tutupKepala: r() < 0.55 ? 'sorban' : 'peci', pakaian: 'jubah', jenggot: perempuan ? 'tidak' : 'tipis'});
+      if (perempuan) Object.assign(d, {tutupKepala: 'kerudung', warnaTutup: pilih(['#ffffff', '#2d6a4f', '#3a5a7a'], r)});
+      break;
+    case 'pertapa':
+      Object.assign(d, {pakaian: 'jubah', gayaRambut: r() < 0.5 ? 'botak' : 'ikat'});
+      if (!perempuan) d.jenggot = 'panjang';
+      break;
+    case 'petani':
+      Object.assign(d, {tambalan: true, tutupKepala: r() < 0.6 ? 'caping' : 'tidak'});
+      if (perempuan) d.pakaian = 'kain';
+      break;
+    case 'nelayan':
+      Object.assign(d, {tutupKepala: 'caping', warnaTutup: '#c9a45a', tambalan: r() < 0.5});
+      break;
+    case 'saudagar':
+      Object.assign(d, {tutupKepala: perempuan ? 'tidak' : 'peci', kalung: '#f2c14e', pakaian: perempuan ? 'kain' : 'baju', sabuk: '#f2c14e'});
+      break;
+    case 'penjahat':
+      Object.assign(d, {topeng: r() < 0.6, ikatKepala: r() < 0.5 ? '#1a1a1a' : undefined, gayaRambut: perempuan ? 'panjang' : 'acak', jenggot: perempuan ? 'tidak' : 'tipis'});
+      break;
+    case 'roh':
+      Object.assign(d, {tembus: true, pakaian: 'jubah', kulit: '#dfe9f2', rambut: perempuan ? '#1a1a2a' : '#e8f0f8', gayaRambut: perempuan ? 'panjang' : d.gayaRambut});
+      break;
+    default:
+      if (perempuan) {
+        d.pakaian = 'kain';
+        if (r() < 0.3) Object.assign(d, {tutupKepala: 'kerudung', warnaTutup: pilih(['#d07a9a', '#5a8aa0', '#e0c070', '#ffffff'], r)});
+      } else if (r() < 0.35) d.ikatKepala = pilih(['#c0392b', '#2a2a2a', '#d9a441', '#1f6b5a'], r);
+  }
+  if (perempuan) d.jenggot = 'tidak';
+  if (d.tutupKepala === 'tidak') delete d.tutupKepala;
+  return d;
+}
+
+// ───────── Latar dari teks ─────────
+const POLA_LATAR: Array<[JenisLatar, RegExp]> = [
+  ['gua', /\b(gua|goa|terowongan|liang)\b/i],
+  ['candi', /\b(candi|kuil|pura|petilasan|makam|prasasti|arca|pertapaan|biara|vihara|keramat|altar|pemujaan)\b/i],
+  ['istana', /\b(istana|keraton|kraton|kedaton|singgasana|takhta|tahta|balairung|pendopo|paseban|ibu ?kota kerajaan|di hadapan (sang )?(raja|ratu|prabu))\b/i],
+  ['pantai', /\b(pantai|laut|lautan|samudra|samudera|kapal|perahu|berlayar|pelabuhan|ombak|dermaga|teluk|nelayan|danau|sungai|selat|bahtera|armada)\b/i],
+  ['padang', /\b(perang|pertempuran|medan|bertempur|menyerbu|menyerang kerajaan|ekspedisi|menaklukkan|penaklukan|pemberontakan|memberontak|padang|sabana|lapangan|alun-alun|pasukan)\b/i],
+  ['hutan-bambu', /\b(hutan|rimba|bambu|pepohonan|belantara)\b/i],
+  ['puncak', /\b(gunung|puncak|tebing|bukit|lereng|kawah)\b/i],
+  ['desa', /\b(desa|rumah|kampung|pasar|pintu|halaman|sawah|gubuk|jendela|dusun|ladang|dapur)\b/i],
+];
+
+/** Latar yang cocok dengan sebuah kalimat (atau undefined bila tidak ada petunjuk). */
+export function latarDariTeks(s: string): JenisLatar | undefined {
+  return POLA_LATAR.find(([, re]) => re.test(s))?.[0];
+}
+
+/** Latar yang paling sering disebut di seluruh teks — untuk latar pembuka cerita. */
+export function latarDominan(teks: string[], cadangan: JenisLatar = 'desa'): JenisLatar {
+  const n = new Map<JenisLatar, number>();
+  for (const s of teks) for (const [l, re] of POLA_LATAR) if (re.test(s)) n.set(l, (n.get(l) ?? 0) + 1);
+  let terbaik = cadangan;
+  let maks = 0;
+  for (const [l, k] of n) if (k > maks) [terbaik, maks] = [l, k];
+  return terbaik;
+}
+
+export const SKEMA_DESAIN = `DesainKarakter = {"id": kebab-case (sama dengan id tokoh), "nama", "deskripsi", "kulit": hex, "rambut": hex, "gayaRambut": "acak"|"ikat"|"panjang"|"botak"|"kepang"|"sanggul"|"pendek", "jenggot"?: "tidak"|"panjang"|"tipis", "baju": hex, "bajuAksen": hex, "celana": hex, "sepatu": hex, "sabuk": hex, "ikatKepala"?: hex, "tutupKepala"?: "mahkota"|"blangkon"|"caping"|"peci"|"sorban"|"helm"|"kerudung", "warnaTutup"?: hex, "pakaian"?: "baju"|"jubah"|"kain"|"zirah", "kalung"?: hex, "selendang"?: hex, "topeng"?: boolean, "tambalan"?: boolean, "mata": hex, "tinggi"?: 0.7..1.2, "tembus"?: boolean (roh/hantu)}.
+Buat desain yang SESUAI tokoh & zamannya (raja: mahkota + kain + kalung; patih: blangkon; prajurit: helm + zirah; ulama: sorban/peci + jubah; petani/nelayan: caping; putri/ratu: sanggul/mahkota + kain), dan beri warna berbeda tiap tokoh.`;

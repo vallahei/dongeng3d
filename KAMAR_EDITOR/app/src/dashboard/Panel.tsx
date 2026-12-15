@@ -1,5 +1,6 @@
 import React, {useEffect, useRef, useState} from 'react';
 import type {DesainKarakter, Storyboard} from '../shared/tipe';
+import {GAYA_RAMBUT, PAKAIAN, TUTUP_KEPALA} from '../shared/tipe';
 import {api, type DataProyek, type Meta, type Status, type Voice} from './api';
 import {Geser, Pilih} from './EditorAdegan';
 
@@ -179,6 +180,7 @@ const WARNA_KARAKTER: Array<[keyof DesainKarakter, string]> = [
   ['sabuk', 'Sabuk'],
   ['sepatu', 'Sepatu'],
   ['mata', 'Mata'],
+  ['warnaTutup', 'Tutup kepala'],
 ];
 
 export const PanelPustaka: React.FC<{meta: Meta}> = ({meta}) => {
@@ -223,8 +225,12 @@ export const PanelPustaka: React.FC<{meta: Meta}> = ({meta}) => {
             </label>
           </div>
           <div className="dua">
-            <Pilih label="Gaya rambut" nilai={edit.gayaRambut} opsi={['acak', 'ikat', 'panjang', 'botak', 'kepang']} ubah={(v) => setEdit({...edit, gayaRambut: v as DesainKarakter['gayaRambut']})} />
+            <Pilih label="Gaya rambut" nilai={edit.gayaRambut} opsi={[...GAYA_RAMBUT]} ubah={(v) => setEdit({...edit, gayaRambut: v as DesainKarakter['gayaRambut']})} />
             <Pilih label="Jenggot" nilai={edit.jenggot ?? 'tidak'} opsi={['tidak', 'tipis', 'panjang']} ubah={(v) => setEdit({...edit, jenggot: v as DesainKarakter['jenggot']})} />
+          </div>
+          <div className="dua">
+            <Pilih label="Tutup kepala" nilai={edit.tutupKepala ?? 'tidak'} opsi={[...TUTUP_KEPALA]} ubah={(v) => setEdit({...edit, tutupKepala: v === 'tidak' ? undefined : (v as DesainKarakter['tutupKepala'])})} />
+            <Pilih label="Pakaian" nilai={edit.pakaian ?? 'baju'} opsi={[...PAKAIAN]} ubah={(v) => setEdit({...edit, pakaian: v as DesainKarakter['pakaian']})} />
           </div>
           <div className="empat">
             {WARNA_KARAKTER.map(([k, l]) => (
@@ -246,6 +252,12 @@ export const PanelPustaka: React.FC<{meta: Meta}> = ({meta}) => {
             </label>
             <label className="centang">
               <input type="checkbox" checked={Boolean(edit.tembus)} onChange={(e) => setEdit({...edit, tembus: e.target.checked})} /> Roh
+            </label>
+            <label className="centang">
+              <input type="checkbox" checked={Boolean(edit.kalung)} onChange={(e) => setEdit({...edit, kalung: e.target.checked ? '#f2c14e' : undefined})} /> Kalung emas
+            </label>
+            <label className="centang">
+              <input type="checkbox" checked={Boolean(edit.selendang)} onChange={(e) => setEdit({...edit, selendang: e.target.checked ? '#d9a441' : undefined})} /> Selendang
             </label>
           </div>
           <div className="tombol-baris">
