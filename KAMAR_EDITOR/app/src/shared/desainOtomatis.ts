@@ -40,7 +40,7 @@ export type Arketipe =
   | 'rakyat';
 
 const R = (re: string) => new RegExp(`\\b(${re})`, 'gi');
-const POLA: Array<[Arketipe, RegExp]> = [
+export const POLA: Array<[Arketipe, RegExp]> = [
   ['roh', R('roh|hantu|arwah|siluman|jin|genderuwo|kuntilanak|penunggu|makhluk gaib|dewa|dewi|bidadari|peri\\b')],
   ['penjahat', R('penjahat|perampok|bandit|begal|pencuri|penyamun|bajak laut|perompak|pembunuh|preman|musuh|antagonis|jahat')],
   ['ratu', R('ratu|permaisuri|maharani|baginda ratu')],
@@ -257,11 +257,11 @@ export function senjataVarianAdat(id: string, adat: Adat | undefined): string {
 
 
 // ───────── Latar dari teks ─────────
-const POLA_LATAR: Array<[JenisLatar, RegExp]> = [
+export const POLA_LATAR: Array<[JenisLatar, RegExp]> = [
   ['gua', /\b(gua|goa|terowongan|liang)\b/i],
   ['kuburan', /\b(kuburan|makam|pemakaman|nisan|kubur|dikubur|liang lahat|pocong|kuntilanak)\b/i],
   ['candi', /\b(candi|kuil|pura|petilasan|prasasti|arca|pertapaan|biara|vihara|keramat|altar|pemujaan)\b/i],
-  ['istana', /\b(istana|keraton|kraton|kedaton|singgasana|takhta|tahta|balairung|pendopo|paseban|ibu ?kota kerajaan|di hadapan (sang )?(raja|ratu|prabu))\b/i],
+  ['istana', /\b(istana|keraton|kraton|kedaton|singgasana|takhta|tahta|balairung|pendopo|paseban|ibu ?kota kerajaan|di hadapan (sang |para )?(raja|ratu|prabu|menteri|pembesar|bangsawan)|menteri|mahapatih|diangkat menjadi (patih|raja|ratu|senapati|panglima)|dinobatkan|penobatan|naik takhta|baginda|abdi dalem|sumpah palapa|permaisuri|selir)\b/i],
   ['rumah', /\b(kamar|dapur|ranjang|tempat tidur|ruang tamu|ruangan|bilik|lemari|di dalam rumah|dalam rumah|masuk rumah|jendela|pintu kamar|lantai)\b/i],
   ['pasar', /\b(pasar|pedagang|berdagang|lapak|warung|dagangan|berjualan|pembeli)\b/i],
   ['kota', /\b(kota|perkotaan|jalan raya|gedung|apartemen|kantor|mobil|motor|lampu jalan|metropolitan|jakarta|surabaya|bandung|batavia|stasiun|sekolah|kampus|toko|trotoar)\b/i],

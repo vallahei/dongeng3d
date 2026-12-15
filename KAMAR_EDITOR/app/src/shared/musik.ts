@@ -76,19 +76,27 @@ export const GAYA_MUSIK: GayaMusik[] = [
 export const MUSIK_PER_ID: Record<string, GayaMusik> = Object.fromEntries(GAYA_MUSIK.map((m) => [m.id, m]));
 
 /** Pilih musik otomatis: suasana cerita (horor/perang/sedih/…) lalu budaya cerita. */
+/** Kata di naskah yang mengarahkan pilihan musik suasana otomatis: [id musik, pola, bobot]. */
+export const KATA_MUSIK: Array<[string, RegExp, number]> = [
+  ['horor', /hantu|arwah|seram|horor|kuntilanak|pocong|gaib|kuburan|makam|merinding|teror|jeritan/g, 2],
+  ['perang', /perang|pertempuran|bertempur|pasukan|menyerbu|prajurit|menaklukkan|panglima|serangan|medan/g, 2],
+  ['menegangkan', /kejar|mengejar|kabur|tegang|bahaya|terancam|detik|nyaris|lari/g, 1],
+  ['sedih', /sedih|menangis|air mata|meninggal|wafat|kehilangan|pilu|kutuk|dikutuk|durhaka/g, 1],
+  ['misteri', /misteri|rahasia|teka-teki|legenda|konon|asal-usul|tersembunyi/g, 1],
+  ['hangat', /ibu|keluarga|sahabat|cinta|kasih|rumah|rindu|pulang/g, 0.7],
+  ['ceria', /lucu|tertawa|riang|gembira|kancil|dongeng|bermain/g, 1],
+  ['epik', /pahlawan|pusaka|sakti|kerajaan|raja|sumpah|takdir|bangkit/g, 1],
+];
+
 export function pilihMusikOtomatis(teks: string, gayaVisual: string, adat?: string): GayaMusik {
   const t = teks.toLowerCase();
   const hitung = (re: RegExp) => (t.match(re) ?? []).length;
-  const skor: Record<string, number> = {
-    horor: hitung(/hantu|arwah|seram|horor|kuntilanak|pocong|gaib|kuburan|makam|merinding|teror|jeritan/g) * 2 + (gayaVisual === 'horor-ringan' ? 6 : 0),
-    perang: hitung(/perang|pertempuran|bertempur|pasukan|menyerbu|prajurit|menaklukkan|panglima|serangan|medan/g) * 2,
-    menegangkan: hitung(/kejar|mengejar|kabur|tegang|bahaya|terancam|detik|nyaris|lari/g),
-    sedih: hitung(/sedih|menangis|air mata|meninggal|wafat|kehilangan|pilu|kutuk|dikutuk|durhaka/g),
-    misteri: hitung(/misteri|rahasia|teka-teki|legenda|konon|asal-usul|tersembunyi/g),
-    hangat: hitung(/ibu|keluarga|sahabat|cinta|kasih|rumah|rindu|pulang/g) * 0.7,
-    ceria: hitung(/lucu|tertawa|riang|gembira|kancil|dongeng|bermain/g) + (gayaVisual === 'dongeng-anak' ? 4 : 0),
-    epik: hitung(/pahlawan|pusaka|sakti|kerajaan|raja|sumpah|takdir|bangkit/g) + (gayaVisual === 'kultivasi' ? 3 : 0),
-  };
+  const skor: Record<string, number> = {};
+  for (const [id, re, bobot] of KATA_MUSIK) skor[id] = hitung(re) * bobot;
+  if (gayaVisual === 'horor-ringan') skor.horor += 6;
+  if (gayaVisual === 'dongeng-anak') skor.ceria += 4;
+  if (gayaVisual === 'kultivasi') skor.epik += 3;
+
   let suasana = 'santai';
   let maks = 2;
   for (const [k, v] of Object.entries(skor)) if (v > maks) [suasana, maks] = [k, v];

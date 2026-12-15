@@ -1,5 +1,7 @@
 # 🎬 KAMAR EDITOR
 
+> 📖 **Bingung? Buka `PANDUAN.html`** (klik dua kali, atau tombol **📖 Panduan** di dashboard). Isinya: cara mulai, kamus kata kunci (latar, waktu, cuaca, tokoh, budaya, senjata, musik), arti semua tombol, dan solusi masalah, lengkap dengan kotak pencarian.
+
 Studio pembuat **video animasi cerita pendek vertikal 9:16** (TikTok / Reels / Shorts) — lengkap dengan
 narasi, subtitle kata-per-kata, efek suara, dan musik latar.
 
@@ -176,6 +178,7 @@ Setiap cerita baru otomatis mendapat tokoh dan tempat yang sesuai naskahnya. And
   - Hujan terus turun di adegan berikutnya sampai naskah menyebut "hujan reda" atau tempat berganti.
   - Dari dalam rumah, badai tetap terlihat lewat jendela.
 - **Atur sendiri:** tab **Adegan** → **Waktu** dan **Cuaca / keadaan**.
+- **Proyek lama:** klik **🎨 Latar otomatis** (di atas timeline) untuk mengatur ulang latar, waktu, dan cuaca semua adegan dari narasinya. Narasi dan suara tidak berubah.
 
 ### ⚔️ Senjata adat per suku
 
@@ -275,7 +278,7 @@ Detail error selalu dicatat di `log/error.log`.
 ## 7. Batasan yang diketahui
 
 - Gerak mulut berdasarkan **volume suara**, bukan fonem — terlihat hidup, tapi tidak persis membentuk huruf.
-- Jenis latar terbatas (desa, gua, hutan bambu, puncak × pagi/siang/senja/malam) dan properti terbatas;
+- Latar terbatas pada 18 tempat (× 5 waktu × 8 cuaca). Tempat yang belum ada memakai latar paling mirip;
   menambah latar baru berarti menambah komponen SVG di `app/src/remotion/latar/`.
 - Penulis template lokal (tanpa `ANTHROPIC_API_KEY`) menghasilkan cerita yang lebih generik.
 - Musik prosedural sederhana; untuk hasil terbaik taruh file musik sendiri di `proyek/<nama>/musik/`.

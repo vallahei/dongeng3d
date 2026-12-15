@@ -6,6 +6,7 @@ import {api, ikutiPekerjaan, type DataProyek, type ItemProyek, type Meta, type S
 import {EditorAdegan} from './EditorAdegan';
 import {PanelSuara, PanelSubtitle, PanelPustaka, PanelRender} from './Panel';
 import {RuangNaskah} from './RuangNaskah';
+import {aturSuasana} from '../shared/suasana';
 
 type Tab = 'adegan' | 'suara' | 'subtitle' | 'pustaka' | 'render';
 
@@ -176,6 +177,23 @@ export const App: React.FC = () => {
       return s;
     });
 
+  const latarOtomatis = () => {
+    if (!sb) return;
+    if (!confirm('Atur ulang latar, waktu & cuaca SEMUA adegan dari isi narasinya?\n(Narasi, suara, tokoh & musik tidak berubah.)')) return;
+    const hasil = aturSuasana(sb.judul, sb.adegan.map((a) => a.narasi.replace(/^"|"$/g, '')), sb.gaya === 'horor-ringan');
+    ubahSb((s) => {
+      s.adegan.forEach((a, i) => {
+        const k = hasil[i];
+        a.latar = k.latar;
+        a.waktu = k.waktu;
+        a.cuaca = k.cuaca === 'cerah' ? undefined : k.cuaca;
+      });
+      return s;
+    });
+    const jenis = [...new Set(hasil.map((k) => k.latar))];
+    alert(`Selesai. Latar yang dipakai: ${jenis.join(', ')}.\nCek pratinjau, lalu Render ulang.`);
+  };
+
   const tambahAdegan = () =>
     ubahSb((s) => {
       const dasar: Adegan = adeganAktif
@@ -211,6 +229,9 @@ export const App: React.FC = () => {
           <button className={mode === 'naskah' ? 'aktif' : ''} onClick={() => setMode('naskah')}>
             📝 Penulis Naskah
           </button>
+          <a className="tombol-panduan" href="/panduan" target="_blank" rel="noreferrer" title="Panduan lengkap: cara pakai, kamus kata kunci, senjata, musik, solusi masalah">
+            📖 Panduan
+          </a>
         </nav>
         <div className="chips">
           <Chip ok={elOk} label={status?.kuota ? `ElevenLabs · sisa ${status.kuota.sisa.toLocaleString('id')} karakter` : status?.kuotaTakTerbaca ? 'ElevenLabs · siap' : status?.elevenlabs ? 'ElevenLabs · kunci bermasalah' : 'ElevenLabs · isi .env'} judul={status?.galatKuota ?? (status?.kuota?.reset ? `Kuota terisi ulang ${status.kuota.reset}` : '')} />
@@ -302,6 +323,7 @@ export const App: React.FC = () => {
                 <span className="aksi-timeline">
                   <button className="tombol kecil" onClick={() => geserAdegan(pilih, -1)} title="Pindah ke kiri">◀</button>
                   <button className="tombol kecil" onClick={() => geserAdegan(pilih, 1)} title="Pindah ke kanan">▶</button>
+                  <button className="tombol kecil" onClick={latarOtomatis} title="Pilih latar, waktu & cuaca setiap adegan dari narasinya">🎨 Latar otomatis</button>
                   <button className="tombol kecil" onClick={tambahAdegan}>＋ Adegan</button>
                   <button className="tombol kecil bahaya" onClick={() => hapusAdegan(pilih)}>Hapus</button>
                 </span>

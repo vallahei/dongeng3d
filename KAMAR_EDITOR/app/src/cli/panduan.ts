@@ -1,0 +1,308 @@
+// npm run panduan → menulis PANDUAN.html (satu file, bisa dibuka tanpa internet) berisi SEMUA yang perlu
+// diketahui: cara mulai, kamus kata kunci (latar, waktu, cuaca, budaya & senjata, musik, tokoh),
+// tombol dashboard, dan solusi masalah. Isinya DIBACA LANGSUNG dari data aplikasi, jadi selalu cocok
+// dengan versi yang terpasang.
+import fs from 'node:fs';
+import path from 'node:path';
+import {ROOT as AKAR} from '../lib/jalur';
+import {svgLatar, svgSenjata} from '../lib/aset';
+import {LATAR, CUACA, EKSPRESI, AKSI, GERAK_KAMERA, TRANSISI, PARTIKEL, PROPERTI, type JenisLatar} from '../shared/tipe';
+import {POLA_LATAR, POLA} from '../shared/desainOtomatis';
+import {POLA_WAKTU, POLA_CUACA} from '../shared/suasana';
+import {ADAT, SENJATA, SENJATA_PER_ID} from '../shared/senjata';
+import {GAYA_MUSIK, KATA_MUSIK} from '../shared/musik';
+import {PRESET} from '../shared/preset';
+
+const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const dataUri = (svg: string) => `data:image/svg+xml;base64,${Buffer.from(svg).toString('base64')}`;
+
+/** Ubah pola regex menjadi daftar kata kunci yang mudah dibaca. */
+function kata(re: RegExp): string[] {
+  let src = re.source.replace(/\\b/g, '').replace(/\\s/g, ' ').replace(/\\/g, '');
+  if (src.startsWith('(') && src.endsWith(')') && seimbang(src.slice(1, -1))) src = src.slice(1, -1);
+  return pisahAtas(src)
+    .map((x) =>
+      x
+        .replace(/ \?/g, ' ')
+        .replace(/\(([^()]*)\)\?/g, (_, a) => `(${a.trim().replace(/\|/g, '/')})`)
+        .replace(/\(([^()]*)\)/g, (_, a) => a.replace(/\|/g, '/'))
+        .replace(/\?/g, '')
+        .replace(/\s+/g, ' ')
+        .trim(),
+    )
+    .filter(Boolean);
+}
+function seimbang(s: string) {
+  let d = 0;
+  for (const c of s) {
+    if (c === '(') d++;
+    if (c === ')') d--;
+    if (d < 0) return false;
+  }
+  return d === 0;
+}
+function pisahAtas(s: string): string[] {
+  const out: string[] = [];
+  let d = 0;
+  let cur = '';
+  for (const c of s) {
+    if (c === '(') d++;
+    if (c === ')') d--;
+    if (c === '|' && d === 0) {
+      out.push(cur);
+      cur = '';
+    } else cur += c;
+  }
+  out.push(cur);
+  return out;
+}
+const chip = (xs: string[]) => xs.map((x) => `<span class="chip">${esc(x)}</span>`).join(' ');
+
+const NAMA_LATAR: Record<JenisLatar, string> = {
+  desa: 'Desa (rumah panggung, sawah berundak, kelapa)',
+  gua: 'Gua (batu, kristal, berkas cahaya)',
+  'hutan-bambu': 'Hutan bambu',
+  puncak: 'Puncak gunung di atas awan',
+  istana: 'Istana / keraton (joglo, gapura, tembok bata)',
+  pantai: 'Pantai & laut (ombak, perahu layar)',
+  padang: 'Padang / medan perang (panji-panji)',
+  candi: 'Candi & arca',
+  'hutan-tropis': 'Hutan tropis / rimba (pohon besar, pisang, pakis, akar gantung)',
+  pegunungan: 'Pegunungan & gunung berapi (lembah, pinus, jalan setapak)',
+  kota: 'Kota (gedung bertingkat, jalan raya, lampu jalan)',
+  sawah: 'Sawah (padi, pematang, saung, orang-orangan sawah)',
+  sungai: 'Sungai & air terjun (tebing, batu kali)',
+  pasar: 'Pasar (lapak buah, lampion)',
+  rumah: 'Dalam rumah (jendela, pintu, meja, pelita)',
+  kuburan: 'Kuburan (nisan, pohon kamboja, kabut)',
+  gurun: 'Gurun pasir (bukit pasir, kurma, tenda)',
+  salju: 'Salju (gunung putih, pinus bersalju, butiran salju)',
+};
+const NAMA_WAKTU: Record<string, string> = {pagi: '🌅 Pagi', siang: '☀️ Siang', sore: '🌇 Sore', senja: '🌆 Senja (matahari terbenam)', malam: '🌙 Malam'};
+const NAMA_CUACA: Record<string, string> = {cerah: '☀️ Cerah', terik: '🔥 Terik / panas menyengat', berawan: '⛅ Berawan', mendung: '☁️ Mendung', gerimis: '🌦 Gerimis', hujan: '🌧 Hujan', badai: '⛈ Badai petir', kabut: '🌫 Berkabut'};
+const NAMA_ARKETIPE: Record<string, string> = {
+  roh: 'Roh / hantu — tampil tembus cahaya',
+  penjahat: 'Penjahat — topeng/ikat kepala gelap',
+  ratu: 'Ratu — mahkota, kain panjang, kalung emas',
+  raja: 'Raja — mahkota, kain, kalung emas',
+  putri: 'Putri — rambut sanggul, selendang',
+  pangeran: 'Pangeran — mahkota kecil/blangkon',
+  patih: 'Patih / bangsawan — blangkon (zirah bila prajurit)',
+  prajurit: 'Prajurit — helm & zirah, senjata adat',
+  pendekar: 'Pendekar — ikat kepala, senjata',
+  ulama: 'Ulama — sorban/peci & jubah',
+  pertapa: 'Pertapa / resi — jubah, berjenggot',
+  nelayan: 'Nelayan — caping',
+  petani: 'Petani / rakyat miskin — caping, baju bertambal',
+  saudagar: 'Saudagar — peci, baju mewah, kalung',
+};
+
+// ───────── isi ─────────
+const latarKartu = LATAR.map((j) => {
+  const pola = POLA_LATAR.find(([l]) => l === j)?.[1];
+  return `<div class="kartu cari"><img loading="lazy" src="${dataUri(svgLatar(j, 'siang'))}" alt="${j}"><div><h4>${esc(NAMA_LATAR[j] ?? j)}</h4><code>${j}</code><p>Kata kunci di naskah:</p>${pola ? chip(kata(pola)) : '<em>(dipakai bila tidak ada petunjuk tempat lain)</em>'}</div></div>`;
+}).join('\n');
+
+const waktuBaris = POLA_WAKTU.map(([w, re]) => `<tr class="cari"><td>${NAMA_WAKTU[w]}</td><td>${chip(kata(re))}</td></tr>`).join('\n');
+const cuacaBaris = CUACA.map((c) => {
+  const re = POLA_CUACA.find(([x]) => x === c)?.[1];
+  return `<tr class="cari"><td>${NAMA_CUACA[c]}</td><td>${re ? chip(kata(re)) : '—'}</td></tr>`;
+}).join('\n');
+
+const adatKartu = ADAT.map((a) => {
+  const senjata = a.senjata
+    .map((id) => SENJATA_PER_ID[id])
+    .filter(Boolean)
+    .map((s) => `<figure><img loading="lazy" src="${dataUri(svgSenjata(s.id))}" alt="${s.id}"><figcaption><b>${esc(s.nama)}</b><br><code>${s.id}</code></figcaption></figure>`)
+    .join('');
+  const musik = GAYA_MUSIK.filter((m) => m.adat === a.id).map((m) => m.nama);
+  return `<div class="adat cari"><h4>${esc(a.nama)} <small>${esc(a.daerah)}</small></h4><p>Dikenali dari kata: ${chip(kata(a.kunci))}</p><div class="senjata">${senjata}</div>${musik.length ? `<p>🎵 Musik suku: ${chip(musik)}</p>` : ''}</div>`;
+}).join('\n');
+
+const senjataBaris = SENJATA.map((s) => `<tr class="cari"><td><img loading="lazy" class="mini" src="${dataUri(svgSenjata(s.id))}" alt=""></td><td><b>${esc(s.nama)}</b><br><code>${s.id}</code></td><td>${esc(s.keterangan)}</td><td>${esc(ADAT.filter((a) => a.senjata.includes(s.id)).map((a) => a.nama).join(', ') || 'Nusantara')}</td></tr>`).join('\n');
+
+const musikBaris = GAYA_MUSIK.map((m) => {
+  const kunci = KATA_MUSIK.find(([id]) => id === m.id)?.[1];
+  const adat = m.adat ? ADAT.find((a) => a.id === m.adat)?.nama : '';
+  return `<tr class="cari"><td><b>${esc(m.nama)}</b><br><code>${m.id}</code></td><td>${m.kelompok === 'suasana' ? 'Suasana' : `Suku · ${esc(adat ?? '')}`}</td><td>${esc(m.deskripsi)}</td><td>${kunci ? chip(kata(kunci)) : m.adat ? `otomatis bila cerita bernuansa ${esc(adat ?? '')}` : '—'}</td></tr>`;
+}).join('\n');
+
+const tokohBaris = POLA.map(([a, re]) => `<tr class="cari"><td><b>${esc(NAMA_ARKETIPE[a] ?? a)}</b></td><td>${chip(kata(re))}</td></tr>`).join('\n');
+const presetBaris = Object.values(PRESET).map((p) => `<tr class="cari"><td><b>${esc(p.nama)}</b><br><code>${p.id}</code></td><td>${esc(p.deskripsi)}</td></tr>`).join('\n');
+
+const tanggal = new Date().toLocaleDateString('id-ID', {day: 'numeric', month: 'long', year: 'numeric'});
+
+const html = `<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Panduan Lengkap KAMAR EDITOR</title>
+<style>
+:root{--bg:#14111c;--kartu:#1e1a29;--garis:#2f2a3d;--teks:#ece8f4;--redup:#a89fbc;--emas:#f5a83b;--hijau:#5fd08a}
+*{box-sizing:border-box}body{margin:0;font:15px/1.6 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--teks)}
+header{position:sticky;top:0;z-index:5;background:#0f0c16ee;backdrop-filter:blur(6px);border-bottom:1px solid var(--garis);padding:10px 20px;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+header h1{font-size:18px;margin:0;letter-spacing:.08em}header h1 b{color:var(--emas)}
+#cari{flex:1;min-width:220px;padding:9px 14px;border-radius:10px;border:1px solid var(--garis);background:#1a1624;color:var(--teks);font-size:15px}
+#jumlah{color:var(--redup);font-size:13px}
+.tata{display:grid;grid-template-columns:230px 1fr;gap:24px;max-width:1300px;margin:0 auto;padding:20px}
+nav{position:sticky;top:70px;align-self:start;font-size:14px}nav a{display:block;color:var(--redup);text-decoration:none;padding:4px 8px;border-radius:6px}nav a:hover{background:var(--kartu);color:var(--teks)}
+@media(max-width:900px){.tata{grid-template-columns:1fr}nav{position:static;display:flex;flex-wrap:wrap;gap:4px}}
+section{background:var(--kartu);border:1px solid var(--garis);border-radius:14px;padding:18px 22px;margin-bottom:22px}
+h2{margin:0 0 10px;font-size:21px}h3{margin:18px 0 6px;color:var(--emas)}h4{margin:0 0 4px}h4 small{color:var(--redup);font-weight:normal}
+a{color:var(--emas)}
+code{background:#2a2438;padding:1px 6px;border-radius:5px;font-size:12.5px;color:#ffd38a}
+.chip{display:inline-block;background:#2b2540;border:1px solid #3b3354;border-radius:999px;padding:1px 9px;margin:2px 1px;font-size:12.5px}
+table{width:100%;border-collapse:collapse}td,th{border-bottom:1px solid var(--garis);padding:7px 8px;text-align:left;vertical-align:top}th{color:var(--redup);font-weight:600}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:12px}
+.kartu{display:flex;gap:12px;background:#17131f;border:1px solid var(--garis);border-radius:12px;padding:10px}.kartu img{width:96px;height:170px;border-radius:8px;object-fit:cover;flex:none}
+.kartu p{margin:6px 0 2px;color:var(--redup);font-size:13px}
+.adat{background:#17131f;border:1px solid var(--garis);border-radius:12px;padding:12px;margin-bottom:10px}.adat p{margin:6px 0}
+.senjata{display:flex;flex-wrap:wrap;gap:8px}.senjata figure{margin:0;width:120px;text-align:center;font-size:12.5px;background:#1f1a2b;border-radius:10px;padding:6px}.senjata img{width:100px;height:100px}
+img.mini{width:56px;height:56px}
+ol li,ul li{margin:4px 0}.tip{border-left:4px solid var(--hijau);background:#17261e;padding:10px 14px;border-radius:8px;margin:10px 0}
+.awas{border-left:4px solid var(--emas);background:#2a2214;padding:10px 14px;border-radius:8px;margin:10px 0}
+.contoh{background:#0f0c16;border:1px solid var(--garis);border-radius:10px;padding:10px 14px;font-family:ui-monospace,Consolas,monospace;font-size:13.5px;white-space:pre-wrap}
+.sembunyi{display:none!important}mark{background:#f5a83b55;color:inherit}
+footer{color:var(--redup);text-align:center;font-size:13px;padding:20px}
+</style></head><body>
+<header><h1>📖 PANDUAN <b>KAMAR EDITOR</b></h1><input id="cari" type="search" placeholder="Cari apa saja… misal: hujan, keris, Aceh, kota, render lambat, 401" autofocus><span id="jumlah"></span></header>
+<div class="tata">
+<nav>
+<a href="#mulai">🚀 Mulai cepat</a><a href="#update">🔄 Update tanpa kehilangan proyek</a><a href="#naskah">✍️ Menulis naskah yang "dimengerti"</a>
+<a href="#latar">🏞 Latar (${LATAR.length})</a><a href="#waktu">🌦 Waktu & cuaca</a><a href="#tokoh">🎭 Tokoh & pakaian</a><a href="#adat">⚔️ Budaya & senjata adat</a>
+<a href="#senjata">🗡 Semua senjata (${SENJATA.length})</a><a href="#musik">🎵 Musik (${GAYA_MUSIK.length})</a><a href="#gaya">🎨 Gaya video</a><a href="#dashboard">🖥 Tombol di dashboard</a>
+<a href="#pilihan">🎬 Pilihan adegan</a><a href="#masalah">🛠 Masalah & solusi</a><a href="#folder">📁 Letak file</a>
+</nav>
+<main>
+
+<section id="mulai" class="cari"><h2>🚀 Mulai cepat</h2>
+<ol>
+<li><b>Isi kunci sekali saja.</b> Buka file <code>.env</code> di folder KAMAR EDITOR (pakai Notepad), isi <code>ELEVENLABS_API_KEY=</code> dengan key dari elevenlabs.io → Profile → API Keys. <i>Opsional:</i> <code>ANTHROPIC_API_KEY=</code> agar naskah ditulis Claude (lebih pintar). Jangan pernah membagikan isi .env.</li>
+<li><b>Klik dua kali <code>MULAI.bat</code>.</b> Pertama kali agak lama (mengunduh semua yang dibutuhkan ke dalam folder ini). Browser terbuka di <code>http://localhost:3000</code>. Jangan tutup jendela hitamnya selama memakai aplikasi.</li>
+<li><b>Tulis cerita:</b> klik <b>📝 Penulis Naskah</b> → tulis ide (atau klik <b>Cari Inspirasi Otomatis</b>) → pilih durasi → buat → periksa/ubah baris → <b>Kirim ke Studio Video</b>.</li>
+<li><b>Periksa video:</b> di <b>🎬 Studio Video</b>, putar pratinjau. Ubah adegan yang kurang pas di tab <b>Adegan</b>.</li>
+<li><b>Render:</b> tab <b>Render</b> → <b>⚡ Render Cepat</b> untuk cek alur, lalu <b>Render Video</b> untuk hasil akhir. File MP4 ada di <code>proyek\\&lt;nama&gt;\\render\\</code> (tombol <b>Buka Folder Hasil</b>).</li>
+</ol>
+<div class="tip">💡 Semua serba otomatis: tokoh, pakaian, latar, waktu, cuaca, senjata adat, dan musik dipilih dari isi naskah. Anda cukup menulis cerita yang jelas (lihat bagian <a href="#naskah">Menulis naskah</a>).</div>
+</section>
+
+<section id="update" class="cari"><h2>🔄 Update tanpa kehilangan proyek</h2>
+<ul>
+<li><b>Cara termudah:</b> klik dua kali <code>PERBARUI.bat</code>. Aplikasi mengunduh versi terbaru dan hanya mengganti file aplikasi.</li>
+<li><b>Cara manual:</b> unduh <code>KAMAR_EDITOR_UPDATE.zip</code>, ekstrak, buka folder <code>KAMAR_EDITOR_UPDATE</code>, Ctrl+A → Ctrl+C, buka folder KAMAR EDITOR Anda → Ctrl+V → pilih <b>"Ganti file dalam tujuan"</b>.</li>
+<li><b>Yang TIDAK pernah disentuh update:</b> <code>.env</code>, <code>proyek\\</code>, <code>naskah\\</code>, <code>cache\\</code>, <code>alat\\</code>, <code>log\\</code>, dan karakter buatan Anda.</li>
+</ul>
+<div class="awas">⚠ Proyek lama tidak berubah sendiri setelah update. Buka proyeknya lalu klik <b>🎨 Latar otomatis</b> (di atas timeline) untuk menerapkan latar, waktu & cuaca baru, lalu render ulang. Untuk tokoh/senjata/musik baru, kirim ulang naskahnya dari Penulis Naskah.</div>
+</section>
+
+<section id="naskah" class="cari"><h2>✍️ Menulis naskah yang "dimengerti" aplikasi</h2>
+<p>Aplikasi membaca <b>setiap kalimat</b> naskah. Semakin jelas kalimatnya menyebut <b>tempat · waktu · cuaca · tokoh · senjata</b>, semakin tepat videonya. Yang tidak disebut akan meneruskan adegan sebelumnya.</p>
+<div class="contoh">1. Pagi itu, di desa kecil yang damai, Raka bangun dengan semangat.          → desa · pagi
+2. Menjelang sore, awan gelap berkumpul di atas sawah.                       → sawah · sore · mendung
+3. Lalu hujan turun deras mengguyur kampung.                                  → desa · hujan (terus turun)
+4. Petir menyambar ketika Raka menghunus kerisnya di tengah malam.           → badai · malam · Raka memegang keris
+5. Ia berlindung di dalam kamar, menatap badai dari jendela.                 → rumah · badai terlihat di jendela
+6. Keesokan harinya, kabut tebal menyelimuti pegunungan.                      → pegunungan · pagi · kabut
+7. Hujan reda. Di pasar, para pedagang kembali membuka lapak.                → pasar · cerah</div>
+<h3>Tips agar hasilnya pas</h3>
+<ul>
+<li><b>Sebut tempat</b> dengan kata dari <a href="#latar">kamus latar</a> (pasar, istana, hutan, sungai, kamar, kuburan, kota…).</li>
+<li><b>Sebut waktu/cuaca</b> kalau penting: "malam itu", "menjelang sore", "hujan deras", "kabut tebal", "matahari terik".</li>
+<li><b>Sebut budaya/daerah sekali</b> (Majapahit, Aceh, Dayak, Minang…) → pakaian, senjata adat, dan musik suku ikut menyesuaikan.</li>
+<li><b>Sebut gelar/peran tokoh</b> (Raja, Patih, Prajurit, Ulama, Nelayan, Teuku…) → penampilannya otomatis ditiru.</li>
+<li><b>Sebut senjatanya</b> ("menghunus rencong", "mengangkat mandau") → tokoh memegang senjata itu.</li>
+<li>Dialog tokoh: pilih pembicara di Penulis Naskah agar suara tokoh berbeda dari narator.</li>
+</ul>
+</section>
+
+<section id="latar"><h2>🏞 Latar (${LATAR.length} tempat × 5 waktu × 8 cuaca)</h2>
+<p>Latar dipilih dari kata pertama yang cocok di kalimat (urutan di bawah = urutan prioritas). Bisa diganti manual di tab <b>Adegan → Latar</b>.</p>
+<div class="grid">${latarKartu}</div></section>
+
+<section id="waktu"><h2>🌦 Waktu & cuaca</h2>
+<h3>Waktu</h3><table><tr><th>Waktu</th><th>Kata kunci</th></tr>${waktuBaris}</table>
+<h3>Cuaca / keadaan</h3><table><tr><th>Cuaca</th><th>Kata kunci</th></tr>${cuacaBaris}</table>
+<div class="tip">💡 Hujan/mendung <b>bertahan</b> ke adegan berikutnya sampai naskah menyebut "hujan reda"/"langit cerah" atau tempat berganti. Dari dalam rumah, hujan & badai terlihat di jendela. Atur manual di tab <b>Adegan → Waktu</b> dan <b>Cuaca / keadaan</b>.</div>
+</section>
+
+<section id="tokoh"><h2>🎭 Tokoh & pakaian otomatis</h2>
+<p>Tokoh dicari dari naskah (termasuk yang hanya disebut narator), lalu penampilannya ditiru dari perannya. Tokoh yang sama selalu tampil sama di video berikutnya. Ubah warna/pakaian di tab <b>Pustaka</b>.</p>
+<table><tr><th>Peran → penampilan</th><th>Dikenali dari kata</th></tr>${tokohBaris}</table>
+<p>Perempuan dikenali dari kata seperti ibu, putri, ratu, nyai, cut, dewi, atau akhiran nama (‑wati, ‑sari, ‑ningsih…). Tokoh tua dari kakek, nenek, resi, empu, mbah. Budaya cerita (lihat bawah) menentukan tutup kepala adat: iket Sunda, udeng Bali, peci Melayu/Aceh, ikat merah Dayak, dll.</p>
+</section>
+
+<section id="adat"><h2>⚔️ Budaya & senjata adat (${ADAT.length} budaya)</h2>
+<p>Budaya cerita dikenali dari kata di judul/naskah. Prajurit membawa tombak/senjata utama, raja & patih membawa senjata pusaka, pendekar & penjahat membawa senjata kedua. Pilih manual di tab <b>Adegan → Memegang senjata</b>.</p>
+${adatKartu}</section>
+
+<section id="senjata"><h2>🗡 Semua senjata (${SENJATA.length})</h2><table><tr><th></th><th>Senjata</th><th>Keterangan</th><th>Budaya</th></tr>${senjataBaris}</table></section>
+
+<section id="musik"><h2>🎵 Musik pengiring (${GAYA_MUSIK.length} gaya)</h2>
+<p>Semua musik disusun oleh kode — orisinal, bebas royalti, tidak memakai kredit ElevenLabs. <b>Otomatis:</b> cerita horor/perang/tegang dapat musik itu; kalau tidak, cerita bernuansa suku dapat alunan sukunya; selain itu dipilih dari suasana. Ganti di tab <b>Subtitle & Gaya → Musik pengiring</b> (ada ▶ Dengar contoh dan 🎵 Susun ulang). Musik sendiri: taruh file mp3 di <code>proyek\\&lt;nama&gt;\\musik\\</code>.</p>
+<table><tr><th>Musik</th><th>Jenis</th><th>Nuansa</th><th>Dipilih otomatis bila ada kata</th></tr>${musikBaris}</table></section>
+
+<section id="gaya" class="cari"><h2>🎨 Gaya video (preset)</h2><table><tr><th>Gaya</th><th>Keterangan</th></tr>${presetBaris}</table></section>
+
+<section id="dashboard" class="cari"><h2>🖥 Tombol di dashboard</h2>
+<table>
+<tr class="cari"><td><b>🎬 Studio Video / 📝 Penulis Naskah</b></td><td>Pindah antara editor video dan penulis naskah (satu aplikasi).</td></tr>
+<tr class="cari"><td><b>＋ Buat Video Baru</b></td><td>Buat video langsung dari satu ide.</td></tr>
+<tr class="cari"><td><b>🎨 Latar otomatis</b></td><td>Di atas timeline. Mengatur ulang latar, waktu & cuaca SEMUA adegan dari narasinya (narasi & suara tidak berubah). Pakai untuk proyek lama.</td></tr>
+<tr class="cari"><td><b>◀ ▶ / ＋ Adegan / Hapus</b></td><td>Geser, tambah, atau hapus adegan di timeline.</td></tr>
+<tr class="cari"><td><b>Tab Adegan</b></td><td>Narasi, pembicara, voice, latar, waktu, cuaca, kamera, transisi, partikel, tokoh (ekspresi, aksi, posisi, senjata).</td></tr>
+<tr class="cari"><td><b>Tab Suara</b></td><td>Pilih voice (▶ dengar contoh), setelan suara, perkiraan kredit, <b>Generate Ulang Suara</b>.</td></tr>
+<tr class="cari"><td><b>Tab Subtitle & Gaya</b></td><td>Judul, gaya video, musik pengiring, volume musik & ducking, font & warna subtitle, thumbnail.</td></tr>
+<tr class="cari"><td><b>Tab Pustaka</b></td><td>Semua karakter (ubah pakaian/warna/senjata bawaan), latar, daftar senjata adat per suku, daftar musik.</td></tr>
+<tr class="cari"><td><b>Tab Render</b></td><td>⚡ Render Cepat (cek alur), Render Video (final), Buka Folder Hasil.</td></tr>
+<tr class="cari"><td><b>Cari Inspirasi Otomatis</b></td><td>Di Penulis Naskah: mencari bahan cerita (Claude + web, atau Wikipedia) lalu menulis naskah sesuai durasi.</td></tr>
+</table></section>
+
+<section id="pilihan" class="cari"><h2>🎬 Pilihan adegan</h2>
+<table>
+<tr class="cari"><td><b>Ekspresi</b></td><td>${chip([...EKSPRESI])}</td></tr>
+<tr class="cari"><td><b>Aksi</b></td><td>${chip([...AKSI])}</td></tr>
+<tr class="cari"><td><b>Gerak kamera</b></td><td>${chip([...GERAK_KAMERA])}</td></tr>
+<tr class="cari"><td><b>Transisi</b></td><td>${chip([...TRANSISI])}</td></tr>
+<tr class="cari"><td><b>Partikel</b></td><td>${chip([...PARTIKEL])}</td></tr>
+<tr class="cari"><td><b>Properti</b></td><td>${chip([...PROPERTI])}</td></tr>
+</table></section>
+
+<section id="masalah" class="cari"><h2>🛠 Masalah & solusi</h2>
+<table>
+<tr class="cari"><td><b>"API key ElevenLabs ditolak (401)" / "kunci bermasalah"</b></td><td>Key di <code>.env</code> salah, terpotong, atau ada spasi. Salin ulang key dari elevenlabs.io → Profile → API Keys, simpan .env, tutup jendela hitam, buka lagi MULAI.bat.</td></tr>
+<tr class="cari"><td><b>Tidak ada suara narator/tokoh</b></td><td>Key belum diisi atau kredit habis → video dibuat dalam mode pratinjau (tanpa suara). Isi key / tunggu kredit, lalu tab Suara → Generate Ulang Suara.</td></tr>
+<tr class="cari"><td><b>Kredit ElevenLabs cepat habis</b></td><td>Lihat perkiraan karakter di tab Suara. Suara yang sudah dibuat disimpan di cache dan tidak dibayar ulang selama teks & voice sama. Musik tidak memakai kredit.</td></tr>
+<tr class="cari"><td><b>"Voice ini dari Voice Library"</b></td><td>Voice library butuh paket berbayar — pilih voice "premade".</td></tr>
+<tr class="cari"><td><b>Tidak ada efek suara (SFX)</b></td><td>Key tidak punya izin Sound Effects. Buat key baru dengan izin Text to Speech + Sound Effects + Voices (read).</td></tr>
+<tr class="cari"><td><b>Latar/tokoh proyek lama tidak berubah</b></td><td>Proyek lama menyimpan pilihan lamanya. Klik <b>🎨 Latar otomatis</b>, atau kirim ulang naskah dari Penulis Naskah.</td></tr>
+<tr class="cari"><td><b>Latar kurang pas</b></td><td>Tambahkan kata tempat di narasi (lihat <a href="#latar">kamus latar</a>) atau pilih manual di tab Adegan.</td></tr>
+<tr class="cari"><td><b>Render lama</b></td><td>Wajar: tiap frame digambar (±2–4 menit per menit video). Pakai ⚡ Render Cepat untuk cek, render final sekali saja. Tutup aplikasi berat lain.</td></tr>
+<tr class="cari"><td><b>Muncul peringatan saat menutup</b></td><td>Tutup lewat jendela hitam (Ctrl+C lalu Y, atau klik X). Proyek sudah tersimpan otomatis.</td></tr>
+<tr class="cari"><td><b>Error saat pasang / npm error</b></td><td>Periksa internet, lalu jalankan <code>MULAI.bat pasang</code>. Detail error ada di <code>log\\error.log</code>.</td></tr>
+<tr class="cari"><td><b>Browser tidak terbuka</b></td><td>Buka sendiri <code>http://localhost:3000</code> selama jendela hitam masih terbuka.</td></tr>
+<tr class="cari"><td><b>Naskah terlalu umum</b></td><td>Isi <code>ANTHROPIC_API_KEY</code> di .env agar Claude yang menulis, atau pakai Cari Inspirasi Otomatis.</td></tr>
+</table></section>
+
+<section id="folder" class="cari"><h2>📁 Letak file</h2>
+<table>
+<tr class="cari"><td><code>.env</code></td><td>Kunci API Anda (jangan dibagikan).</td></tr>
+<tr class="cari"><td><code>proyek\\&lt;nama&gt;\\</code></td><td>Satu folder per video: storyboard.json, suara, musik, subtitle, <b>render\\ (MP4 hasil)</b>.</td></tr>
+<tr class="cari"><td><code>naskah\\</code></td><td>Naskah dari Penulis Naskah (.json & .md).</td></tr>
+<tr class="cari"><td><code>pustaka\\</code></td><td>Karakter, latar, preset; buka <code>pustaka\\galeri.html</code> untuk melihat semuanya.</td></tr>
+<tr class="cari"><td><code>log\\</code></td><td>keputusan.md (catatan keputusan) & error.log.</td></tr>
+<tr class="cari"><td><code>cache\\, alat\\, app\\node_modules\\</code></td><td>Unduhan otomatis (boleh dihapus; akan diunduh ulang).</td></tr>
+</table></section>
+</main></div>
+<footer>Dibuat otomatis dari data aplikasi · ${esc(tanggal)} · ${LATAR.length} latar · ${CUACA.length} cuaca · ${ADAT.length} budaya · ${SENJATA.length} senjata · ${GAYA_MUSIK.length} musik</footer>
+<script>
+const kotak=document.getElementById('cari'),jumlah=document.getElementById('jumlah');
+const item=[...document.querySelectorAll('.cari')];
+function saring(){const q=kotak.value.trim().toLowerCase();let n=0;
+ for(const el of item){const cocok=!q||el.textContent.toLowerCase().includes(q);el.classList.toggle('sembunyi',!cocok);if(cocok&&q)n++;}
+ for(const s of document.querySelectorAll('section')){const ada=!q||s.classList.contains('cari')&&!s.classList.contains('sembunyi')||[...s.querySelectorAll('.cari')].some(e=>!e.classList.contains('sembunyi'));s.classList.toggle('sembunyi',!ada);}
+ jumlah.textContent=q?n+' hasil':'';}
+kotak.addEventListener('input',saring);
+</script>
+</body></html>`;
+
+const keluar = path.join(AKAR, 'PANDUAN.html');
+fs.writeFileSync(keluar, html);
+console.log(`✔ ${keluar} (${(html.length / 1024).toFixed(0)} KB)`);

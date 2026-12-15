@@ -10,9 +10,10 @@
     "tes:elevenlabs": "tsx src/cli/tes-elevenlabs.ts",
     "tes:render": "tsx src/cli/tes-render.ts",
     "render": "tsx src/cli/render.ts",
-    "pustaka": "tsx src/cli/ekspor-pustaka.ts",
+    "pustaka": "tsx src/cli/ekspor-pustaka.ts && tsx src/cli/panduan.ts",
     "cek": "tsc --noEmit",
-    "siapkan": "tsx src/cli/siapkan.ts"
+    "siapkan": "tsx src/cli/siapkan.ts",
+    "panduan": "tsx src/cli/panduan.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.20.0",

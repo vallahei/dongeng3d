@@ -11,6 +11,7 @@
     "pustaka": "cd app && npm run pustaka",
     "tes:elevenlabs": "cd app && npm run tes:elevenlabs",
     "tes:render": "cd app && npm run tes:render --",
-    "siapkan": "cd app && npm run siapkan"
+    "siapkan": "cd app && npm run siapkan",
+    "panduan": "cd app && npm run panduan"
   }
 }

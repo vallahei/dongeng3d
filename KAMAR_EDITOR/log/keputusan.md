@@ -101,3 +101,7 @@ Keputusan yang diambil selama membangun aplikasi (tanpa bertanya ke user). Entri
   - Cuaca mengubah palet langit (`paletCuaca`), sehingga semua latar otomatis ikut kelabu atau terang tanpa digambar ulang.
   - Hujan, kilat, kabut, dan silau digambar di lapisan depan (`efek/Cuaca.tsx`).
   - Cuaca bertahan antaradegan sampai naskah menyebut berubah atau tempat berganti.
+- 2026-12-15 — **Tombol "🎨 Latar otomatis" & PANDUAN.html.**
+  - Proyek lama (dibuat sebelum ada fitur latar/cuaca) kini bisa diperbaiki dengan satu klik.
+  - Kata tempat, waktu, dan cuaca di narasi kini menang atas latar bawaan kerangka penulis lokal. Sebelumnya cerita Gajah Mada tetap di "desa".
+  - PANDUAN.html dibuat otomatis dari data aplikasi (`npm run panduan`), jadi kamus kata kuncinya selalu cocok dengan versi terpasang.

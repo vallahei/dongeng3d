@@ -8,7 +8,8 @@ import {logError} from './log';
 import {ambilJson, tebakGenre, tulisLokal} from './penulis';
 import {daftarDesainPustaka} from './proyek';
 import {PRESET} from '../shared/preset';
-import {SKEMA_DESAIN, latarDariTeks, latarDominan, rancangKarakter, senjataVarianAdat} from '../shared/desainOtomatis';
+import {SKEMA_DESAIN, latarDariTeks, rancangKarakter, senjataVarianAdat} from '../shared/desainOtomatis';
+import {keadaanBerikut, latarAwal} from '../shared/suasana';
 import {SENJATA, daftarSenjataTeks, senjataDisebut, tebakAdat} from '../shared/senjata';
 import {normalisasi, storyboardKosong} from '../shared/storyboard';
 import {AKSI, CUACA, EKSPRESI, GERAK_KAMERA, LATAR, PARTIKEL, PROPERTI, TRANSISI, WAKTU} from '../shared/tipe';
@@ -621,7 +622,7 @@ function arahLokal(n: Naskah, pustaka: DesainKarakter[], log: Log, desainDariLua
   if (desainBaru.length) log(`Karakter baru dirancang dari naskah: ${desainBaru.map((d) => `${d.nama} (${d.deskripsi?.replace(/^Dirancang otomatis \(|\)\.$/g, '') ?? ''})`).join(', ')}.`, 'ok');
 
   const semuaTeks = [n.judul, n.ide, ...n.baris.map((b) => `${b.teks} ${b.catatan ?? ''}`)];
-  let latar: JenisLatar = latarDariTeks(`${n.judul} ${n.ide}`) ?? latarDominan(semuaTeks, 'desa');
+  let latar: JenisLatar = latarAwal(`${n.judul} ${n.ide}`, semuaTeks);
   let waktu: Waktu = horor ? 'malam' : 'pagi';
   let cuaca: Cuaca = 'cerah';
   let pegangPedang = false;
@@ -639,36 +640,17 @@ function arahLokal(n: Naskah, pustaka: DesainKarakter[], log: Log, desainDariLua
     const idTampil = dialog ? peta[b.pembicara] ?? protagonis : protagonis;
     const narasi = dialog ? `"${b.teks}"` : b.teks;
     // Arahan visual yang sudah ada (penulis lokal / video asal) dipakai apa adanya bila masih cocok.
+    // Latar/waktu/cuaca yang disebut teks tetap menang atas arahan kerangka.
     if (b.visual && (!dialog || b.visual.karakter?.some((k) => k.id === idTampil))) {
-      latar = (b.visual.latar as JenisLatar) ?? latar;
-      waktu = (b.visual.waktu as Waktu) ?? waktu;
-      return {...b.visual, narasi, pembicara: dialog ? idTampil : 'narator'};
+      const v = keadaanBerikut(`${b.teks} ${b.catatan ?? ''}`, {latar, waktu, cuaca});
+      latar = v.dariTeks.latar ? v.latar : (b.visual.latar as JenisLatar) ?? v.latar;
+      waktu = v.dariTeks.waktu ? v.waktu : (b.visual.waktu as Waktu) ?? v.waktu;
+      cuaca = v.dariTeks.cuaca ? v.cuaca : (b.visual.cuaca as Cuaca) ?? v.cuaca;
+      return {...b.visual, latar, waktu, cuaca: cuaca === 'cerah' ? undefined : cuaca, narasi, pembicara: dialog ? idTampil : 'narator'};
     }
     const s = `${b.teks} ${b.catatan ?? ''}`.toLowerCase();
     const latarLama = latar;
-    latar = latarDariTeks(s) ?? latar;
-    const sW = s.replace(/awan (gelap|hitam|kelabu)|langit (gelap|kelabu)|kamar yang gelap/g, '');
-    if (ada(sW, /\bsore\b|menjelang senja|ashar|asar/)) waktu = 'sore';
-    else if (ada(sW, /malam|gelap|bulan|tengah malam|pukul (dua|tiga|dua belas)/)) waktu = 'malam';
-    else if (ada(sW, /senja|petang|matahari terbenam|magrib|maghrib|langit jingga/)) waktu = 'senja';
-    else if (ada(sW, /pagi|fajar|subuh|matahari terbit/)) waktu = 'pagi';
-    else if (ada(sW, /\bsiang\b/)) waktu = 'siang';
-    if (latar === 'gua' && waktu === 'siang') waktu = 'malam';
-    // cuaca bertahan antaradegan sampai disebut berubah (atau tempat berganti)
-    const cuacaLama = cuaca;
-    const pindah = latar !== latarLama && latar !== 'rumah' && latarLama !== 'rumah';
-    if (pindah) cuaca = 'cerah';
-    if (ada(s, /hujan (reda|berhenti)|langit (kembali )?cerah|cuaca cerah|pelangi/)) cuaca = 'cerah';
-    else if (ada(s, /badai|petir|guntur|halilintar|geledek|kilat menyambar|topan/)) cuaca = 'badai';
-    else if (ada(s, /gerimis|rintik/)) cuaca = 'gerimis';
-    else if (ada(s, /hujan|kehujanan|diguyur|basah kuyup/)) cuaca = 'hujan';
-    else if (ada(s, /kabut|berkabut|halimun/)) cuaca = 'kabut';
-    else if (ada(s, /mendung|awan (gelap|hitam|kelabu)|langit kelabu/)) cuaca = 'mendung';
-    else if (ada(s, /terik|panas menyengat|kemarau|matahari membakar|gersang|kepanasan/)) cuaca = 'terik';
-    else if (ada(s, /berawan|awan berarak/)) cuaca = 'berawan';
-    else if (pindah) cuaca = 'cerah';
-    else cuaca = cuacaLama;
-    if (cuaca === 'terik' && (waktu === 'malam' || waktu === 'senja')) cuaca = 'cerah';
+    ({latar, waktu, cuaca} = keadaanBerikut(s, {latar, waktu, cuaca}));
 
     let ekspresi: Ekspresi = horor ? 'takut' : 'netral';
     if (ada(s, /\b(takut|ketakutan|ngeri|gemetar|seram|merinding|panik)\b/)) ekspresi = 'takut';

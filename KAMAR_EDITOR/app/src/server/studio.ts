@@ -403,6 +403,11 @@ async function main() {
     res.type('image/svg+xml').send(svgLatar(req.params.jenis as JenisLatar, req.params.waktu as Waktu));
   });
   app.use('/api', api);
+  app.get('/panduan', async (_req, res) => {
+    const f = path.join(ROOT, 'PANDUAN.html');
+    if (!fs.existsSync(f)) await import('../cli/panduan');
+    res.sendFile(f);
+  });
   app.use('/berkas/proyek', express.static(PROYEK, {fallthrough: false}));
 
   const vite = await createVite({
