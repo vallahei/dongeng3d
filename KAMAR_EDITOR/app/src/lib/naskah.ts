@@ -11,8 +11,8 @@ import {PRESET} from '../shared/preset';
 import {SKEMA_DESAIN, latarDariTeks, latarDominan, rancangKarakter, senjataVarianAdat} from '../shared/desainOtomatis';
 import {SENJATA, daftarSenjataTeks, senjataDisebut, tebakAdat} from '../shared/senjata';
 import {normalisasi, storyboardKosong} from '../shared/storyboard';
-import {AKSI, EKSPRESI, GERAK_KAMERA, LATAR, PARTIKEL, PROPERTI, TRANSISI, WAKTU} from '../shared/tipe';
-import type {Adegan, Aksi, DesainKarakter, Ekspresi, GerakKamera, JenisLatar, JenisProperti, KarakterDiAdegan, Partikel, SfxAdegan, Storyboard, Transisi, Waktu} from '../shared/tipe';
+import {AKSI, CUACA, EKSPRESI, GERAK_KAMERA, LATAR, PARTIKEL, PROPERTI, TRANSISI, WAKTU} from '../shared/tipe';
+import type {Adegan, Aksi, Cuaca, DesainKarakter, Ekspresi, GerakKamera, JenisLatar, JenisProperti, KarakterDiAdegan, Partikel, SfxAdegan, Storyboard, Transisi, Waktu} from '../shared/tipe';
 import {
   KARAKTER_PER_DETIK,
   estimasiNaskah,
@@ -175,7 +175,7 @@ export async function tanyaClaude(system: string, messages: Anthropic.MessagePar
 export const teksBalasan = (m: Anthropic.Message) => m.content.map((b) => (b.type === 'text' ? b.text : '')).join('');
 
 export const DUNIA_VISUAL = `Dunia visual Kamar Editor (animasi 2D, karakter bersendi) TERBATAS pada:
-- Latar: desa, gua, hutan-bambu, hutan-tropis, puncak (di atas awan), pegunungan (lembah/gunung berapi), istana, pantai, sungai (air terjun), sawah, padang (medan perang), candi, kota, pasar, rumah (dalam ruangan), kuburan, gurun, salju. Waktu: pagi, siang, senja, malam.
+- Latar: desa, gua, hutan-bambu, hutan-tropis, puncak (di atas awan), pegunungan (lembah/gunung berapi), istana, pantai, sungai (air terjun), sawah, padang (medan perang), candi, kota, pasar, rumah (dalam ruangan), kuburan, gurun, salju. Waktu: pagi, siang, sore, senja, malam. Cuaca: cerah, terik, berawan, mendung, gerimis, hujan, badai (petir), kabut — sebutkan di catatan bila penting.
 - Properti: pedang tertancap di batu, pedang tergeletak, api unggun, gubuk terbakar, cahaya ilahi/ajaib.
 - Ekspresi tokoh: ${EKSPRESI.join(', ')}. Gerakan: ${AKSI.join(', ')}.
 - Efek partikel: ${PARTIKEL.filter((p) => p !== 'tidak-ada').join(', ')}.
@@ -200,7 +200,7 @@ const ATURAN_TTS = `Aturan teks (dibacakan ElevenLabs TTS bahasa Indonesia):
 - Kalimat pendek, mudah diucapkan, tanpa emoji, tanpa simbol, tanpa singkatan; tulis angka dengan huruf.
 - Pakai "..." untuk jeda dramatis dan "!" untuk penekanan (jangan berlebihan).
 - Dialog tokoh ditulis sebagai baris tersendiri dengan "pembicara" = id tokoh, TANPA tanda kutip dan tanpa nama di depan.
-- "catatan" = arahan sutradara singkat yang TIDAK diucapkan: tempat · waktu · siapa terlihat & apa yang dilakukan (mis. "gua · malam · Raka terkejut melihat pedang bercahaya").`;
+- "catatan" = arahan sutradara singkat yang TIDAK diucapkan: tempat · waktu · cuaca (bila tidak cerah) · siapa terlihat & apa yang dilakukan (mis. "gua · malam · Raka terkejut melihat pedang bercahaya", "desa · sore · hujan · Sari berlari pulang").`;
 
 function bentukJson(): string {
   return `Balas HANYA dengan satu objek JSON (tanpa teks lain):
@@ -307,7 +307,7 @@ ${bentukJson()}`;
 function storyboardKeBaris(sb: Storyboard): BarisNaskah[] {
   return sb.adegan.map((a) => {
     const {id: _id, narasi, pembicara, suara: _s, ...visual} = a;
-    return {id: idBaris(), pembicara, teks: pembicara === 'narator' ? narasi : tanpaKutip(narasi), catatan: `${a.latar} · ${a.waktu}`, visual};
+    return {id: idBaris(), pembicara, teks: pembicara === 'narator' ? narasi : tanpaKutip(narasi), catatan: `${a.latar} · ${a.waktu}${a.cuaca ? ` · ${a.cuaca}` : ''}`, visual};
   });
 }
 
@@ -623,6 +623,7 @@ function arahLokal(n: Naskah, pustaka: DesainKarakter[], log: Log, desainDariLua
   const semuaTeks = [n.judul, n.ide, ...n.baris.map((b) => `${b.teks} ${b.catatan ?? ''}`)];
   let latar: JenisLatar = latarDariTeks(`${n.judul} ${n.ide}`) ?? latarDominan(semuaTeks, 'desa');
   let waktu: Waktu = horor ? 'malam' : 'pagi';
+  let cuaca: Cuaca = 'cerah';
   let pegangPedang = false;
   const adatCerita = tebakAdat(semuaTeks.join(' '));
   if (adatCerita) log(`Budaya cerita terdeteksi: ${adatCerita.nama} → senjata adat: ${adatCerita.senjata.map((x) => SENJATA.find((y) => y.id === x)?.nama ?? x).join(', ')}.`);
@@ -646,11 +647,28 @@ function arahLokal(n: Naskah, pustaka: DesainKarakter[], log: Log, desainDariLua
     const s = `${b.teks} ${b.catatan ?? ''}`.toLowerCase();
     const latarLama = latar;
     latar = latarDariTeks(s) ?? latar;
-    if (ada(s, /malam|gelap|bulan|tengah malam|pukul (dua|tiga|dua belas)/)) waktu = 'malam';
-    else if (ada(s, /senja|sore|petang|matahari terbenam/)) waktu = 'senja';
-    else if (ada(s, /pagi|fajar|subuh|matahari terbit/)) waktu = 'pagi';
-    else if (ada(s, /\bsiang\b/)) waktu = 'siang';
+    const sW = s.replace(/awan (gelap|hitam|kelabu)|langit (gelap|kelabu)|kamar yang gelap/g, '');
+    if (ada(sW, /\bsore\b|menjelang senja|ashar|asar/)) waktu = 'sore';
+    else if (ada(sW, /malam|gelap|bulan|tengah malam|pukul (dua|tiga|dua belas)/)) waktu = 'malam';
+    else if (ada(sW, /senja|petang|matahari terbenam|magrib|maghrib|langit jingga/)) waktu = 'senja';
+    else if (ada(sW, /pagi|fajar|subuh|matahari terbit/)) waktu = 'pagi';
+    else if (ada(sW, /\bsiang\b/)) waktu = 'siang';
     if (latar === 'gua' && waktu === 'siang') waktu = 'malam';
+    // cuaca bertahan antaradegan sampai disebut berubah (atau tempat berganti)
+    const cuacaLama = cuaca;
+    const pindah = latar !== latarLama && latar !== 'rumah' && latarLama !== 'rumah';
+    if (pindah) cuaca = 'cerah';
+    if (ada(s, /hujan (reda|berhenti)|langit (kembali )?cerah|cuaca cerah|pelangi/)) cuaca = 'cerah';
+    else if (ada(s, /badai|petir|guntur|halilintar|geledek|kilat menyambar|topan/)) cuaca = 'badai';
+    else if (ada(s, /gerimis|rintik/)) cuaca = 'gerimis';
+    else if (ada(s, /hujan|kehujanan|diguyur|basah kuyup/)) cuaca = 'hujan';
+    else if (ada(s, /kabut|berkabut|halimun/)) cuaca = 'kabut';
+    else if (ada(s, /mendung|awan (gelap|hitam|kelabu)|langit kelabu/)) cuaca = 'mendung';
+    else if (ada(s, /terik|panas menyengat|kemarau|matahari membakar|gersang|kepanasan/)) cuaca = 'terik';
+    else if (ada(s, /berawan|awan berarak/)) cuaca = 'berawan';
+    else if (pindah) cuaca = 'cerah';
+    else cuaca = cuacaLama;
+    if (cuaca === 'terik' && (waktu === 'malam' || waktu === 'senja')) cuaca = 'cerah';
 
     let ekspresi: Ekspresi = horor ? 'takut' : 'netral';
     if (ada(s, /\b(takut|ketakutan|ngeri|gemetar|seram|merinding|panik)\b/)) ekspresi = 'takut';
@@ -718,7 +736,6 @@ function arahLokal(n: Naskah, pustaka: DesainKarakter[], log: Log, desainDariLua
 
     let partikel: Partikel = 'tidak-ada';
     if (ada(s, /api|terbakar|kobaran|membara/)) partikel = 'api';
-    else if (ada(s, /hujan/)) partikel = 'hujan';
     else if (ada(s, /salju|dingin membeku/)) partikel = 'salju';
     else if (ada(s, /sihir|ajaib|jurus|energi|kekuatan|bercahaya|berpendar/)) partikel = 'energi';
     else if (latar === 'hutan-bambu' || latar === 'hutan-tropis') partikel = 'daun';
@@ -762,6 +779,7 @@ function arahLokal(n: Naskah, pustaka: DesainKarakter[], log: Log, desainDariLua
       pembicara: dialog ? idTampil : 'narator',
       latar,
       waktu,
+      cuaca: cuaca === 'cerah' ? undefined : cuaca,
       karakter,
       properti,
       kamera: {gerak, kekuatan: dialog ? 0.7 : undefined},
@@ -794,6 +812,7 @@ Balas HANYA dengan satu objek JSON:
     "no": nomor baris,
     "latar": ${JSON.stringify(LATAR)},
     "waktu": ${JSON.stringify(WAKTU)},
+    "cuaca"?: ${JSON.stringify(CUACA)} (default "cerah"; pakai hujan/badai/kabut/terik bila naskah menyebutnya atau suasana menuntut),
     "karakter": [{"id": string, "x": 0..1, "y"?: 0.6..0.95, "skala"?: 0.6..1.3, "ekspresi": ${JSON.stringify(EKSPRESI)}, "aksi": ${JSON.stringify(AKSI)}, "menghadap"?: "kanan"|"kiri", "memegang"?: "tidak"|"pedang"|id senjata adat, "bicara"?: boolean, "masuk"?: "kiri"|"kanan"|"tidak"}],
     "properti"?: [{"jenis": ${JSON.stringify(PROPERTI)}, "x": 0..1, "y"?: 0..1}],
     "kamera": {"gerak": ${JSON.stringify(GERAK_KAMERA)}, "kekuatan"?: 0.5..1.5},

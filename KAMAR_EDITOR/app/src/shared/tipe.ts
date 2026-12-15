@@ -32,8 +32,12 @@ export type Partikel = (typeof PARTIKEL)[number];
 export const LATAR = ['desa', 'gua', 'hutan-bambu', 'puncak', 'istana', 'pantai', 'padang', 'candi', 'hutan-tropis', 'pegunungan', 'kota', 'sawah', 'sungai', 'pasar', 'rumah', 'kuburan', 'gurun', 'salju'] as const;
 export type JenisLatar = (typeof LATAR)[number];
 
-export const WAKTU = ['pagi', 'siang', 'senja', 'malam'] as const;
+export const WAKTU = ['pagi', 'siang', 'sore', 'senja', 'malam'] as const;
 export type Waktu = (typeof WAKTU)[number];
+
+/** Keadaan cuaca adegan (digambar di atas latar apa pun). */
+export const CUACA = ['cerah', 'terik', 'berawan', 'mendung', 'gerimis', 'hujan', 'badai', 'kabut'] as const;
+export type Cuaca = (typeof CUACA)[number];
 
 export const PROPERTI = ['pedang-batu', 'pedang-tergeletak', 'api-unggun', 'gubuk-terbakar', 'cahaya-ilahi'] as const;
 export type JenisProperti = (typeof PROPERTI)[number];
@@ -123,6 +127,7 @@ export interface Adegan {
   voiceId?: string; // override voice untuk adegan ini
   latar: JenisLatar;
   waktu: Waktu;
+  cuaca?: Cuaca; // default 'cerah'
   karakter: KarakterDiAdegan[];
   properti?: PropertiDiAdegan[];
   kamera: {gerak: GerakKamera; kekuatan?: number};

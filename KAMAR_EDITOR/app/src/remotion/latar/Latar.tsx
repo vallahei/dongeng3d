@@ -1,7 +1,7 @@
 // Latar berlapis (parallax) yang digambar sebagai SVG: desa, gua, hutan, gunung, istana, pantai, kota, pasar, rumah, dll.
 // Setiap lapisan punya "kedalaman": makin dekat, makin besar pergeserannya saat kamera bergerak.
 import React from 'react';
-import type {JenisLatar, Waktu} from '../../shared/tipe';
+import type {Cuaca, JenisLatar, Waktu} from '../../shared/tipe';
 import {campur, nada, GARIS} from '../warna';
 import {Pendar} from '../efek/Pendar';
 
@@ -34,14 +34,55 @@ interface Palet {
   bulan: boolean;
   kabut: string;
   cahaya: number; // 0 gelap .. 1 terang
+  yMatahari: number; // ketinggian matahari di layar
+  // ── cuaca (diisi oleh paletCuaca) ──
+  awan?: number; // 0..1 tutupan awan
+  awanWarna?: string;
+  tanpaMatahari?: boolean; // matahari/bulan/bintang tertutup awan
+  petir?: boolean;
+  terik?: boolean;
 }
 
 export const PALET: Record<Waktu, Palet> = {
-  pagi: {langit: ['#7cc8f2', '#bfe6f7', '#ffe7c2'], matahari: '#fff2b3', bulan: false, kabut: '#eaf6ff', cahaya: 1},
-  siang: {langit: ['#3d9be0', '#8fd0f5', '#d6f1ff'], matahari: '#fffbe0', bulan: false, kabut: '#ffffff', cahaya: 1},
-  senja: {langit: ['#2a1d4f', '#c4486a', '#ffb067'], matahari: '#ffd27a', bulan: false, kabut: '#ffc9a0', cahaya: 0.75},
-  malam: {langit: ['#070b1f', '#16244d', '#2f4a7a'], matahari: '#f4f1d0', bulan: true, kabut: '#5d7ab0', cahaya: 0.4},
+  pagi: {langit: ['#7cc8f2', '#bfe6f7', '#ffe7c2'], matahari: '#fff2b3', bulan: false, kabut: '#eaf6ff', cahaya: 1, yMatahari: 420},
+  siang: {langit: ['#3d9be0', '#8fd0f5', '#d6f1ff'], matahari: '#fffbe0', bulan: false, kabut: '#ffffff', cahaya: 1, yMatahari: 330},
+  senja: {langit: ['#2a1d4f', '#c4486a', '#ffb067'], matahari: '#ffd27a', bulan: false, kabut: '#ffc9a0', cahaya: 0.75, yMatahari: 900},
+  malam: {langit: ['#070b1f', '#16244d', '#2f4a7a'], matahari: '#f4f1d0', bulan: true, kabut: '#5d7ab0', cahaya: 0.4, yMatahari: 330},
+  sore: {langit: ['#4a8fd0', '#f0c890', '#ffd9a0'], matahari: '#ffe08a', bulan: false, kabut: '#ffe6c4', cahaya: 0.9, yMatahari: 640},
 };
+
+/** Palet waktu yang diubah oleh cuaca: langit kelabu saat mendung/hujan, lebih menyala saat terik. */
+export function paletCuaca(waktu: Waktu, cuaca: Cuaca = 'cerah'): Palet {
+  const p = PALET[waktu] ?? PALET.siang;
+  const kelabu = (c: string, warna: string, t: number) => campur(c, warna, t);
+  switch (cuaca) {
+    case 'terik':
+      return {...p, langit: [nada(p.langit[0], -0.05), campur(p.langit[1], '#ffffff', 0.1), campur(p.langit[2], '#fff2b0', 0.5)], matahari: '#fffef0', kabut: '#fff6d8', terik: true, cahaya: Math.min(1, p.cahaya + 0.1)};
+    case 'berawan':
+      return {...p, awan: 0.45, awanWarna: p.bulan ? '#3a4668' : campur('#ffffff', p.langit[1], 0.25)};
+    case 'mendung':
+      return {...p, langit: [kelabu(p.langit[0], '#6a7280', 0.7), kelabu(p.langit[1], '#8a929c', 0.7), kelabu(p.langit[2], '#a8aeb6', 0.7)], kabut: '#b8bec6', cahaya: p.cahaya * 0.8, awan: 0.85, awanWarna: p.bulan ? '#2a3044' : '#8a909a', tanpaMatahari: true};
+    case 'gerimis':
+      return {...p, langit: [kelabu(p.langit[0], '#6a7280', 0.65), kelabu(p.langit[1], '#8a929c', 0.65), kelabu(p.langit[2], '#a0a8b2', 0.65)], kabut: '#b0b8c2', cahaya: p.cahaya * 0.78, awan: 0.8, awanWarna: p.bulan ? '#262c40' : '#7e8590', tanpaMatahari: true};
+    case 'hujan':
+      return {...p, langit: [kelabu(p.langit[0], '#3e4552', 0.8), kelabu(p.langit[1], '#5c6470', 0.8), kelabu(p.langit[2], '#7c848e', 0.8)], kabut: '#8e98a4', cahaya: p.cahaya * 0.62, awan: 1, awanWarna: p.bulan ? '#1c2030' : '#5a606c', tanpaMatahari: true};
+    case 'badai':
+      return {...p, langit: [kelabu(p.langit[0], '#1e2230', 0.88), kelabu(p.langit[1], '#353b4a', 0.88), kelabu(p.langit[2], '#4c5462', 0.88)], kabut: '#6a7484', cahaya: p.cahaya * 0.5, awan: 1, awanWarna: '#262a36', tanpaMatahari: true, petir: true};
+    case 'kabut':
+      return {...p, langit: [campur(p.langit[0], '#c8ccd2', 0.5), campur(p.langit[1], '#d8dce0', 0.6), campur(p.langit[2], '#e4e6e8', 0.7)], kabut: p.bulan ? '#8a94a8' : '#eef0f2', cahaya: p.cahaya * 0.9, tanpaMatahari: p.bulan};
+    default:
+      return p;
+  }
+}
+
+/** Kilatan petir (0..1) yang berulang secara deterministik. */
+export function kilatPetir(t: number): number {
+  const siklus = 4.7;
+  const f = t % siklus;
+  if (f < 0.08) return 1;
+  if (f > 0.16 && f < 0.24) return 0.7;
+  return 0;
+}
 
 /** Warna objek disesuaikan waktu: dicampur dengan warna langit bawah & digelapkan saat malam. */
 function sesuai(c: string, p: Palet, jarak = 0): string {
@@ -66,7 +107,7 @@ function Langit({p, t, id}: {p: Palet; t: number; id: string}) {
         </radialGradient>
       </defs>
       <rect x={-600} y={-600} width={W + 1200} height={H + 1200} fill={`url(#langit-${id})`} />
-      {p.bulan ? (
+      {p.tanpaMatahari ? null : p.bulan ? (
         <g>
           {Array.from({length: 90}).map((_, i) => {
             const x = r() * (W + 600) - 300;
@@ -82,10 +123,49 @@ function Langit({p, t, id}: {p: Palet; t: number; id: string}) {
         </g>
       ) : (
         <g>
-          <circle cx={760} cy={p.cahaya < 1 ? 900 : 360} r={420} fill={`url(#sinar-${id})`} />
-          <circle cx={760} cy={p.cahaya < 1 ? 900 : 360} r={p.cahaya < 1 ? 130 : 90} fill={p.matahari} />
+          <circle cx={760} cy={p.yMatahari} r={420} fill={`url(#sinar-${id})`} />
+          <circle cx={760} cy={p.yMatahari} r={p.yMatahari > 800 ? 130 : p.yMatahari > 500 ? 105 : 90} fill={p.matahari} />
+          {p.terik ? <circle cx={760} cy={p.yMatahari} r={640} fill={`url(#sinar-${id})`} opacity={0.6} /> : null}
         </g>
       )}
+      {p.awan ? <TutupanAwan p={p} t={t} /> : null}
+      {p.petir && kilatPetir(t) > 0 ? <Petir t={t} /> : null}
+    </g>
+  );
+}
+
+function TutupanAwan({p, t}: {p: Palet; t: number}) {
+  const r = acak(7);
+  const n = Math.round(6 + (p.awan ?? 0) * 12);
+  const warna = p.awanWarna ?? '#ffffff';
+  return (
+    <g>
+      {(p.awan ?? 0) > 0.7 ? <rect x={-700} y={-600} width={W + 1400} height={900} fill={warna} opacity={0.85} /> : null}
+      {Array.from({length: n}).map((_, i) => {
+        const v = 6 + r() * 10;
+        const x = ((r() * (W + 1400) + t * v) % (W + 1400)) - 700;
+        const y = -60 + r() * ((p.awan ?? 0) > 0.7 ? 700 : 560);
+        const s = 1 + r() * 1.4;
+        return <Awan key={i} x={x} y={y} s={s} warna={i % 2 ? warna : nada(warna, -0.08)} op={0.75 + r() * 0.25} />;
+      })}
+    </g>
+  );
+}
+
+function Petir({t}: {t: number}) {
+  const ke = Math.floor(t / 4.7);
+  const r = acak(ke * 31 + 5);
+  const x0 = 150 + r() * 780;
+  let d = `M ${x0} -50`;
+  let x = x0;
+  for (let y = 40; y < 900; y += 90) {
+    x += (r() - 0.5) * 160;
+    d += ` L ${x} ${y}`;
+  }
+  return (
+    <g opacity={kilatPetir(t)}>
+      <path d={d} stroke="#e8f0ff" strokeWidth={22} fill="none" opacity={0.35} strokeLinejoin="round" />
+      <path d={d} stroke="#ffffff" strokeWidth={7} fill="none" strokeLinejoin="round" />
     </g>
   );
 }
@@ -995,7 +1075,8 @@ function Rumah({p, t, k, id}: {p: Palet; t: number; k: Kamera; id: string}) {
         <g transform="translate(250 760)">
           <rect x={-170} y={-230} width={340} height={360} fill={p.langit[1]} stroke={GARIS} strokeWidth={8} />
           <rect x={-170} y={-60} width={340} height={190} fill={p.langit[2]} />
-          {p.bulan ? <circle cx={60} cy={-140} r={36} fill="#f7f3d6" /> : <circle cx={60} cy={-120} r={40} fill={p.matahari} />}
+          {p.tanpaMatahari ? null : p.bulan ? <circle cx={60} cy={-140} r={36} fill="#f7f3d6" /> : <circle cx={60} cy={-120} r={40} fill={p.matahari} />}
+          {p.awan && p.awan > 0.7 ? Array.from({length: 14}).map((_, i) => <line key={i} x1={-150 + i * 24 + ((t * 40) % 24)} y1={-220 + ((t * 900 + i * 97) % 300)} x2={-158 + i * 24 + ((t * 40) % 24)} y2={-190 + ((t * 900 + i * 97) % 300)} stroke="#d8e6ff" strokeWidth={3} opacity={0.6} />) : null}
           <path d={`M -170 70 Q -60 20 60 60 T 170 50 L 170 130 L -170 130 Z`} fill={sesuai('#4f7a6a', p, 0.3)} />
           <line x1={0} y1={-230} x2={0} y2={130} stroke={kayu2} strokeWidth={12} />
           <line x1={-170} y1={-50} x2={170} y2={-50} stroke={kayu2} strokeWidth={12} />
@@ -1179,8 +1260,8 @@ function Salju({p, t, k, id}: {p: Palet; t: number; k: Kamera; id: string}) {
   );
 }
 
-export const Latar: React.FC<{jenis: JenisLatar; waktu: Waktu; t: number; kamera: Kamera; id: string}> = ({jenis, waktu, t, kamera, id}) => {
-  const p = PALET[waktu] ?? PALET.siang;
+export const Latar: React.FC<{jenis: JenisLatar; waktu: Waktu; cuaca?: Cuaca; t: number; kamera: Kamera; id: string}> = ({jenis, waktu, cuaca, t, kamera, id}) => {
+  const p = paletCuaca(waktu, cuaca);
   switch (jenis) {
     case 'gua':
       return <Gua p={p} t={t} k={kamera} id={id} />;
@@ -1223,8 +1304,8 @@ export const Latar: React.FC<{jenis: JenisLatar; waktu: Waktu; t: number; kamera
 };
 
 /** Lapisan depan opsional (dipanggil setelah karakter) — untuk efek kedalaman. */
-export const LatarDepan: React.FC<{jenis: JenisLatar; waktu: Waktu; t: number; kamera: Kamera}> = ({jenis, waktu, t, kamera}) => {
-  const p = PALET[waktu] ?? PALET.siang;
+export const LatarDepan: React.FC<{jenis: JenisLatar; waktu: Waktu; cuaca?: Cuaca; t: number; kamera: Kamera}> = ({jenis, waktu, cuaca, t, kamera}) => {
+  const p = paletCuaca(waktu, cuaca);
   if (jenis === 'desa' || jenis === 'hutan-bambu' || jenis === 'padang' || jenis === 'hutan-tropis' || jenis === 'sawah' || jenis === 'pegunungan' || jenis === 'kuburan')
     return (
       <Lapisan d={1.25} k={kamera}>

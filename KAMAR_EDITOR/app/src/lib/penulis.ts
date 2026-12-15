@@ -5,7 +5,7 @@ import Anthropic from '@anthropic-ai/sdk';
 import type {DesainKarakter, Storyboard, Adegan} from '../shared/tipe';
 import {SKEMA_DESAIN, rancangKarakter, senjataVarianAdat, slugNama} from '../shared/desainOtomatis';
 import {SENJATA, senjataDisebut, tebakAdat} from '../shared/senjata';
-import {AKSI, EKSPRESI, GERAK_KAMERA, LATAR, PARTIKEL, PROPERTI, TRANSISI, WAKTU} from '../shared/tipe';
+import {AKSI, CUACA, EKSPRESI, GERAK_KAMERA, LATAR, PARTIKEL, PROPERTI, TRANSISI, WAKTU} from '../shared/tipe';
 import {normalisasi, storyboardKosong} from '../shared/storyboard';
 import {PRESET} from '../shared/preset';
 import {logError} from './log';
@@ -60,6 +60,7 @@ Balas HANYA dengan satu objek JSON (tanpa teks lain) berbentuk:
     "pembicara": "narator" | id tokoh,
     "latar": ${JSON.stringify(LATAR)},
     "waktu": ${JSON.stringify(WAKTU)},
+    "cuaca"?: ${JSON.stringify(CUACA)} (default "cerah"; hujan/badai untuk suasana sedih/tegang/horor, terik untuk siang panas, kabut untuk misteri),
     "karakter": [{"id": string, "x": 0..1, "y"?: 0.6..0.95, "skala"?: 0.6..1.3, "ekspresi": ${JSON.stringify(EKSPRESI)}, "aksi": ${JSON.stringify(AKSI)}, "menghadap"?: "kanan"|"kiri", "memegang"?: "tidak"|"pedang"|id senjata adat (${SENJATA.map((x) => x.id).join('|')}), "bicara"?: boolean, "masuk"?: "kiri"|"kanan"|"tidak"}],
     "properti"?: [{"jenis": ${JSON.stringify(PROPERTI)}, "x": 0..1, "y"?: 0..1, "skala"?: number}],
     "kamera": {"gerak": ${JSON.stringify(GERAK_KAMERA)}, "kekuatan"?: 0.5..1.5},

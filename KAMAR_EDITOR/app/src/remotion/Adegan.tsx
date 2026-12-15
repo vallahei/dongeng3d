@@ -6,6 +6,7 @@ import type {PresetGaya} from '../shared/preset';
 import {Latar, LatarDepan, Lapisan, W, H, type Kamera} from './latar/Latar';
 import {Karakter} from './karakter/Karakter';
 import {Partikel} from './efek/Partikel';
+import {LapisanCuaca} from './efek/Cuaca';
 import {Properti} from './efek/Properti';
 
 export function hitungKamera(a: Adegan, f: number, durasi: number, seed: string): Kamera {
@@ -116,7 +117,7 @@ export const AdeganView: React.FC<{
         height="100%"
         style={{transform: `translateX(${geserX}px) scale(${skalaMasuk})`, filter: `saturate(${preset.saturasi}) contrast(${preset.kontras})`}}
       >
-        <Latar jenis={a.latar} waktu={a.waktu} t={t} kamera={kamera} id={a.id} />
+        <Latar jenis={a.latar} waktu={a.waktu} cuaca={a.cuaca} t={t} kamera={kamera} id={a.id} />
         <Lapisan d={1} k={kamera}>
           {(a.properti ?? []).map((p, i) => (
             <g key={i} transform={`translate(${p.x * W} ${(p.y ?? 0.8) * H}) scale(${p.skala ?? 1})`}>
@@ -144,10 +145,11 @@ export const AdeganView: React.FC<{
             );
           })}
         </Lapisan>
-        <LatarDepan jenis={a.latar} waktu={a.waktu} t={t} kamera={kamera} />
+        <LatarDepan jenis={a.latar} waktu={a.waktu} cuaca={a.cuaca} t={t} kamera={kamera} />
         <Lapisan d={0.6} k={kamera}>
           <Partikel jenis={a.partikel} t={t} seed={a.id} />
         </Lapisan>
+        <LapisanCuaca cuaca={a.cuaca} latar={a.latar} t={t} />
       </svg>
       {gelap > 0 ? <AbsoluteFill style={{background: '#000', opacity: gelap}} /> : null}
       {putih > 0 ? <AbsoluteFill style={{background: '#fff', opacity: putih}} /> : null}

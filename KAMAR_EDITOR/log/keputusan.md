@@ -97,3 +97,7 @@ Keputusan yang diambil selama membangun aplikasi (tanpa bertanya ke user). Entri
 - 2026-12-15 — **10 latar baru:** hutan tropis, pegunungan, kota, sawah, sungai, pasar, rumah, kuburan, gurun, salju.
   - Kata "hutan" kini mengarah ke hutan tropis. Hutan bambu hanya dipakai bila bambu disebut.
   - Kata "makam" dipindah dari candi ke kuburan.
+- 2026-12-15 — **Waktu "sore" & cuaca per adegan** (cerah, terik, berawan, mendung, gerimis, hujan, badai, kabut).
+  - Cuaca mengubah palet langit (`paletCuaca`), sehingga semua latar otomatis ikut kelabu atau terang tanpa digambar ulang.
+  - Hujan, kilat, kabut, dan silau digambar di lapisan depan (`efek/Cuaca.tsx`).
+  - Cuaca bertahan antaradegan sampai naskah menyebut berubah atau tempat berganti.

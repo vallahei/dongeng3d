@@ -1,6 +1,6 @@
 import type {Adegan, Storyboard} from './tipe';
 import {SENJATA_PER_ID} from './senjata';
-import {AKSI, EKSPRESI, GERAK_KAMERA, LATAR, PARTIKEL, PROPERTI, TRANSISI, WAKTU} from './tipe';
+import {AKSI, CUACA, EKSPRESI, GERAK_KAMERA, LATAR, PARTIKEL, PROPERTI, TRANSISI, WAKTU} from './tipe';
 import {ambilPreset, PRESET_BAWAAN} from './preset';
 
 // Voice "premade" ElevenLabs (bisa dipakai paket gratis lewat API).
@@ -60,6 +60,7 @@ export function normalisasi(input: Partial<Storyboard>): Storyboard {
       voiceId: a.voiceId || undefined,
       latar: pilih(a.latar, LATAR, 'desa'),
       waktu: pilih(a.waktu, WAKTU, 'siang'),
+      cuaca: a.cuaca && a.cuaca !== 'cerah' ? pilih(a.cuaca, CUACA, 'cerah') : undefined,
       karakter: (a.karakter ?? []).map((k) => ({
         id: k.id,
         x: angka(k.x, 0.5, -0.3, 1.3),

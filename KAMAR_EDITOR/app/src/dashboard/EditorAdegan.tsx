@@ -9,14 +9,17 @@ const LABEL: Record<string, string> = {
   belum: '◌ Belum ada suara',
 };
 
-export const Pilih: React.FC<{nilai: string; opsi: string[]; ubah: (v: string) => void; label?: string; kosong?: string}> = ({nilai, opsi, ubah, label, kosong}) => (
+const NAMA_WAKTU: Record<string, string> = {pagi: '🌅 pagi', siang: '☀️ siang', sore: '🌇 sore', senja: '🌆 senja (matahari terbenam)', malam: '🌙 malam'};
+const NAMA_CUACA: Record<string, string> = {cerah: '☀️ cerah', terik: '🔥 terik / panas menyengat', berawan: '⛅ berawan', mendung: '☁️ mendung', gerimis: '🌦 gerimis', hujan: '🌧 hujan', badai: '⛈ badai petir', kabut: '🌫 berkabut'};
+
+export const Pilih: React.FC<{nilai: string; opsi: string[]; ubah: (v: string) => void; label?: string; kosong?: string; nama?: Record<string, string>}> = ({nilai, opsi, ubah, label, kosong, nama}) => (
   <label>
     {label}
     <select value={nilai} onChange={(e) => ubah(e.target.value)}>
       {kosong !== undefined ? <option value="">{kosong}</option> : null}
       {opsi.map((o) => (
         <option key={o} value={o}>
-          {o}
+          {nama?.[o] ?? o}
         </option>
       ))}
     </select>
@@ -75,8 +78,9 @@ export const EditorAdegan: React.FC<{
       </div>
       <div className="dua">
         <Pilih label="Latar" nilai={a.latar} opsi={meta.latar} ubah={(v) => set('latar', v as Adegan['latar'])} />
-        <Pilih label="Waktu" nilai={a.waktu} opsi={meta.waktu} ubah={(v) => set('waktu', v as Adegan['waktu'])} />
+        <Pilih label="Waktu" nilai={a.waktu} opsi={meta.waktu} nama={NAMA_WAKTU} ubah={(v) => set('waktu', v as Adegan['waktu'])} />
       </div>
+      <Pilih label="Cuaca / keadaan" nilai={a.cuaca ?? 'cerah'} opsi={meta.cuaca} nama={NAMA_CUACA} ubah={(v) => set('cuaca', v === 'cerah' ? undefined : (v as Adegan['cuaca']))} />
       <div className="dua">
         <Pilih label="Gerak kamera" nilai={a.kamera.gerak} opsi={meta.kamera} ubah={(v) => set('kamera', {...a.kamera, gerak: v as Adegan['kamera']['gerak']})} />
         <Geser label="Kekuatan" nilai={a.kamera.kekuatan ?? 1} min={0} maks={2} ubah={(v) => set('kamera', {...a.kamera, kekuatan: v})} />

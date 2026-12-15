@@ -18,7 +18,7 @@ import {susunMusik} from '../lib/musik';
 import {GAYA_MUSIK, MUSIK_PER_ID} from '../shared/musik';
 import {ADAT, SENJATA, SENJATA_PER_ID} from '../shared/senjata';
 import {PRESET} from '../shared/preset';
-import {AKSI, EKSPRESI, GERAK_KAMERA, LATAR, PARTIKEL, PROPERTI, TRANSISI, WAKTU, type DesainKarakter, type JenisLatar, type Storyboard, type Waktu} from '../shared/tipe';
+import {AKSI, CUACA, EKSPRESI, GERAK_KAMERA, LATAR, PARTIKEL, PROPERTI, TRANSISI, WAKTU, type DesainKarakter, type JenisLatar, type Storyboard, type Waktu} from '../shared/tipe';
 import {normalisasi} from '../shared/storyboard';
 import {slug} from '../lib/jalur';
 import {bacaNaskah, daftarNaskah, hapusNaskah, naskahKeStoryboard, normalisasiNaskah, sesuaikanDurasi, simpanNaskah, tulisNaskah} from '../lib/naskah';
@@ -157,7 +157,7 @@ async function main() {
       return {elevenlabs: el.adaKey(), catatanEnv: catatan, kuotaTakTerbaca, kuota, galatKuota, claude: Boolean((process.env.ANTHROPIC_API_KEY ?? '').trim()), ffmpeg: cekFfmpeg().ada, root: ROOT};
     }),
   );
-  api.get('/meta', bungkus(() => ({musik: GAYA_MUSIK, senjata: SENJATA, adat: ADAT.map(({kunci: _k, ...a}) => a), preset: PRESET, latar: LATAR, waktu: WAKTU, ekspresi: EKSPRESI, aksi: AKSI, kamera: GERAK_KAMERA, transisi: TRANSISI, partikel: PARTIKEL, properti: PROPERTI})));
+  api.get('/meta', bungkus(() => ({musik: GAYA_MUSIK, senjata: SENJATA, adat: ADAT.map(({kunci: _k, ...a}) => a), preset: PRESET, latar: LATAR, waktu: WAKTU, cuaca: CUACA, ekspresi: EKSPRESI, aksi: AKSI, kamera: GERAK_KAMERA, transisi: TRANSISI, partikel: PARTIKEL, properti: PROPERTI})));
   api.get('/voices', bungkus(async (req) => el.daftarVoice(req.query.segar === '1')));
   api.get('/proyek', bungkus(() => daftarProyek()));
   api.post(

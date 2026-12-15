@@ -167,6 +167,16 @@ Setiap cerita baru otomatis mendapat tokoh dan tempat yang sesuai naskahnya. And
 - Tokoh baru tersimpan di `pustaka/karakter/` dan bisa diubah di tab **Pustaka**. Di sana ada pilihan tutup kepala, pakaian, kalung, dan selendang.
 - Kalau ada key Claude, Claude yang merancang tokohnya. Tanpa key, perancang otomatis yang bekerja.
 
+### 🌦 Waktu & cuaca
+
+- **Waktu:** pagi, siang, **sore**, senja (matahari terbenam), dan malam.
+- **Cuaca:** cerah, **terik** (silau panas), berawan, mendung, gerimis, **hujan** (lengkap dengan percikan di tanah), **badai** (petir dan kilat), dan **kabut**.
+- **Otomatis dari naskah:**
+  - "hujan deras", "petir menyambar", "kabut tebal", "matahari terik", dan "menjelang sore" langsung terlihat di video.
+  - Hujan terus turun di adegan berikutnya sampai naskah menyebut "hujan reda" atau tempat berganti.
+  - Dari dalam rumah, badai tetap terlihat lewat jendela.
+- **Atur sendiri:** tab **Adegan** → **Waktu** dan **Cuaca / keadaan**.
+
 ### ⚔️ Senjata adat per suku
 
 Daftar senjata adat dikelompokkan per budaya: Jawa, Sunda, Bali, Madura, Betawi, Melayu, Minangkabau, Aceh, Batak, Palembang, Dayak, Bugis/Makassar, Toraja, Minahasa, Maluku, Papua, NTT, NTB, dan Nusantara umum. Ada 37 senjata, antara lain keris, kujang, golok, celurit, rencong, mandau, badik, piso, kerambit, klewang, sumpit, busur-panah, dan perisai.

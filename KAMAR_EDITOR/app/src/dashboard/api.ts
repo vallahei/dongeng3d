@@ -25,6 +25,7 @@ export interface Meta {
   preset: Record<string, PresetGaya>;
   latar: string[];
   waktu: string[];
+  cuaca: string[];
   ekspresi: string[];
   aksi: string[];
   kamera: string[];
