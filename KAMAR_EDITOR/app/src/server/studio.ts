@@ -24,6 +24,7 @@ import {slug} from '../lib/jalur';
 import {bacaNaskah, daftarNaskah, hapusNaskah, naskahKeStoryboard, normalisasiNaskah, sesuaikanDurasi, simpanNaskah, tulisNaskah} from '../lib/naskah';
 import {naskahKeMarkdown, naskahKeTeks, uraiTeksNaskah, type Naskah} from '../shared/naskah';
 import {cariInspirasiDanTulis} from '../lib/inspirasi';
+import {siapkanPort} from './port';
 
 const PORT = Number(process.env.PORT || 3000);
 
@@ -410,19 +411,20 @@ async function main() {
   });
   app.use('/berkas/proyek', express.static(PROYEK, {fallthrough: false}));
 
+  const {port: PORT_AKTIF, hmr} = await siapkanPort(PORT);
   const vite = await createVite({
     configFile: false,
     root: path.join(APP, 'src', 'dashboard'),
     plugins: [react()],
     cacheDir: path.join(ROOT, 'cache', 'vite'),
-    server: {middlewareMode: true, hmr: {port: PORT + 1}},
+    server: {middlewareMode: true, hmr: {port: hmr}},
     appType: 'spa',
     logLevel: 'warn',
   });
   app.use(vite.middlewares);
 
-  const srv = app.listen(PORT, () => {
-    const url = `http://localhost:${PORT}`;
+  const srv = app.listen(PORT_AKTIF, () => {
+    const url = `http://localhost:${PORT_AKTIF}`;
     console.log(`\n🎬 KAMAR EDITOR siap di  ${url}\n   (biarkan jendela ini terbuka; tekan Ctrl+C untuk berhenti)\n`);
     const halaman = (process.env.BUKA_HALAMAN ?? '').replace(/[^a-z-]/g, '');
     if (halaman) console.log(`   Penulis Naskah:  ${url}/#${halaman}\n`);
@@ -430,10 +432,7 @@ async function main() {
   });
   srv.on('error', (e: NodeJS.ErrnoException) => {
     if (e.code === 'EADDRINUSE') {
-      console.error(`✖ Port ${PORT} sedang dipakai program lain (mungkin Kamar Editor sudah terbuka di jendela lain).`);
-      console.error(`  Buka http://localhost:${PORT} di browser, atau isi PORT=3005 di file .env lalu jalankan lagi.`);
-      const halaman = (process.env.BUKA_HALAMAN ?? '').replace(/[^a-z-]/g, '');
-      if (process.env.BUKA_BROWSER === '1') bukaBrowser(`http://localhost:${PORT}${halaman ? `/#${halaman}` : ''}`);
+      console.error(`✖ Port ${PORT_AKTIF} sedang dipakai program lain. Tutup semua jendela hitam Kamar Editor, lalu jalankan MULAI.bat lagi.`);
     } else console.error('✖ Dashboard gagal dijalankan:', e.message);
     process.exit(1);
   });

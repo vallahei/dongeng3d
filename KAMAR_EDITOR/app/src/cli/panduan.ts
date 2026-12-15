@@ -277,6 +277,7 @@ ${adatKartu}</section>
 <tr class="cari"><td><b>Render lama</b></td><td>Wajar: tiap frame digambar (±2–4 menit per menit video). Pakai ⚡ Render Cepat untuk cek, render final sekali saja. Tutup aplikasi berat lain.</td></tr>
 <tr class="cari"><td><b>Muncul peringatan saat menutup</b></td><td>Tutup lewat jendela hitam (Ctrl+C lalu Y, atau klik X). Proyek sudah tersimpan otomatis.</td></tr>
 <tr class="cari"><td><b>Error saat pasang / npm error</b></td><td>Periksa internet, lalu jalankan <code>MULAI.bat pasang</code>. Detail error ada di <code>log\\error.log</code>.</td></tr>
+<tr class="cari"><td><b>"Port 3000 sedang dipakai" / "Port 3001 is already in use"</b></td><td>Artinya Kamar Editor lama masih berjalan di jendela lain. Versi baru menutupnya otomatis. Kalau masih muncul: tutup SEMUA jendela hitam, lalu klik MULAI.bat sekali saja.</td></tr>
 <tr class="cari"><td><b>Browser tidak terbuka</b></td><td>Buka sendiri <code>http://localhost:3000</code> selama jendela hitam masih terbuka.</td></tr>
 <tr class="cari"><td><b>Naskah terlalu umum</b></td><td>Isi <code>ANTHROPIC_API_KEY</code> di .env agar Claude yang menulis, atau pakai Cari Inspirasi Otomatis.</td></tr>
 </table></section>

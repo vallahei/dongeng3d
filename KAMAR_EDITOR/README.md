@@ -265,6 +265,7 @@ KAMAR_EDITOR/
 | Pesan | Solusi |
 |---|---|
 | *API key ElevenLabs belum diisi / salah* | periksa `.env` |
+| *Port 3000 sedang dipakai* | Kamar Editor lama masih berjalan di jendela lain. Versi baru menutupnya otomatis; kalau masih muncul, tutup semua jendela hitam lalu jalankan MULAI.bat sekali lagi |
 | *Kuota ElevenLabs habis* | tunggu kuota terisi ulang atau upgrade paket; video tetap dirender dalam **mode pratinjau** |
 | *Voice ini dari Voice Library* | voice library butuh paket berbayar — pilih voice "premade" |
 | *API key tidak punya izin* | buat key baru dengan izin Sound Effects; sementara video dibuat tanpa SFX |
