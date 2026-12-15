@@ -22,7 +22,7 @@ export interface StatePekerjaan {
   status: 'jalan' | 'selesai' | 'gagal';
 }
 
-const WARNA_LATAR: Record<string, string> = {desa: '#5f9c4a', gua: '#5b4f86', 'hutan-bambu': '#3f7d55', puncak: '#b0705a', istana: '#c9a441', pantai: '#3f8fc0', padang: '#b8a050', candi: '#8a8478'};
+const WARNA_LATAR: Record<string, string> = {desa: '#5f9c4a', gua: '#5b4f86', 'hutan-bambu': '#3f7d55', puncak: '#b0705a', istana: '#c9a441', pantai: '#3f8fc0', padang: '#b8a050', candi: '#8a8478', 'hutan-tropis': '#2f7a3a', pegunungan: '#5a7a8a', kota: '#7a88a8', sawah: '#8ccf4a', sungai: '#4aa0c8', pasar: '#d9a441', rumah: '#9a6a40', kuburan: '#4a4a5a', gurun: '#e8c080', salju: '#dfe8f4'};
 const LABEL_STATUS: Record<string, string> = {ok: 'Suara siap', pratinjau: 'Belum bersuara (pratinjau)', usang: 'Narasi berubah — perlu generate ulang', belum: 'Belum ada suara'};
 
 export const App: React.FC = () => {

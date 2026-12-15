@@ -163,7 +163,7 @@ Setiap cerita baru otomatis mendapat tokoh dan tempat yang sesuai naskahnya. And
   - pertapa memakai jubah dan berjenggot;
   - hantu tampil tembus cahaya.
   Warna setiap tokoh berbeda. Tokoh yang sama selalu tampil sama di video berikutnya.
-- **Tempat dipilih dari isi naskah.** Pilihannya: desa, gua, hutan bambu, puncak, **istana**, **pantai/laut**, **padang/medan perang**, dan **candi**.
+- **Tempat dipilih dari isi naskah.** Ada 18 latar, masing-masing dalam 4 waktu (pagi, siang, senja, malam): desa, sawah, gua, hutan bambu, **hutan tropis**, puncak, **pegunungan/gunung berapi**, **sungai & air terjun**, istana, candi, pantai/laut, padang/medan perang, **kota**, **pasar**, **rumah (dalam ruangan)**, **kuburan**, **gurun**, dan **salju**.
 - Tokoh baru tersimpan di `pustaka/karakter/` dan bisa diubah di tab **Pustaka**. Di sana ada pilihan tutup kepala, pakaian, kalung, dan selendang.
 - Kalau ada key Claude, Claude yang merancang tokohnya. Tanpa key, perancang otomatis yang bekerja.
 

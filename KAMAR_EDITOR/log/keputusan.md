@@ -94,3 +94,6 @@ Keputusan yang diambil selama membangun aplikasi (tanpa bertanya ke user). Entri
   - Budaya ditebak dari kata kunci naskah. Senjata dipilih dari budaya ditambah peran tokoh.
   - Musik memakai sintesis aditif buatan sendiri (`lib/musik.ts`), bukan unduhan, sehingga gratis, orisinal, dan tidak butuh kredit ElevenLabs. Ada 33 gaya dengan tangga nada pelog/slendro/pentatonik.
   - Pilihan otomatis: horor, perang, dan tegang didahulukan; lalu alunan suku; lalu suasana.
+- 2026-12-15 — **10 latar baru:** hutan tropis, pegunungan, kota, sawah, sungai, pasar, rumah, kuburan, gurun, salju.
+  - Kata "hutan" kini mengarah ke hutan tropis. Hutan bambu hanya dipakai bila bambu disebut.
+  - Kata "makam" dipindah dari candi ke kuburan.

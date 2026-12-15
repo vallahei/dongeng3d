@@ -259,13 +259,23 @@ export function senjataVarianAdat(id: string, adat: Adat | undefined): string {
 // ───────── Latar dari teks ─────────
 const POLA_LATAR: Array<[JenisLatar, RegExp]> = [
   ['gua', /\b(gua|goa|terowongan|liang)\b/i],
-  ['candi', /\b(candi|kuil|pura|petilasan|makam|prasasti|arca|pertapaan|biara|vihara|keramat|altar|pemujaan)\b/i],
+  ['kuburan', /\b(kuburan|makam|pemakaman|nisan|kubur|dikubur|liang lahat|pocong|kuntilanak)\b/i],
+  ['candi', /\b(candi|kuil|pura|petilasan|prasasti|arca|pertapaan|biara|vihara|keramat|altar|pemujaan)\b/i],
   ['istana', /\b(istana|keraton|kraton|kedaton|singgasana|takhta|tahta|balairung|pendopo|paseban|ibu ?kota kerajaan|di hadapan (sang )?(raja|ratu|prabu))\b/i],
-  ['pantai', /\b(pantai|laut|lautan|samudra|samudera|kapal|perahu|berlayar|pelabuhan|ombak|dermaga|teluk|nelayan|danau|sungai|selat|bahtera|armada)\b/i],
-  ['hutan-bambu', /\b(hutan|rimba|bambu|pepohonan|belantara)\b/i],
-  ['puncak', /\b(gunung|puncak|tebing|bukit|lereng|kawah)\b/i],
+  ['rumah', /\b(kamar|dapur|ranjang|tempat tidur|ruang tamu|ruangan|bilik|lemari|di dalam rumah|dalam rumah|masuk rumah|jendela|pintu kamar|lantai)\b/i],
+  ['pasar', /\b(pasar|pedagang|berdagang|lapak|warung|dagangan|berjualan|pembeli)\b/i],
+  ['kota', /\b(kota|perkotaan|jalan raya|gedung|apartemen|kantor|mobil|motor|lampu jalan|metropolitan|jakarta|surabaya|bandung|batavia|stasiun|sekolah|kampus|toko|trotoar)\b/i],
+  ['gurun', /\b(gurun|padang pasir|unta|oase|sahara|jazirah arab|mekah|makkah|madinah)\b/i],
+  ['salju', /\b(salju|bersalju|musim dingin|membeku|beku|kutub|badai salju)\b/i],
+  ['pantai', /\b(pantai|laut|lautan|samudra|samudera|kapal|perahu|berlayar|pelabuhan|ombak|dermaga|teluk|nelayan|selat|bahtera|armada)\b/i],
+  ['sungai', /\b(sungai|air terjun|curug|danau|telaga|sendang|jeram|rakit|tepi sungai|hulu|hilir)\b/i],
+  ['hutan-bambu', /\b(bambu|hutan bambu|rumpun bambu)\b/i],
+  ['hutan-tropis', /\b(hutan|rimba|belantara|pepohonan|tropis|harimau|orang ?utan|liana|semak belukar)\b/i],
+  ['puncak', /\b(puncak|kawah|tebing|di atas awan)\b/i],
+  ['pegunungan', /\b(gunung|pegunungan|bukit|lereng|lembah|dataran tinggi|gunung berapi|merapi|mendaki)\b/i],
   ['padang', /\b(perang|pertempuran|medan|bertempur|menyerbu|menyerang kerajaan|ekspedisi|menaklukkan|penaklukan|pemberontakan|memberontak|padang|sabana|lapangan|alun-alun|pasukan)\b/i],
-  ['desa', /\b(desa|rumah|kampung|pasar|pintu|halaman|sawah|gubuk|jendela|dusun|ladang|dapur)\b/i],
+  ['sawah', /\b(sawah|padi|bertani|ladang|panen|pematang|kerbau|membajak|menanam padi)\b/i],
+  ['desa', /\b(desa|rumah|kampung|halaman|gubuk|dusun|pondok)\b/i],
 ];
 
 /** Latar yang cocok dengan sebuah kalimat (atau undefined bila tidak ada petunjuk). */

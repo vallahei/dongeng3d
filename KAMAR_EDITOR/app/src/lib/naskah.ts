@@ -175,7 +175,7 @@ export async function tanyaClaude(system: string, messages: Anthropic.MessagePar
 export const teksBalasan = (m: Anthropic.Message) => m.content.map((b) => (b.type === 'text' ? b.text : '')).join('');
 
 export const DUNIA_VISUAL = `Dunia visual Kamar Editor (animasi 2D, karakter bersendi) TERBATAS pada:
-- Latar: desa (rumah kayu, jalan tanah), gua (batu, kristal), hutan-bambu, puncak (gunung/tebing). Waktu: pagi, siang, senja, malam.
+- Latar: desa, gua, hutan-bambu, hutan-tropis, puncak (di atas awan), pegunungan (lembah/gunung berapi), istana, pantai, sungai (air terjun), sawah, padang (medan perang), candi, kota, pasar, rumah (dalam ruangan), kuburan, gurun, salju. Waktu: pagi, siang, senja, malam.
 - Properti: pedang tertancap di batu, pedang tergeletak, api unggun, gubuk terbakar, cahaya ilahi/ajaib.
 - Ekspresi tokoh: ${EKSPRESI.join(', ')}. Gerakan: ${AKSI.join(', ')}.
 - Efek partikel: ${PARTIKEL.filter((p) => p !== 'tidak-ada').join(', ')}.
@@ -721,8 +721,9 @@ function arahLokal(n: Naskah, pustaka: DesainKarakter[], log: Log, desainDariLua
     else if (ada(s, /hujan/)) partikel = 'hujan';
     else if (ada(s, /salju|dingin membeku/)) partikel = 'salju';
     else if (ada(s, /sihir|ajaib|jurus|energi|kekuatan|bercahaya|berpendar/)) partikel = 'energi';
-    else if (latar === 'hutan-bambu') partikel = 'daun';
+    else if (latar === 'hutan-bambu' || latar === 'hutan-tropis') partikel = 'daun';
     else if (latar === 'gua') partikel = 'debu';
+    else if (latar === 'salju') partikel = 'salju';
     else if (waktu === 'malam') partikel = 'kunang';
     else if (latar === 'puncak') partikel = 'cahaya';
     else partikel = 'debu';

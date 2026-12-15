@@ -29,7 +29,7 @@ export type Transisi = (typeof TRANSISI)[number];
 export const PARTIKEL = ['tidak-ada', 'debu', 'api', 'salju', 'cahaya', 'daun', 'hujan', 'kunang', 'energi'] as const;
 export type Partikel = (typeof PARTIKEL)[number];
 
-export const LATAR = ['desa', 'gua', 'hutan-bambu', 'puncak', 'istana', 'pantai', 'padang', 'candi'] as const;
+export const LATAR = ['desa', 'gua', 'hutan-bambu', 'puncak', 'istana', 'pantai', 'padang', 'candi', 'hutan-tropis', 'pegunungan', 'kota', 'sawah', 'sungai', 'pasar', 'rumah', 'kuburan', 'gurun', 'salju'] as const;
 export type JenisLatar = (typeof LATAR)[number];
 
 export const WAKTU = ['pagi', 'siang', 'senja', 'malam'] as const;
