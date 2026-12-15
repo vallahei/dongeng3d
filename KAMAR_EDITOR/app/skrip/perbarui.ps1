@@ -28,7 +28,7 @@ if (Test-Path $pkgFile) { $pkgLama = (Get-FileHash $pkgFile).Hash }
 
 # Salin file aplikasi. Folder data Anda dikecualikan; tidak ada yang dihapus.
 Write-Host '  memasang file aplikasi baru (data Anda tidak disentuh) ...'
-$kecuali = @('proyek', 'naskah', 'cache', 'alat', 'log', 'node_modules')
+$kecuali = @('proyek', 'naskah', 'cache', 'alat', 'log', 'node_modules', 'rilis')
 & robocopy $src $Root /E /XD @($kecuali | ForEach-Object { Join-Path $src $_ }) (Join-Path $src 'app\node_modules') /XF '.env' /NFL /NDL /NJH /NJS /NP | Out-Null
 if ($LASTEXITCODE -ge 8) { throw "Gagal menyalin file (robocopy kode $LASTEXITCODE)." }
 
