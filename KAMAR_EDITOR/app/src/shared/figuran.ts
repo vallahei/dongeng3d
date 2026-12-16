@@ -3,6 +3,7 @@
 // Fungsi murni & deterministik: dipakai saat render (Remotion), di dashboard, dan di pipeline.
 import type {Adegan, Aksi, DesainKarakter, Ekspresi, FiguranDiAdegan, KarakterDiAdegan, PeranFiguran} from './tipe';
 import {rancangKarakter, tebakArketipe, type Arketipe} from './desainOtomatis';
+import {PROFESI_PER_ID} from './profesi';
 import {ADAT_PER_ID} from './senjata';
 
 export const NAMA_FIGURAN: Record<PeranFiguran, string> = {
@@ -162,13 +163,22 @@ const PETUNJUK: Record<PeranFiguran, (i: number) => [string, string]> = {
   santri: () => ['Santri', 'santri'],
 };
 
+/** Figuran untuk cerita zaman sekarang (kota, kantor, tokoh berprofesi modern). */
+const PETUNJUK_MODERN: Partial<Record<PeranFiguran, (i: number) => [string, string]>> = {
+  pengawal: (i) => (i % 2 ? ['Polisi', 'polisi'] : ['Satpam', 'satpam']),
+  pasukan: () => ['Tentara', 'tni tentara'],
+  pejabat: (i) => ['Pejabat', i % 2 ? 'direktur perempuan' : 'direktur'],
+  pedagang: (i) => ['Pedagang', i % 2 ? 'penjual perempuan' : 'pedagang kaki lima'],
+  dayang: (i) => ['Staf', i % 2 ? 'staf karyawan perempuan' : 'sekretaris perempuan'],
+};
+
 /** Desain figuran: deterministik per peran, nomor & adat (selalu sama di setiap render). */
-export function desainFiguran(peran: PeranFiguran, i: number, adat?: string): DesainKarakter {
+export function desainFiguran(peran: PeranFiguran, i: number, adat?: string, modern = false): DesainKarakter {
   const v = i % 5;
-  const kunci = `${peran}-${v}-${adat ?? ''}`;
+  const kunci = `${peran}-${v}-${adat ?? ''}-${modern ? 'm' : ''}`;
   const ada = cache.get(kunci);
   if (ada) return ada;
-  const [nama, petunjuk] = PETUNJUK[peran](v);
+  const [nama, petunjuk] = modern && PETUNJUK_MODERN[peran] ? PETUNJUK_MODERN[peran]!(v) : PETUNJUK[peran](v);
   const d = rancangKarakter(nama, petunjuk, `figuran-${peran}-${v}`, '', adat ? ADAT_PER_ID[adat] : undefined);
   d.tinggi = 1;
   if (peran === 'dayang') Object.assign(d, {pakaian: 'kain', gayaRambut: 'sanggul', tutupKepala: undefined, selendang: ['#f6d27a', '#e07aa0', '#ffffff', '#8fcf8a', '#5fb0c9'][v], kalung: '#f2c14e', senjata: undefined});
@@ -176,19 +186,39 @@ export function desainFiguran(peran: PeranFiguran, i: number, adat?: string): De
   if (peran === 'santri') Object.assign(d, {tutupKepala: 'peci', warnaTutup: '#1c1c22', jenggot: 'tidak', rambut: '#1a1210', pakaian: 'baju', baju: ['#f3efe4', '#e8e2d0', '#d9e4d0', '#cfe0ef', '#f3efe4'][v]});
   if (peran === 'pejabat') Object.assign(d, {pakaian: 'kain', senjata: undefined});
   if (peran === 'warga' || peran === 'penonton' || peran === 'pedagang') d.senjata = undefined;
+  if (modern && (peran === 'warga' || peran === 'penonton')) {
+    // warga zaman sekarang: kaos / kemeja / jaket, tanpa atribut kerajaan
+    for (const k of ['kalung', 'selendang', 'ikatKepala', 'tambalan', 'topeng', 'senjata'] as const) delete d[k];
+    const perempuan = v % 2 === 1;
+    Object.assign(d, {
+      pakaian: (['kaos', 'kemeja', 'jaket', 'kaos', 'batik'] as const)[v],
+      baju: ['#c0392b', '#a8c8e8', '#2a3a5a', '#e8c547', '#7a4a2a'][v],
+      bajuAksen: ['#f2f2ee', '#2a2a2e', '#e8e8e0', '#2f5a9a', '#e0b245'][v],
+      celana: ['#2a3a5a', '#3a3a3e', '#1e1e22', '#5a4a32', '#2a2f3a'][v],
+      sepatu: ['#f2f2ee', '#141416', '#3a2618', '#f2f2ee', '#141416'][v],
+      sabuk: '#1e1e22',
+      tutupKepala: perempuan && v === 1 ? 'kerudung' : v === 3 ? 'topi' : undefined,
+      warnaTutup: perempuan ? '#a07a8a' : '#2f5a9a',
+    });
+    if (!d.tutupKepala) delete d.tutupKepala;
+  }
   cache.set(kunci, d);
   return d;
 }
 
 /** Hitung posisi, pose & senjata setiap figuran (koordinat 0..1 seperti tokoh utama). */
 export function tataFiguran(
-  a: Pick<Adegan, 'id' | 'karakter'>,
+  a: Pick<Adegan, 'id' | 'karakter'> & {latar?: Adegan['latar']},
   daftar: FiguranDiAdegan[],
   desain: Record<string, DesainKarakter>,
   duduk: CaraDuduk[] = [],
 ): FiguranTampil[] {
   const hasil: FiguranTampil[] = [];
   const adat = a.karakter.map((k) => desain[k.id]?.adat).find(Boolean);
+  const modern = a.latar === 'kota' || a.karakter.some((k) => {
+    const p = desain[k.id]?.profesi;
+    return Boolean(p && PROFESI_PER_ID[p] && PROFESI_PER_ID[p].kelompok !== 'dongeng' && !['petani', 'nelayan', 'peternak'].includes(p));
+  });
   const iTakhta = duduk.indexOf('singgasana');
   const cx = iTakhta >= 0 ? a.karakter[iTakhta].x : 0.5;
   const arahUtama = a.karakter[0]?.menghadap ?? 'kanan';
@@ -201,7 +231,7 @@ export function tataFiguran(
     return h;
   };
   const push = (peran: PeranFiguran, i: number, f: Omit<FiguranTampil, 'kunci' | 'peran' | 'desain' | 'seed'> & {desain?: DesainKarakter}) => {
-    const d = f.desain ?? desainFiguran(peran, i, adat);
+    const d = f.desain ?? desainFiguran(peran, i, adat, modern);
     hasil.push({...f, kunci: `${peran}-${i}`, peran, desain: d, seed: benih(`${a.id}-${peran}-${i}`) + n++});
   };
   // sebar n titik di [a,b], menghindari tokoh utama
@@ -224,7 +254,7 @@ export function tataFiguran(
       case 'pengawal': {
         const xs = jumlah === 1 ? [cx < 0.5 ? 0.88 : 0.12] : sebar(jumlah, 0.08, 0.92, 0.16);
         xs.forEach((x, i) => {
-          const d = desainFiguran('pengawal', i, adat);
+          const d = desainFiguran('pengawal', i, adat, modern);
           push('pengawal', i, {x, y: 0.8, skala: 0.8, aksi: 'berjaga', ekspresi: 'tekad', menghadap: hadapTengah(x), memegang: d.senjata ?? 'tombak'});
         });
         break;
@@ -251,11 +281,11 @@ export function tataFiguran(
         const belakang = Math.ceil(jumlah / 2);
         const depan = jumlah - belakang;
         sebar(belakang, 0.06, 0.94, 0.05).forEach((x, i) => {
-          const d = desainFiguran('pasukan', i, adat);
+          const d = desainFiguran('pasukan', i, adat, modern);
           push('pasukan', i, {x, y: 0.72, skala: 0.56, aksi: i % 3 === 1 ? 'angkat-pedang' : 'siaga', ekspresi: 'marah', menghadap: arahUtama, memegang: d.senjata ?? 'tombak'});
         });
         sebar(depan, 0.12, 0.88, 0.13).forEach((x, i) => {
-          const d = desainFiguran('pasukan', i + 2, adat);
+          const d = desainFiguran('pasukan', i + 2, adat, modern);
           push('pasukan', i + belakang, {x, y: 0.77, skala: 0.66, aksi: 'siaga', ekspresi: 'tekad', menghadap: arahUtama, memegang: d.senjata ?? 'tombak', desain: d});
         });
         break;

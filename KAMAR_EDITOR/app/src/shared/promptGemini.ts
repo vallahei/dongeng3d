@@ -14,7 +14,7 @@ WAJIB pakai format persis seperti ini (tanpa tabel, tanpa penjelasan lain):
 # Judul Cerita
 
 ## Tokoh
-- **Nama Tokoh** — peran singkat. Pakaian: jenis & warna (mis. jubah biru tua bersulam emas, kebaya merah marun, beskap hitam, zirah perak, sarung cokelat). Aksesoris: (mis. mahkota emas, blangkon cokelat, peci hitam, ikat kepala merah, kalung, selendang kuning, keris/kujang/tombak/pedang). Ciri: usia, rambut, jenggot/kumis. Suara: (mis. berat & berwibawa, lembut, serak tua, ceria muda, dingin licik).
+- **Nama Tokoh** — peran singkat. Pakaian: jenis & warna — kerajaan/tradisional (jubah biru tua bersulam emas, kebaya merah marun, beskap hitam, zirah perak, sarung cokelat) ATAU profesi zaman sekarang (seragam polisi cokelat, loreng TNI, kemeja putih berdasi biru, jas hitam, jas putih dokter, rompi oranye kuli bangunan, kaos merah, jaket hijau ojol, seragam SD putih-merah, celemek koki). Aksesoris: (mis. mahkota emas, blangkon, peci hitam, helm proyek kuning, topi polisi, baret merah, helm motor, topi koki, topi penyihir, kacamata, stetoskop, kalung, selendang, keris/kujang/tombak). Alat kerja: (mis. cangkul, jala, palu, sekop, laptop, mikrofon, kamera, wajan, sapu, tongkat sihir). Ciri: usia, rambut, jenggot/kumis. Suara: (mis. berat & berwibawa, lembut, serak tua, ceria muda, dingin licik).
 
 ## Naskah
 1. [tempat · waktu · cuaca] (emosi) Kalimat narator.

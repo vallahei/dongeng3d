@@ -1,5 +1,7 @@
 import type {Adegan, Storyboard} from './tipe';
 import {SENJATA_PER_ID} from './senjata';
+import {ALAT_PER_ID} from './alat';
+import {KENDARAAN_ID} from './tipe';
 import {AKSI, CUACA, EKSPRESI, GERAK_KAMERA, LATAR, PARTIKEL, PERAN_FIGURAN, PROPERTI, TRANSISI, WAKTU} from './tipe';
 import {ambilPreset, PRESET_BAWAAN} from './preset';
 
@@ -70,7 +72,8 @@ export function normalisasi(input: Partial<Storyboard>): Storyboard {
         ekspresi: pilih(k.ekspresi, EKSPRESI, 'netral'),
         aksi: pilih(k.aksi, AKSI, 'diam'),
         menghadap: k.menghadap === 'kiri' ? 'kiri' : 'kanan',
-        memegang: k.memegang && (k.memegang === 'pedang' || SENJATA_PER_ID[k.memegang]) ? k.memegang : 'tidak',
+        memegang: k.memegang && (k.memegang === 'pedang' || SENJATA_PER_ID[k.memegang] || ALAT_PER_ID[k.memegang]) ? k.memegang : 'tidak',
+        naik: k.naik && (KENDARAAN_ID as readonly string[]).includes(k.naik) ? k.naik : undefined,
         bicara: Boolean(k.bicara),
         masuk: k.masuk === 'kiri' || k.masuk === 'kanan' ? k.masuk : 'tidak',
         duduk: k.duduk && ['singgasana', 'kursi', 'lantai', 'berdiri'].includes(k.duduk) ? k.duduk : undefined,

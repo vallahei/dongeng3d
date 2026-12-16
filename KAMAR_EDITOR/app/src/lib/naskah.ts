@@ -1,5 +1,7 @@
 // Penulis Naskah (sisi Node): simpan/baca naskah, tulis dengan Claude atau penulis lokal,
 // sesuaikan durasi, lalu ubah naskah menjadi storyboard Kamar Editor (arahan visual).
+import {ALAT} from '../shared/alat';
+import {KENDARAAN_ID} from '../shared/tipe';
 import fs from 'node:fs';
 import path from 'node:path';
 import Anthropic from '@anthropic-ai/sdk';
@@ -850,7 +852,7 @@ Balas HANYA dengan satu objek JSON:
     "latar": ${JSON.stringify(LATAR)},
     "waktu": ${JSON.stringify(WAKTU)},
     "cuaca"?: ${JSON.stringify(CUACA)} (default "cerah"; pakai hujan/badai/kabut/terik bila naskah menyebutnya atau suasana menuntut),
-    "karakter": [{"id": string, "x": 0..1, "y"?: 0.6..0.95, "skala"?: 0.6..1.3, "ekspresi": ${JSON.stringify(EKSPRESI)}, "aksi": ${JSON.stringify(AKSI)}, "menghadap"?: "kanan"|"kiri", "memegang"?: "tidak"|"pedang"|id senjata adat, "bicara"?: boolean, "masuk"?: "kiri"|"kanan"|"tidak", "duduk"?: "singgasana"|"kursi"|"lantai"|"berdiri"}],
+    "karakter": [{"id": string, "x": 0..1, "y"?: 0.6..0.95, "skala"?: 0.6..1.3, "ekspresi": ${JSON.stringify(EKSPRESI)}, "aksi": ${JSON.stringify(AKSI)}, "menghadap"?: "kanan"|"kiri", "memegang"?: "tidak"|"pedang"|id senjata adat|id alat kerja (${ALAT.map((x) => x.id).join('|')}), "naik"?: id kendaraan/tunggangan (${KENDARAAN_ID.join('|')}), "bicara"?: boolean, "masuk"?: "kiri"|"kanan"|"tidak", "duduk"?: "singgasana"|"kursi"|"lantai"|"berdiri"}],
     "figuran"?: [{"peran": ${JSON.stringify(PERAN_FIGURAN)}, "jumlah"?: 1..12}] (pemeran latar; JANGAN diisi bila ragu — kosong = dipilih otomatis dari narasi),
     "properti"?: [{"jenis": ${JSON.stringify(PROPERTI)}, "x": 0..1, "y"?: 0..1}],
     "kamera": {"gerak": ${JSON.stringify(GERAK_KAMERA)}, "kekuatan"?: 0.5..1.5},

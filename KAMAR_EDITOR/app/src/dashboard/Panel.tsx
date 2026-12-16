@@ -1,6 +1,8 @@
 import React, {useEffect, useRef, useState} from 'react';
 import type {DesainKarakter, Storyboard} from '../shared/tipe';
-import {GAYA_RAMBUT, PAKAIAN, TUTUP_KEPALA} from '../shared/tipe';
+import {GAYA_RAMBUT, GANTUNGAN, PAKAIAN, TUTUP_KEPALA} from '../shared/tipe';
+import {ALAT} from '../shared/alat';
+import {PROFESI, PROFESI_PER_ID, terapkanProfesi} from '../shared/profesi';
 import {api, type DataProyek, type Meta, type Status, type Voice} from './api';
 import {Geser, Pilih, PilihSenjata} from './EditorAdegan';
 
@@ -338,6 +340,59 @@ export const PanelPustaka: React.FC<{meta: Meta}> = ({meta}) => {
           <div className="dua">
             <Pilih label="Tutup kepala" nilai={edit.tutupKepala ?? 'tidak'} opsi={[...TUTUP_KEPALA]} ubah={(v) => setEdit({...edit, tutupKepala: v === 'tidak' ? undefined : (v as DesainKarakter['tutupKepala'])})} />
             <Pilih label="Pakaian" nilai={edit.pakaian ?? 'baju'} opsi={[...PAKAIAN]} ubah={(v) => setEdit({...edit, pakaian: v as DesainKarakter['pakaian']})} />
+          </div>
+          <div className="dua">
+            <label>
+              Profesi (terapkan seragam)
+              <select
+                value={edit.profesi ?? ''}
+                onChange={(e) => {
+                  const p = PROFESI_PER_ID[e.target.value];
+                  if (!p) return setEdit({...edit, profesi: undefined});
+                  const d = {...edit};
+                  let n = 7;
+                  const r = () => ((n = (n * 48271) % 2147483647) % 1000) / 1000;
+                  terapkanProfesi(d, p, {perempuan: ['panjang', 'sanggul', 'kepang'].includes(d.gayaRambut) || d.tutupKepala === 'kerudung', tua: d.jenggot === 'panjang', anak: (d.tinggi ?? 1) < 0.85, r, teks: p.nama});
+                  setEdit(d);
+                }}
+              >
+                <option value="">— tidak / bebas —</option>
+                {Array.from(new Set(PROFESI.map((p) => p.kelompok))).map((kel) => (
+                  <optgroup key={kel} label={kel}>
+                    {PROFESI.filter((p) => p.kelompok === kel).map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.nama}
+                      </option>
+                    ))}
+                  </optgroup>
+                ))}
+              </select>
+            </label>
+            <label>
+              Alat kerja bawaan
+              <select value={edit.alat ?? ''} onChange={(e) => setEdit({...edit, alat: e.target.value || undefined})}>
+                <option value="">Tanpa alat</option>
+                {ALAT.map((a) => (
+                  <option key={a.id} value={a.id}>
+                    {a.nama}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+          <div className="dua">
+            <Pilih label="Gantungan leher" nilai={edit.gantungan ?? 'tidak'} opsi={[...GANTUNGAN]} ubah={(v) => setEdit({...edit, gantungan: v === 'tidak' ? undefined : (v as DesainKarakter['gantungan'])})} />
+            <label className="centang">
+              <input type="checkbox" checked={Boolean(edit.kacamata)} onChange={(e) => setEdit({...edit, kacamata: e.target.checked ? '#2a2a2e' : undefined})} /> Berkacamata
+            </label>
+          </div>
+          <div className="dua">
+            <label className="centang">
+              <input type="checkbox" checked={Boolean(edit.dasi)} onChange={(e) => setEdit({...edit, dasi: e.target.checked ? '#1f4a8a' : undefined})} /> Berdasi
+            </label>
+            <label className="centang">
+              <input type="checkbox" checked={Boolean(edit.reflektif)} onChange={(e) => setEdit({...edit, reflektif: e.target.checked || undefined})} /> Garis pemantul
+            </label>
           </div>
           <PilihSenjata meta={meta} label="Senjata bawaan tokoh" kosong="Tanpa senjata" nilai={edit.senjata ?? 'tidak'} ubah={(v) => setEdit({...edit, senjata: v === 'tidak' ? undefined : v})} />
           <div className="empat">

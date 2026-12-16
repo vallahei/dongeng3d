@@ -2,6 +2,8 @@ import React from 'react';
 import type {Adegan, DesainKarakter, KarakterDiAdegan, Storyboard} from '../shared/tipe';
 import {PERAN_FIGURAN} from '../shared/tipe';
 import {EMOSI} from '../shared/emosi';
+import {ALAT} from '../shared/alat';
+import {KENDARAAN} from '../shared/kendaraan';
 import {JUMLAH_BAWAAN, NAMA_FIGURAN, dudukOtomatis, pilihFiguran, ringkasFiguran} from '../shared/figuran';
 import type {Meta, StatusSuara, Voice} from './api';
 
@@ -197,6 +199,21 @@ export const EditorAdegan: React.FC<{
               ubah={(v) => setK(i, {duduk: (v || undefined) as KarakterDiAdegan['duduk']})}
             />
           </div>
+          <label>
+            Naik kendaraan / tunggangan
+            <select value={k.naik ?? ''} onChange={(e) => setK(i, {naik: e.target.value || undefined})}>
+              <option value="">Tidak (atau otomatis dari narasi)</option>
+              {(['darat', 'air', 'udara', 'hewan', 'dongeng'] as const).map((j) => (
+                <optgroup key={j} label={j === 'dongeng' ? 'Dongeng / ajaib' : j === 'hewan' ? 'Hewan tunggangan' : `Kendaraan ${j}`}>
+                  {KENDARAAN.filter((x) => x.jenis === j).map((x) => (
+                    <option key={x.id} value={x.id}>
+                      {x.nama}
+                    </option>
+                  ))}
+                </optgroup>
+              ))}
+            </select>
+          </label>
           <div className="baris-centang">
             <label className="centang">
               <input type="checkbox" checked={k.menghadap === 'kiri'} onChange={(e) => setK(i, {menghadap: e.target.checked ? 'kiri' : 'kanan'})} /> Hadap kiri
@@ -255,7 +272,7 @@ export const EditorAdegan: React.FC<{
 };
 
 /** Pilihan senjata yang dipegang, dikelompokkan per suku/adat. */
-export const PilihSenjata: React.FC<{meta: Meta; nilai: string; ubah: (v: string) => void; label?: string; kosong?: string}> = ({meta, nilai, ubah, label = 'Memegang senjata', kosong = 'Tidak memegang'}) => {
+export const PilihSenjata: React.FC<{meta: Meta; nilai: string; ubah: (v: string) => void; label?: string; kosong?: string}> = ({meta, nilai, ubah, label = 'Memegang senjata / alat', kosong = 'Tidak memegang'}) => {
   const nama = (id: string) => meta.senjata.find((s) => s.id === id)?.nama ?? id;
   return (
     <label>
@@ -268,6 +285,15 @@ export const PilihSenjata: React.FC<{meta: Meta; nilai: string; ubah: (v: string
             {a.senjata.map((id) => (
               <option key={`${a.id}-${id}`} value={id}>
                 {nama(id)}
+              </option>
+            ))}
+          </optgroup>
+        ))}
+        {Array.from(new Set(ALAT.map((x) => x.kelompok))).map((kel) => (
+          <optgroup key={kel} label={`🛠 Alat kerja — ${kel}`}>
+            {ALAT.filter((x) => x.kelompok === kel).map((x) => (
+              <option key={x.id} value={x.id}>
+                {x.nama}
               </option>
             ))}
           </optgroup>

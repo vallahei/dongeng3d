@@ -6,6 +6,8 @@ import {GARIS} from '../warna';
 import {Pedang} from './Pedang';
 import {Pendar} from './Pendar';
 import {Singgasana, PayungKebesaran, LapakDagang} from './Singgasana';
+import {Kendaraan} from './Kendaraan';
+import {KENDARAAN_PER_ID} from '../../shared/kendaraan';
 
 function Api({t, s = 1, seed = 0}: {t: number; s?: number; seed?: number}) {
   const f = (k: number) => Math.sin(t * (9 + k) + seed + k) * 0.12 + 1;
@@ -93,5 +95,12 @@ export const Properti: React.FC<{jenis: JenisProperti; t: number}> = ({jenis, t}
         </g>
       );
   }
+  const kd = KENDARAAN_PER_ID[jenis];
+  if (kd)
+    return (
+      <g transform={`scale(${1.4 * kd.skala}) translate(0 ${-(kd.terbang ?? 0) * 0.6})`}>
+        <Kendaraan id={jenis} t={t} />
+      </g>
+    );
   return null;
 };

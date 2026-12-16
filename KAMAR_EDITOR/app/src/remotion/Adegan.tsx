@@ -11,6 +11,9 @@ import {LapisanCuaca} from './efek/Cuaca';
 import {Properti} from './efek/Properti';
 import {Singgasana, Kursi} from './efek/Singgasana';
 import {pilihFiguran, dudukOtomatis, dudukManual, tataFiguran} from '../shared/figuran';
+import {alatOtomatis} from '../shared/alat';
+import {kendaraanOtomatis, KENDARAAN_PER_ID, PINGGUL_DUDUK} from '../shared/kendaraan';
+import {Kendaraan} from './efek/Kendaraan';
 
 export function hitungKamera(a: Adegan, f: number, durasi: number, seed: string): Kamera {
   const k = a.kamera?.kekuatan ?? 1;
@@ -124,7 +127,28 @@ export const AdeganView: React.FC<{
       </g>
     );
   };
-  const karakter = a.karakter.map((k, i) => ({...k, duduk: duduk[i]})).sort((x, y) => (x.y ?? 0.86) - (y.y ?? 0.86));
+  // Sutradara otomatis: alat kerja yang digenggam & kendaraan yang dinaiki/tampil.
+  const alat = otomatis ? alatOtomatis(a, desain) : a.karakter.map((k) => k.memegang);
+  const rencana = otomatis ? kendaraanOtomatis(a, desain) : {naik: a.karakter.map((k) => k.naik), bergerak: false, properti: undefined};
+  const karakter = a.karakter
+    .map((k, i) => ({...k, duduk: duduk[i], memegang: alat[i] ?? k.memegang, naik: rencana.naik[i] && KENDARAAN_PER_ID[rencana.naik[i] as string] ? rencana.naik[i] : undefined}))
+    .sort((x, y) => (x.y ?? 0.86) - (y.y ?? 0.86));
+  const propKendaraan = rencana.properti && KENDARAAN_PER_ID[rencana.properti.id] ? rencana.properti : undefined;
+  const gambarPropKendaraan = () => {
+    if (!propKendaraan) return null;
+    const kd = KENDARAAN_PER_ID[propKendaraan.id];
+    const kiri = (karakter[0]?.x ?? 0.5) >= 0.5;
+    const terbang = kd.terbang ?? 0;
+    let x = (kiri ? 0.2 : 0.8) * W;
+    if (propKendaraan.melintas) x = -0.5 * W + t * W * 0.32;
+    const s = 1.55 * kd.skala * 0.8;
+    const balik = propKendaraan.melintas || !kiri ? 1 : -1;
+    return (
+      <g transform={`translate(${x} ${0.8 * H - terbang * s * 1.4 + (terbang ? Math.sin(t * 1.6) * 14 : 0)}) scale(${s * balik} ${s})`} style={{filter: 'saturate(0.9) brightness(0.92)'}}>
+        <Kendaraan id={propKendaraan.id} t={t} gerak={propKendaraan.melintas ? 1 : 0} />
+      </g>
+    );
+  };
   return (
     <AbsoluteFill style={{background: '#000', overflow: 'hidden'}}>
       <svg
@@ -140,6 +164,7 @@ export const AdeganView: React.FC<{
               <Properti jenis={p.jenis} t={t} />
             </g>
           ))}
+          {gambarPropKendaraan()}
           {figuran.filter((fg) => fg.y < 0.86).map(gambarFiguran)}
           {karakter.map((k, i) => {
             const d = desain[k.id];
@@ -155,6 +180,30 @@ export const AdeganView: React.FC<{
             }
             const balik = k.menghadap === 'kiri' ? -1 : 1;
             const mulut = k.bicara ? bukaanMulut(info.amplitudo, iAudio) : 0;
+            const ekspresi = k.id === a.pembicara && (!k.ekspresi || k.ekspresi === 'netral') ? infoEmosi(a.emosi)?.ekspresi ?? k.ekspresi : k.ekspresi;
+            const seed = i * 7 + k.id.length;
+            const kd = k.naik ? KENDARAAN_PER_ID[k.naik] : undefined;
+            if (kd) {
+              // menaiki kendaraan: kendaraan (belakang) → penumpang duduk → kendaraan (depan, menutupi kaki)
+              const sk = 1.55 * (k.skala ?? 1) * kd.skala;
+              const masuk = aksi === 'berjalan' && k.aksi !== 'berjalan';
+              const gerak = rencana.bergerak || masuk || ['berjalan', 'berlari'].includes(k.aksi) ? 1 : 0;
+              const aksiNaik = ['berjalan', 'berlari', 'melompat', 'jatuh', 'meditasi', 'duduk'].includes(aksi) ? 'diam' : aksi;
+              const terbang = kd.terbang ? -kd.terbang + Math.sin(t * 1.6 + i) * 16 : gerak ? Math.abs(Math.sin(t * 9)) * -6 : 0;
+              const p = kd.penumpang;
+              return (
+                <g key={`${k.id}-${i}`}>
+                  {kd.terbang ? <ellipse cx={x} cy={(k.y ?? 0.86) * H} rx={220 * sk} ry={26 * sk} fill="#000" opacity={0.18} /> : null}
+                  <g transform={`translate(${x} ${(k.y ?? 0.86) * H}) scale(${sk * balik} ${sk}) translate(0 ${terbang})`}>
+                    <Kendaraan id={kd.id} t={t} lapis="belakang" gerak={gerak} />
+                    <g transform={`translate(${kd.kursi[0]} ${kd.kursi[1] - PINGGUL_DUDUK[kd.duduk] * p}) scale(${p})`}>
+                      <Karakter desain={d} ekspresi={ekspresi} aksi={aksiNaik} t={t} mulut={mulut} senjata={k.memegang && kd.id.includes(k.memegang) ? undefined : k.memegang} garis={preset.garisTepi} seed={seed} duduk={kd.duduk} />
+                    </g>
+                    <Kendaraan id={kd.id} t={t} lapis="depan" gerak={gerak} />
+                  </g>
+                </g>
+              );
+            }
             return (
               <g key={`${k.id}-${i}`} transform={`translate(${x} ${(k.y ?? 0.86) * H}) scale(${s * balik} ${s})`}>
                 {k.duduk === 'singgasana' ? (
@@ -164,7 +213,7 @@ export const AdeganView: React.FC<{
                 ) : k.duduk === 'kursi' ? (
                   <Kursi />
                 ) : null}
-                <Karakter desain={d} ekspresi={k.id === a.pembicara && (!k.ekspresi || k.ekspresi === 'netral') ? infoEmosi(a.emosi)?.ekspresi ?? k.ekspresi : k.ekspresi} aksi={aksi} t={t} mulut={mulut} senjata={k.memegang} garis={preset.garisTepi} seed={i * 7 + k.id.length} duduk={k.duduk} />
+                <Karakter desain={d} ekspresi={ekspresi} aksi={aksi} t={t} mulut={mulut} senjata={k.memegang} garis={preset.garisTepi} seed={seed} duduk={k.duduk} />
               </g>
             );
           })}

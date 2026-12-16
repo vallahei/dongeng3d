@@ -2,6 +2,9 @@
 // dibuat DesainKarakter baru — pakaian, tutup kepala, rambut & warna berbeda untuk tiap tokoh.
 // Deterministik: nama yang sama selalu menghasilkan desain yang sama (konsisten antar video).
 import type {DesainKarakter, JenisLatar} from './tipe';
+import {PAKAIAN, TUTUP_KEPALA} from './tipe';
+import {tebakProfesi, profesiDariKonteks, terapkanProfesi, PROFESI} from './profesi';
+import {ALAT} from './alat';
 import {ADAT_PER_ID, SENJATA_PER_ID, senjataDisebut, senjataTokoh, tebakAdat, type Adat} from './senjata';
 
 function hash(s: string): number {
@@ -83,7 +86,7 @@ const LELAKI = /\b(ayah|bapak|kakek|paman|pak|raja|pangeran|patih|mahapatih|lela
 
 export function tebakPerempuan(nama: string, petunjuk: string): boolean {
   if (cocok(LELAKI, nama)) return false;
-  if (cocok(PEREMPUAN, nama) || AKHIRAN_PEREMPUAN.test(nama.trim().split(/\s+/)[0] ?? '')) return true;
+  if (cocok(PEREMPUAN, nama) || nama.trim().split(/\s+/).some((w) => AKHIRAN_PEREMPUAN.test(w))) return true;
   return hitung(PEREMPUAN, petunjuk) > hitung(LELAKI, petunjuk);
 }
 
@@ -133,11 +136,12 @@ export function slugNama(s: string): string {
  */
 export function rancangKarakter(nama: string, petunjuk = '', id?: string, konteks = '', adatCerita?: Adat): DesainKarakter {
   // petunjuk = peran/deskripsi (diutamakan); konteks = kalimat naskah yang menyebut tokoh (cadangan)
+  const petunjukAsli = petunjuk;
   let arketipe = tebakArketipe(`${nama} ${petunjuk}`);
   if (arketipe === 'rakyat' && konteks) arketipe = tebakArketipe(konteks);
   if (konteks) petunjuk = `${petunjuk} ${arketipe === 'rakyat' ? konteks : ''}`;
   const teks = `${nama} ${petunjuk}`;
-  const perempuan = arketipe === 'ratu' || arketipe === 'putri' || (arketipe !== 'raja' && arketipe !== 'pangeran' && tebakPerempuan(nama, petunjuk));
+  const perempuan = arketipe === 'ratu' || arketipe === 'putri' || (arketipe !== 'raja' && arketipe !== 'pangeran' && tebakPerempuan(nama, hitung(PEREMPUAN, petunjukAsli) + hitung(LELAKI, petunjukAsli) ? petunjukAsli : petunjuk));
   // "biru tua", "hijau tua", … adalah warna, bukan usia.
   const teksUsia = teks.replace(/\b(merah|biru|hijau|cokelat|coklat|ungu|abu-abu|abu|kuning|jingga|oranye|emas|krem|nila) tua\b/gi, '$1');
   const tua = cocok(TUA, teksUsia) || arketipe === 'pertapa';
@@ -199,11 +203,11 @@ export function rancangKarakter(nama: string, petunjuk = '', id?: string, kontek
       if (!perempuan) d.jenggot = 'panjang';
       break;
     case 'petani':
-      Object.assign(d, {tambalan: true, tutupKepala: r() < 0.6 ? 'caping' : 'tidak'});
+      Object.assign(d, {tambalan: true, tutupKepala: r() < 0.6 ? 'caping' : 'tidak', alat: /penebang|kayu bakar|pencari kayu/i.test(teks) ? 'kapak-kayu' : /gembala/i.test(teks) ? 'tongkat-gembala' : r() < 0.6 ? 'cangkul' : 'sabit'});
       if (perempuan) d.pakaian = 'kain';
       break;
     case 'nelayan':
-      Object.assign(d, {tutupKepala: 'caping', warnaTutup: '#c9a45a', tambalan: r() < 0.5});
+      Object.assign(d, {tutupKepala: 'caping', warnaTutup: '#c9a45a', tambalan: r() < 0.5, alat: r() < 0.6 ? 'jala' : 'pancing'});
       break;
     case 'saudagar':
       Object.assign(d, {tutupKepala: perempuan ? 'tidak' : 'peci', kalung: '#f2c14e', pakaian: perempuan ? 'kain' : 'baju', sabuk: '#f2c14e'});
@@ -220,31 +224,37 @@ export function rancangKarakter(nama: string, petunjuk = '', id?: string, kontek
         if (r() < 0.3) Object.assign(d, {tutupKepala: 'kerudung', warnaTutup: pilih(['#d07a9a', '#5a8aa0', '#e0c070', '#ffffff'], r)});
       } else if (r() < 0.35) d.ikatKepala = pilih(['#c0392b', '#2a2a2a', '#d9a441', '#1f6b5a'], r);
   }
+  // Profesi (polisi, dokter, kuli, guru, ojol, penyihir, …) menentukan seragam & alat kerja.
+  const profesi = tebakProfesi(`${nama} ${petunjukAsli}`) ?? (konteks ? profesiDariKonteks(konteks) : undefined);
+  if (profesi) {
+    terapkanProfesi(d, profesi, {perempuan, tua, anak, r, teks: `${nama} ${petunjukAsli} ${konteks}`});
+    d.deskripsi = d.deskripsi?.replace(/\)\.$/, `, ${profesi.nama}).`);
+  }
   if (perempuan) d.jenggot = 'tidak';
-  terapkanAdat(d, arketipe, adatCerita ?? tebakAdat(`${nama} ${petunjuk}`), `${petunjuk} ${konteks}`);
+  terapkanAdat(d, arketipe, adatCerita ?? tebakAdat(`${nama} ${petunjuk}`), `${petunjuk} ${konteks}`, Boolean(profesi && profesi.kelompok !== 'dongeng'));
   if (d.tutupKepala === 'tidak') delete d.tutupKepala;
   return d;
 }
 
 /** Sesuaikan busana & senjata dengan suku/budaya cerita (iket Sunda, udeng Bali, peci Melayu, dst.). */
-function terapkanAdat(d: DesainKarakter, arketipe: Arketipe, adat: Adat | undefined, teks: string) {
+function terapkanAdat(d: DesainKarakter, arketipe: Arketipe, adat: Adat | undefined, teks: string, modern = false) {
   if (adat) {
     d.adat = adat.id;
     d.deskripsi = d.deskripsi?.replace(/\)\.$/, `, ${adat.nama}).`);
-    if (d.tutupKepala === 'blangkon') {
+    if (!modern && d.tutupKepala === 'blangkon') {
       if (adat.id === 'sunda') Object.assign(d, {tutupKepala: undefined, ikatKepala: d.warnaTutup ?? '#3a2a20'});
       else if (adat.id === 'bali') Object.assign(d, {tutupKepala: undefined, ikatKepala: '#f3efe4'});
       else if (['melayu', 'minangkabau', 'aceh', 'bugis', 'banjar', 'palembang', 'lampung', 'betawi', 'madura', 'nusa-tenggara'].includes(adat.id))
         Object.assign(d, {tutupKepala: 'peci', warnaTutup: adat.id === 'minangkabau' ? '#5a1a1a' : adat.id === 'aceh' ? '#8a1a1a' : '#1c1c22'});
       else if (['dayak', 'papua', 'toraja', 'nias', 'maluku'].includes(adat.id)) Object.assign(d, {tutupKepala: undefined, ikatKepala: '#c0392b'});
     }
-    if (['dayak', 'papua', 'nias', 'maluku'].includes(adat.id) && ['prajurit', 'pendekar', 'rakyat', 'petani'].includes(arketipe)) {
+    if (!modern && ['dayak', 'papua', 'nias', 'maluku'].includes(adat.id) && ['prajurit', 'pendekar', 'rakyat', 'petani'].includes(arketipe)) {
       Object.assign(d, {ikatKepala: d.ikatKepala ?? '#c0392b', tutupKepala: d.tutupKepala === 'helm' ? undefined : d.tutupKepala, pakaian: d.pakaian === 'zirah' ? 'baju' : d.pakaian});
     }
   }
   // senjata yang disebut bersama tokoh di naskah menang atas senjata bawaan adat
   const disebut = senjataDisebut(teks);
-  const bawaan = senjataTokoh(arketipe, adat);
+  const bawaan = modern ? undefined : senjataTokoh(arketipe, adat);
   const pilihan = disebut ? senjataVarianAdat(disebut, adat) : bawaan;
   if (pilihan) d.senjata = pilihan;
 }
@@ -295,6 +305,6 @@ export function latarDominan(teks: string[], cadangan: JenisLatar = 'desa'): Jen
   return terbaik;
 }
 
-export const SKEMA_DESAIN = `DesainKarakter = {"id": kebab-case (sama dengan id tokoh), "nama", "deskripsi", "kulit": hex, "rambut": hex, "gayaRambut": "acak"|"ikat"|"panjang"|"botak"|"kepang"|"sanggul"|"pendek", "jenggot"?: "tidak"|"panjang"|"tipis", "baju": hex, "bajuAksen": hex, "celana": hex, "sepatu": hex, "sabuk": hex, "ikatKepala"?: hex, "tutupKepala"?: "mahkota"|"blangkon"|"caping"|"peci"|"sorban"|"helm"|"kerudung", "warnaTutup"?: hex, "pakaian"?: "baju"|"jubah"|"kain"|"zirah", "kalung"?: hex, "selendang"?: hex, "topeng"?: boolean, "tambalan"?: boolean, "mata": hex, "tinggi"?: 0.7..1.2, "tembus"?: boolean (roh/hantu), "jubahBesar"?: hex (jubah kebesaran raja/ratu/pangeran)}.
+export const SKEMA_DESAIN = `DesainKarakter = {"id": kebab-case (sama dengan id tokoh), "nama", "deskripsi", "kulit": hex, "rambut": hex, "gayaRambut": "acak"|"ikat"|"panjang"|"botak"|"kepang"|"sanggul"|"pendek", "jenggot"?: "tidak"|"panjang"|"tipis", "baju": hex, "bajuAksen": hex, "celana": hex, "sepatu": hex, "sabuk": hex, "ikatKepala"?: hex, "tutupKepala"?: ${TUTUP_KEPALA.filter((x) => x !== 'tidak').map((x) => `"${x}"`).join('|')}, "warnaTutup"?: hex, "pakaian"?: ${PAKAIAN.map((x) => `"${x}"`).join('|')}, "profesi"?: id profesi (${PROFESI.map((p) => p.id).join('|')}), "dasi"?: hex, "kacamata"?: hex, "lencana"?: hex, "gantungan"?: "stetoskop"|"kamera"|"peluit"|"kartu", "reflektif"?: boolean, "alat"?: id alat kerja (${ALAT.map((a) => a.id).join('|')}), "kalung"?: hex, "selendang"?: hex, "topeng"?: boolean, "tambalan"?: boolean, "mata": hex, "tinggi"?: 0.7..1.2, "tembus"?: boolean (roh/hantu), "jubahBesar"?: hex (jubah kebesaran raja/ratu/pangeran)}.
 "senjata"?: id senjata adat, "adat"?: id suku.
-Buat desain yang SESUAI tokoh, suku & zamannya (raja: mahkota + kain + kalung; patih: blangkon; prajurit: helm + zirah; ulama: sorban/peci + jubah; petani/nelayan: caping; putri/ratu: sanggul/mahkota + kain), dan beri warna berbeda tiap tokoh.`;
+Buat desain yang SESUAI tokoh, suku & zamannya (raja: mahkota + kain + kalung; patih: blangkon; prajurit: helm + zirah; ulama: sorban/peci + jubah; petani/nelayan: caping; putri/ratu: sanggul/mahkota + kain; polisi: seragam cokelat + topi-dinas; TNI: loreng + baret; dokter: jas-lab + stetoskop; kantoran: kemeja + dasi; kuli: rompi + helm-proyek; koki: celemek + topi-koki; ojol: jaket + helm-motor; penyihir: jubah + topi-penyihir + tongkat-sihir), dan beri warna berbeda tiap tokoh.`;

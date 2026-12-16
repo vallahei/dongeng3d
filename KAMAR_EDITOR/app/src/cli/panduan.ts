@@ -5,7 +5,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import {ROOT as AKAR} from '../lib/jalur';
-import {svgLatar, svgSenjata} from '../lib/aset';
+import {svgLatar, svgSenjata, svgTokohKerja, svgAlat, svgKendaraan} from '../lib/aset';
+import {PROFESI, terapkanProfesi} from '../shared/profesi';
+import {ALAT} from '../shared/alat';
+import {KENDARAAN} from '../shared/kendaraan';
 import {LATAR, CUACA, EKSPRESI, AKSI, GERAK_KAMERA, TRANSISI, PARTIKEL, PROPERTI, type JenisLatar} from '../shared/tipe';
 import {POLA_LATAR, POLA} from '../shared/desainOtomatis';
 import {POLA_WAKTU, POLA_CUACA} from '../shared/suasana';
@@ -182,6 +185,22 @@ const KATA_FIGURAN: Record<string, string> = {
 };
 const figuranBaris = PERAN_FIGURAN.map((p) => `<tr class="cari"><td><b>${esc(NAMA_FIGURAN[p])}</b><br><code>${p}</code> · ${JUMLAH_BAWAAN[p]} orang</td><td>${esc(KATA_FIGURAN[p])}</td></tr>`).join('\n');
 
+// ── Profesi, alat kerja & kendaraan ──
+const acak = (n: number) => () => { n = (n * 9301 + 49297) % 233280; return n / 233280; };
+const profesiKartu = PROFESI.map((pr, i) => {
+  const cewek = i % 3 === 2;
+  const d = rancangKarakter(cewek ? 'Sari' : 'Andi', cewek ? 'perempuan muda' : 'lelaki muda', `contoh-${pr.id}`);
+  terapkanProfesi(d, pr, {perempuan: cewek, tua: false, anak: /pelajar/.test(pr.id), r: acak(i + 7), teks: pr.nama});
+  return `<div class="kartu cari"><img loading="lazy" src="${dataUri(svgTokohKerja(d))}" alt=""><div><h4>${esc(pr.nama)} <small>${esc(pr.kelompok)}</small></h4><p>${esc(pr.busana)}</p>${chip(kata(pr.kunci).slice(0, 10))}</div></div>`;
+}).join('\n');
+const contohTukang = rancangKarakter('Andi', 'lelaki muda', 'contoh-alat');
+const alatBaris = ALAT.map((a) => `<tr class="cari"><td><img loading="lazy" style="width:96px;height:92px" src="${dataUri(svgAlat(contohTukang, a.id))}" alt=""></td><td><b>${esc(a.nama)}</b><br><code>${a.id}</code><br><small>${esc(a.kelompok)}</small></td><td>${chip(kata(a.kunci))}</td><td>${a.kerja ? chip(kata(a.kerja)) : '—'}</td></tr>`).join('\n');
+const NAMA_JENIS = {darat: '🚗 Darat', air: '⛵ Air', udara: '✈️ Udara', hewan: '🐎 Tunggangan hewan', dongeng: '🐉 Dongeng'} as const;
+const contohPenumpang = rancangKarakter('Raka', 'pemuda desa', 'contoh-penumpang');
+const kendaraanKartu = (Object.keys(NAMA_JENIS) as Array<keyof typeof NAMA_JENIS>).map((j) =>
+  `<h3>${NAMA_JENIS[j]}</h3><div class="kendaraan">${KENDARAAN.filter((k) => k.jenis === j).map((k) => `<figure class="cari"><img loading="lazy" src="${dataUri(svgKendaraan(k.id, contohPenumpang))}" alt=""><figcaption><b>${esc(k.nama)}</b> <code>${k.id}</code><br>${chip(kata(new RegExp(k.kata)).slice(0, 6))}</figcaption></figure>`).join('')}</div>`,
+).join('\n');
+
 const tokohBaris = POLA.map(([a, re]) => `<tr class="cari"><td><b>${esc(NAMA_ARKETIPE[a] ?? a)}</b></td><td>${chip(kata(re))}</td></tr>`).join('\n');
 const presetBaris = Object.values(PRESET).map((p) => `<tr class="cari"><td><b>${esc(p.nama)}</b><br><code>${p.id}</code></td><td>${esc(p.deskripsi)}</td></tr>`).join('\n');
 
@@ -211,6 +230,7 @@ table{width:100%;border-collapse:collapse}td,th{border-bottom:1px solid var(--ga
 .kartu p{margin:6px 0 2px;color:var(--redup);font-size:13px}
 .adat{background:#17131f;border:1px solid var(--garis);border-radius:12px;padding:12px;margin-bottom:10px}.adat p{margin:6px 0}
 .panggungan{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}.panggung{margin:0;background:#17131f;border:1px solid var(--garis);border-radius:12px;padding:8px;font-size:13px;color:var(--redup)}.panggung img{width:100%;border-radius:8px;display:block;margin-bottom:6px}.panggung b{color:var(--emas)}
+.kendaraan{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}.kendaraan figure{margin:0;background:#17131f;border:1px solid var(--garis);border-radius:12px;padding:6px;font-size:12.5px}.kendaraan img{width:100%;border-radius:8px;display:block}
 .senjata{display:flex;flex-wrap:wrap;gap:8px}.senjata figure{margin:0;width:120px;text-align:center;font-size:12.5px;background:#1f1a2b;border-radius:10px;padding:6px}.senjata img{width:100px;height:100px}
 img.mini{width:56px;height:56px}
 ol li,ul li{margin:4px 0}.tip{border-left:4px solid var(--hijau);background:#17261e;padding:10px 14px;border-radius:8px;margin:10px 0}
@@ -224,7 +244,7 @@ footer{color:var(--redup);text-align:center;font-size:13px;padding:20px}
 <nav>
 <a href="#mulai">🚀 Mulai cepat</a><a href="#update">🔄 Update tanpa kehilangan proyek</a><a href="#naskah">✍️ Menulis naskah yang "dimengerti"</a>
 <a href="#gemini">✨ Naskah dari Gemini</a><a href="#emosi">🎭 Emosi & suara tokoh</a><a href="#hapus">🗑 Pindah & hapus video</a>
-<a href="#latar">🏞 Latar (${LATAR.length})</a><a href="#waktu">🌦 Waktu & cuaca</a><a href="#tokoh">🎭 Tokoh & pakaian</a><a href="#panggung">👑 Panggung: figuran & singgasana</a><a href="#adat">⚔️ Budaya & senjata adat</a>
+<a href="#latar">🏞 Latar (${LATAR.length})</a><a href="#waktu">🌦 Waktu & cuaca</a><a href="#tokoh">🎭 Tokoh & pakaian</a><a href="#panggung">👑 Panggung: figuran & singgasana</a><a href="#profesi">👷 Profesi & seragam (${PROFESI.length})</a><a href="#alat">🛠 Alat kerja (${ALAT.length})</a><a href="#kendaraan">🚗 Kendaraan & tunggangan (${KENDARAAN.length})</a><a href="#adat">⚔️ Budaya & senjata adat</a>
 <a href="#senjata">🗡 Semua senjata (${SENJATA.length})</a><a href="#musik">🎵 Musik (${GAYA_MUSIK.length})</a><a href="#gaya">🎨 Gaya video</a><a href="#dashboard">🖥 Tombol di dashboard</a>
 <a href="#pilihan">🎬 Pilihan adegan</a><a href="#masalah">🛠 Masalah & solusi</a><a href="#folder">📁 Letak file</a>
 </nav>
@@ -346,6 +366,33 @@ ${Object.entries(EMOSI).map(([k, e]) => `<tr class="cari"><td><b>${e.label}</b> 
 </table>
 <div class="tip">💡 Adegan yang <b>sepi</b> (kata: sendiri, sendirian, sunyi, termenung, bersembunyi, mimpi) serta gua, kuburan, puncak & salju sengaja <b>tanpa</b> figuran. Hantu/roh juga tidak ditemani figuran.</div>
 <div class="tip">✋ Atur manual di tab <b>Adegan → 🎬 Panggung</b>: <i>Otomatis</i> (bawaan), <i>Atur sendiri</i> (geser jumlah tiap figuran), atau <i>Tanpa figuran</i>. Posisi duduk tiap tokoh di <b>Karakter → Posisi tubuh</b>. Proyek lama langsung ikut — cukup render ulang.</div>
+</section>
+
+<section id="profesi"><h2>👷 Profesi & seragam (${PROFESI.length})</h2>
+<p>Bukan cuma busana kerajaan: tokoh modern otomatis memakai <b>seragam sesuai pekerjaannya</b> — kemeja & dasi kantoran, PNS, loreng TNI, seragam polisi, jas putih dokter, rompi & helm proyek kuli bangunan, caping petani, nelayan, koki, ojol, pilot, astronot, hingga penyihir & bajak laut. Profesi dikenali dari peran tokoh (<i>"Bripka Budi, polisi lalu lintas"</i>) atau dari narasi (<i>"seorang dokter bernama Sari"</i>, <i>"Pak Darto si kuli bangunan"</i>).</p>
+<div class="contoh">Pak Darto, seorang kuli bangunan, mengangkat pasir dengan sekop.
+Bripka Budi naik motor polisi menuju perempatan.
+Dokter Sari bergegas naik ambulans.
+Bu guru Ani menulis di papan tulis.</div>
+<div class="tip">💡 Pakaian yang ditulis di naskah tetap menang: <i>"memakai jaket kulit hitam dan kacamata"</i>, <i>"berkemeja biru di balik jas putih"</i>, <i>"rompi oranye"</i>, <i>"berdasi merah"</i>, <i>"stetoskop di leher"</i>. Figuran di kota (warga, penonton) juga ikut berpakaian modern, pengawal jadi polisi/satpam dan pasukan jadi TNI.</div>
+<div class="grid">${profesiKartu}</div>
+<div class="tip">✋ Atur manual di tab <b>Pustaka</b> → karakter: pilih <b>Profesi</b> (langsung mengganti seragam), <b>Alat kerja</b>, <b>Gantungan leher</b>, centang <b>Berkacamata</b>, <b>Berdasi</b>, <b>Garis pemantul</b>.</div>
+</section>
+
+<section id="alat"><h2>🛠 Alat kerja (${ALAT.length})</h2>
+<p>Tokoh <b>memegang alat yang sedang dipakainya</b>. Cukup sebut alatnya (<i>"membawa cangkul"</i>) atau kata kerjanya (<i>"mencangkul"</i>, <i>"memancing"</i>, <i>"memotret"</i>, <i>"menelepon"</i>). Alat diberikan ke tokoh yang namanya disebut paling dekat sebelum kata itu. Kata umum seperti <i>bekerja / sibuk</i> memberi alat bawaan profesinya (petani → cangkul, nelayan → jala, wartawan → kamera…).</p>
+<table><tr><th></th><th>Alat</th><th>Kata benda</th><th>Kata kerja (sedang dipakai)</th></tr>${alatBaris}</table>
+<div class="tip">✋ Pilih manual di tab <b>Adegan → Memegang senjata / alat</b> (kelompok 🛠 Alat kerja).</div>
+</section>
+
+<section id="kendaraan"><h2>🚗 Kendaraan & tunggangan (${KENDARAAN.length})</h2>
+<p>Kendaraan nyata & dongeng. Tulis <i>"naik / menaiki / mengendarai / menunggangi / menumpang / terbang dengan"</i> + kendaraan, atau kata satu seperti <i>bersepeda, berkuda, mendayung</i> → tokoh <b>duduk di atas/di dalamnya</b> dan bergerak. Kendaraan yang hanya disebut (<i>"sebuah truk melintas"</i>, <i>"perahu tertambat di dermaga"</i>) muncul sebagai properti diparkir atau melintas.</p>
+<div class="contoh">Raka bersepeda menyusuri desa.
+Sang penyihir terbang dengan sapu terbang di atas kota.
+Putri naik kereta kencana menuju istana.
+Sebuah kapal besar berlayar di kejauhan.</div>
+${kendaraanKartu}
+<div class="tip">✋ Pilih manual di tab <b>Adegan → Naik kendaraan / tunggangan</b> per tokoh. Kendaraan juga ada di daftar <b>Properti</b>.</div>
 </section>
 
 <section id="adat"><h2>⚔️ Budaya & senjata adat (${ADAT.length} budaya)</h2>

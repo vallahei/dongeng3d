@@ -3,6 +3,7 @@ import React from 'react';
 import {GARIS, nada} from '../warna';
 import {Pedang} from './Pedang';
 import {SENJATA_PER_ID, type Senjata as DataSenjata} from '../../shared/senjata';
+import {Alat, ALAT_DIGAMBAR} from './Alat';
 
 const BAJA = '#d8e2ea';
 const KAYU = '#6a3a1a';
@@ -180,6 +181,7 @@ function bentuk(s: DataSenjata, t: number): React.ReactNode {
 /** Gambar senjata menurut id (lihat shared/senjata.ts). 'pedang' memakai pedang pusaka bercahaya. */
 export const Senjata: React.FC<{id: string; t: number}> = ({id, t}) => {
   const s = SENJATA_PER_ID[id];
+  if (!s && ALAT_DIGAMBAR.has(id)) return <Alat id={id} t={t} />;
   if (!s || id === 'pedang') return <Pedang panjang={250} t={t} dipegang />;
   if (s.bentuk === 'pedang')
     return (

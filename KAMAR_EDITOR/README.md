@@ -221,6 +221,26 @@ Setiap render, sutradara membaca narasi tiap adegan dan **mengisi panggung** ses
 - **Proyek lama langsung ikut.** Cukup buka dan render ulang.
 - **Atur sendiri** di tab **Adegan → 🎬 Panggung**: *Otomatis*, *Atur sendiri* (geser jumlah pengawal, dayang, pasukan, warga, dll.), atau *Tanpa figuran*. Posisi duduk tiap tokoh diatur di **Karakter → Posisi tubuh** (singgasana, kursi, bersila, berdiri).
 
+### 👷 Profesi, alat kerja & kendaraan
+
+Bukan cuma busana kerajaan. Tokoh modern otomatis memakai **seragam pekerjaannya** (43 profesi):
+
+- **Keamanan & pemerintahan:** TNI (loreng, baret), POLRI (seragam cokelat, topi dinas), satpam, pemadam kebakaran, tim SAR, PNS/ASN (khaki), pejabat/direktur (jas & dasi), karyawan kantoran (kemeja, dasi, kartu ID), hakim.
+- **Kesehatan & pendidikan:** dokter (jas putih, stetoskop), perawat, guru/dosen, murid SD/SMP/SMA, mahasiswa.
+- **Lapangan:** kuli bangunan (helm proyek, rompi pemantul), mandor/insinyur, montir, tukang kayu, petugas kebersihan, petani (caping), peternak, nelayan, pedagang, koki, pelayan, ojol, sopir, pilot, astronot, wartawan, programmer, musisi, pelukis, tukang cukur, atlet, pemuka agama.
+- **Dongeng:** penyihir, peri, bajak laut, jin, pengembara.
+
+Profesi dikenali dari peran tokoh ("Bripka Budi, polisi lalu lintas") atau narasi ("seorang dokter bernama Sari"). Pakaian yang ditulis di naskah tetap menang ("memakai jaket kulit dan kacamata", "berkemeja biru di balik jas putih"). Di kota, figuran ikut berpakaian modern.
+
+**Alat kerja (43):** cangkul, sabit, jala, pancing, dayung, kapak, palu, sekop, gergaji, kunci inggris, laptop, ponsel, map, buku, mikrofon, kamera, gitar, wajan, sapu, suntikan, senter, selang, tongkat sihir, lentera, dan lainnya. Tokoh memegangnya bila alat atau kata kerjanya disebut ("mencangkul", "memancing", "memotret", "menelepon").
+
+**Kendaraan & tunggangan (39):** mobil, taksi, mobil polisi, ambulans, angkot, bus, truk, pemadam, jip, tank, traktor, motor, sepeda, becak, bajaj, delman, gerobak, kereta api, perahu, sampan, kapal, kapal layar, speedboat, pesawat, helikopter, balon udara, roket, kuda, gajah, unta, kerbau, serta karpet terbang, naga, kereta kencana, kereta labu, sapu terbang, garuda, kuda bersayap, dan awan terbang.
+
+- "naik motor", "menunggangi kuda", "terbang dengan sapu terbang", "bersepeda", "mendayung" → tokoh duduk di atasnya dan bergerak.
+- Kendaraan yang hanya disebut ("sebuah truk melintas") muncul sebagai properti diparkir atau melintas.
+- Atur sendiri: tab **Pustaka** → karakter (Profesi, Alat kerja, Gantungan leher, Berkacamata, Berdasi, Garis pemantul) dan tab **Adegan** (Memegang senjata / alat, Naik kendaraan / tunggangan).
+- Gambar semua profesi, alat, dan kendaraan ada di **PANDUAN.html**.
+
 ### 🌦 Waktu & cuaca
 
 - **Waktu:** pagi, siang, **sore**, senja (matahari terbenam), dan malam.

@@ -41,12 +41,29 @@ export type Waktu = (typeof WAKTU)[number];
 export const CUACA = ['cerah', 'terik', 'berawan', 'mendung', 'gerimis', 'hujan', 'badai', 'kabut'] as const;
 export type Cuaca = (typeof CUACA)[number];
 
-export const PROPERTI = ['pedang-batu', 'pedang-tergeletak', 'api-unggun', 'gubuk-terbakar', 'cahaya-ilahi', 'singgasana', 'payung-kebesaran', 'lapak'] as const;
+/** Kendaraan nyata & dongeng (digambar di remotion/efek/Kendaraan.tsx; data di shared/kendaraan.ts). */
+export const KENDARAAN_ID = [
+  'mobil', 'taksi', 'mobil-polisi', 'ambulans', 'angkot', 'bus', 'truk', 'pemadam', 'jip', 'tank', 'traktor',
+  'motor', 'sepeda', 'becak', 'bajaj', 'delman', 'gerobak', 'kereta-api',
+  'perahu', 'sampan', 'kapal', 'kapal-layar', 'speedboat',
+  'pesawat', 'helikopter', 'balon-udara', 'roket',
+  'kuda', 'gajah', 'unta', 'kerbau',
+  'karpet-terbang', 'naga', 'kereta-kencana', 'kereta-labu', 'sapu-terbang', 'garuda', 'kuda-bersayap', 'awan-terbang',
+] as const;
+export type JenisKendaraan = (typeof KENDARAAN_ID)[number];
+
+export const PROPERTI = ['pedang-batu', 'pedang-tergeletak', 'api-unggun', 'gubuk-terbakar', 'cahaya-ilahi', 'singgasana', 'payung-kebesaran', 'lapak', ...KENDARAAN_ID] as const;
 export type JenisProperti = (typeof PROPERTI)[number];
 
-export const TUTUP_KEPALA = ['tidak', 'mahkota', 'blangkon', 'caping', 'peci', 'sorban', 'helm', 'kerudung'] as const;
+export const TUTUP_KEPALA = [
+  'tidak', 'mahkota', 'blangkon', 'caping', 'peci', 'sorban', 'helm', 'kerudung',
+  // profesi modern & dongeng
+  'helm-proyek', 'topi', 'baret', 'topi-dinas', 'topi-koki', 'helm-motor', 'topi-penyihir', 'topi-perawat', 'topi-lebar', 'helm-astronot', 'topi-toga',
+] as const;
 export type TutupKepala = (typeof TUTUP_KEPALA)[number];
-export const PAKAIAN = ['baju', 'jubah', 'kain', 'zirah'] as const;
+export const PAKAIAN = ['baju', 'jubah', 'kain', 'zirah', 'kemeja', 'batik', 'jas', 'seragam', 'loreng', 'kaos', 'jaket', 'rompi', 'jas-lab', 'celemek'] as const;
+/** Benda yang tergantung di leher/dada. */
+export const GANTUNGAN = ['tidak', 'stetoskop', 'kamera', 'peluit', 'kartu'] as const;
 export type JenisPakaian = (typeof PAKAIAN)[number];
 export const GAYA_RAMBUT = ['acak', 'ikat', 'panjang', 'botak', 'kepang', 'sanggul', 'pendek'] as const;
 
@@ -80,6 +97,13 @@ export interface DesainKarakter {
   suara?: string; // voice_id ElevenLabs bawaan untuk dialog
   profilSuara?: string; // gambaran suara dari naskah ("berat, berwibawa") — dipakai memilih voice otomatis
   jubahBesar?: string; // warna jubah kebesaran (raja/pangeran/ratu); '' = tanpa jubah
+  profesi?: string; // id profesi (shared/profesi.ts): polisi, dokter, kuli-bangunan, …
+  dasi?: string; // warna dasi
+  lencana?: string; // warna lencana/emblem di dada
+  kacamata?: string; // warna bingkai kacamata
+  gantungan?: (typeof GANTUNGAN)[number]; // stetoskop, kamera, peluit, kartu identitas
+  reflektif?: boolean; // garis pemantul cahaya (pemadam, petugas jalan)
+  alat?: string; // alat kerja bawaan (id di shared/alat.ts) — dipegang otomatis saat bekerja
 }
 
 export interface KarakterDiAdegan {
@@ -90,7 +114,9 @@ export interface KarakterDiAdegan {
   ekspresi: Ekspresi;
   aksi: Aksi;
   menghadap?: 'kanan' | 'kiri';
-  memegang?: string; // 'tidak', 'pedang', atau id senjata adat (lihat shared/senjata.ts)
+  memegang?: string; // 'tidak', 'pedang', id senjata adat (shared/senjata.ts) atau id alat kerja (shared/alat.ts)
+  /** Menaiki kendaraan / tunggangan (id di shared/kendaraan.ts). */
+  naik?: string;
   bicara?: boolean; // gerak mulut mengikuti audio adegan
   masuk?: 'kiri' | 'kanan' | 'tidak'; // berjalan masuk dari tepi
   /** Posisi duduk: di singgasana (digambar otomatis di belakang tokoh), di kursi biasa, atau bersila di lantai. */

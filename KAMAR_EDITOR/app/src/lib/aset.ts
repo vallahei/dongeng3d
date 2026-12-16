@@ -7,6 +7,8 @@ import type {DesainKarakter, JenisLatar, Waktu} from '../shared/tipe';
 import {Karakter} from '../remotion/karakter/Karakter';
 import {Latar, W, H} from '../remotion/latar/Latar';
 import {Senjata} from '../remotion/efek/Senjata';
+import {Kendaraan} from '../remotion/efek/Kendaraan';
+import {KENDARAAN_PER_ID, PINGGUL_DUDUK} from '../shared/kendaraan';
 import {pastikan, tulisJson} from './jalur';
 
 const diam = {x: 0, y: 0, zoom: 1, putar: 0};
@@ -24,6 +26,33 @@ function svgString(el: React.ReactElement): string {
 export function svgKarakter(d: DesainKarakter): string {
   const isi = svgString(React.createElement(Karakter, {desain: d, ekspresi: 'netral', aksi: 'diam', t: 0.5, mulut: 0, seed: 3}));
   return bungkus(`<g transform="translate(250 620)">${isi}</g>`, 500, 650, '0 0 500 650');
+}
+
+/** Tokoh berpakaian profesi lengkap dengan alat kerjanya (untuk panduan). */
+export function svgTokohKerja(d: DesainKarakter): string {
+  const isi = svgString(React.createElement(Karakter, {desain: d, ekspresi: 'senang', aksi: 'diam', t: 0.5, mulut: 0, seed: 3, senjata: d.alat}));
+  return bungkus(`<g transform="translate(260 680)">${isi}</g>`, 520, 720, '0 0 520 720');
+}
+
+/** Tokoh memegang satu alat kerja (untuk panduan). */
+export function svgAlat(d: DesainKarakter, alat: string): string {
+  const isi = svgString(React.createElement(Karakter, {desain: d, ekspresi: 'netral', aksi: 'diam', t: 0.5, mulut: 0, seed: 3, senjata: alat}));
+  return bungkus(`<g transform="translate(400 700)">${isi}</g>`, 800, 760, '0 0 800 760');
+}
+
+/** Kendaraan/tunggangan lengkap dengan penumpangnya (untuk panduan). */
+export function svgKendaraan(id: string, d: DesainKarakter): string {
+  const kd = KENDARAAN_PER_ID[id];
+  if (!kd) return bungkus('', 10, 10, '0 0 10 10');
+  const p = kd.penumpang;
+  const isi = svgString(
+    React.createElement('g', {transform: `translate(900 1500) translate(0 ${-(kd.terbang ?? 0) * 0.5})`},
+      React.createElement(Kendaraan, {id: kd.id, t: 0.4, lapis: 'belakang', gerak: 1}),
+      React.createElement('g', {transform: `translate(${kd.kursi[0]} ${kd.kursi[1] - PINGGUL_DUDUK[kd.duduk] * p}) scale(${p})`},
+        React.createElement(Karakter, {desain: d, ekspresi: 'senang', aksi: 'diam', t: 0.4, mulut: 0, seed: 3, duduk: kd.duduk})),
+      React.createElement(Kendaraan, {id: kd.id, t: 0.4, lapis: 'depan', gerak: 1})),
+  );
+  return bungkus(`<rect width="1800" height="1600" fill="#9fd0e8"/><rect y="1500" width="1800" height="100" fill="#6a8a4a"/>${isi}`, 1800, 1600, '0 0 1800 1600');
 }
 
 /** Gambar senjata adat (dibaringkan miring agar muat). */

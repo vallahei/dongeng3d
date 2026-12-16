@@ -3,6 +3,8 @@
 // Hanya yang DISEBUT yang diubah; sisanya tetap hasil rancangan otomatis.
 import type {DesainKarakter, JenisPakaian, TutupKepala} from './tipe';
 import {senjataDisebut} from './senjata';
+import {alatDisebut} from './alat';
+import {tebakProfesi, terapkanProfesi} from './profesi';
 
 /** Kata warna → hex. Urutan: frasa panjang dulu ("biru tua" sebelum "biru"). */
 const WARNA: Array<[string, string]> = [
@@ -102,12 +104,52 @@ const pakaianJenis = (jenis: JenisPakaian) => (d: DesainKarakter, w: string | un
 };
 
 // Urutan penting: yang lebih spesifik dulu.
+const aksenJadi = (jenis: JenisPakaian, bawaanAksen?: string) => (d: DesainKarakter, w: string | undefined) => {
+  // rompi/celemek: warna yang disebut adalah warna rompi/celemeknya (di atas baju)
+  d.pakaian = jenis;
+  d.bajuAksen = w ?? bawaanAksen ?? d.bajuAksen;
+};
+
+const atasanDalam = (jenis: JenisPakaian) => (d: DesainKarakter, w: string | undefined, k: string) => {
+  const luar = d.pakaian ?? 'baju';
+  if (luar === 'jas' || luar === 'jas-lab') { if (w) d.bajuAksen = w; }
+  else if (luar === 'rompi' || luar === 'celemek' || luar === 'jaket') { if (w) d.baju = w; }
+  else pakaianJenis(jenis)(d, w, k);
+};
+
 const BARANG: Barang[] = [
+  // ── busana profesi / modern (lebih spesifik dulu) ──
+  {re: /jas (putih|dokter|lab|laboratorium)|jas lab|snelli/, terap: (d, w) => Object.assign(d, {pakaian: 'jas-lab', baju: w && w !== '#f2f2ee' ? w : '#fbfbf8'})},
+  {re: /jas almamater|jaket almamater|\bjaket\b|\bhoodie\b|\bsweter\b|\bsweater\b|jas hujan|\bparka\b/, terap: pakaianJenis('jaket')},
+  {re: /\bjas\b|\bblazer\b|\bsetelan\b|\btuksedo\b|\btuxedo\b|\btoga\b/, terap: pakaianJenis('jas')},
+  {re: /\bloreng\b|\bkamuflase\b|\bdoreng\b|seragam (tentara|tni|militer)/, terap: (d, w) => Object.assign(d, {pakaian: 'loreng', baju: w ?? '#5a6b3a'})},
+  {re: /kemeja batik|baju batik|\bbatik\b(?! tulis)/, terap: (d, w, k) => {
+    if (/\b(jarik|sarung|kain panjang|kebaya|beskap)\b/.test(k)) return pakaianJenis('kain')(d, w, k);
+    d.pakaian = 'batik';
+    if (w) d.baju = w;
+  }},
+  {re: /\bseragam\b|\bwearpack\b|\bcoverall\b/, terap: pakaianJenis('seragam')},
+  {re: /\brompi\b|\bvest\b/, terap: aksenJadi('rompi', '#e86a1a')},
+  {re: /\bcelemek\b|\bapron\b|\bclemek\b/, terap: aksenJadi('celemek', '#f2f2ee')},
+  {re: /\bkemeja\b|\bhem\b|\bblus\b|\bblouse\b/, terap: atasanDalam('kemeja')},
+  {re: /\bkaos\b|\bkaus\b|\bt-shirt\b|\bjersey\b|\bjersei\b/, terap: atasanDalam('kaos')},
+  {re: /helm (proyek|kuning|safety|keselamatan|pemadam)|safety helmet/, terap: tutup('helm-proyek', '#f2c14e')},
+  {re: /helm (motor|ojol|ojek|full ?face|teropong)/, terap: tutup('helm-motor', '#1f9a4a')},
+  {re: /helm astronot|baju astronot|helm kaca/, terap: tutup('helm-astronot')},
+  {re: /\bbaret\b/, terap: tutup('baret', '#7a1f2b')},
+  {re: /topi (polisi|dinas|pilot|satpam|tentara|militer|petugas|upacara|komando)|\bpet polisi\b/, terap: tutup('topi-dinas', '#4a3220')},
+  {re: /topi (koki|chef|juru masak)/, terap: tutup('topi-koki', '#fbfbf8')},
+  {re: /topi (penyihir|sihir|runcing|kerucut|tukang sihir)/, terap: tutup('topi-penyihir', '#2a1f4a')},
+  {re: /topi perawat|topi suster/, terap: tutup('topi-perawat', '#fbfbf8')},
+  {re: /topi (toga|wisuda)/, terap: tutup('topi-toga', '#1e1e22')},
+  {re: /topi (koboi|cowboy|lebar|laken|fedora|bajak laut|petualang)/, terap: tutup('topi-lebar', '#8a5a32')},
+  // ── busana tradisional / kerajaan ──
   {re: /jubah kebesaran|jubah raja|jubah panjang di punggung|mantel|jubah berekor|\bcape\b|\bcloak\b/, terap: (d, w) => (d.jubahBesar = w ?? d.jubahBesar ?? '#5a1424')},
   {re: /ikat kepala|\biket\b|\budeng\b|destar|totopong|bandana/, terap: (d, w) => (d.ikatKepala = w ?? '#c0392b')},
   {re: /\bmahkota\b|\bcrown\b|\btiara\b/, terap: tutup('mahkota', '#f2c14e')},
   {re: /\bblangkon\b/, terap: tutup('blangkon', '#4a2f22')},
-  {re: /\bcaping\b|topi bambu|topi petani/, terap: tutup('caping', '#c9a45a')},
+  {re: /\bcaping\b|topi bambu|topi petani|topi nelayan/, terap: tutup('caping', '#c9a45a')},
+  {re: /\btopi\b|\bcap\b|\bpet\b|\bkupluk\b|\bbeanie\b/, terap: tutup('topi', '#c0392b')},
   {re: /\bpeci\b|\bkopiah\b|\bsongkok\b/, terap: tutup('peci', '#1e1e22')},
   {re: /\bsorban\b|\bsurban\b|\bturban\b/, terap: tutup('sorban', '#f2f2ee')},
   {re: /\bhelm\b|topi baja|ketopong|\bhelmet\b/, terap: tutup('helm', '#9aa3ad')},
@@ -148,6 +190,15 @@ export function terapkanDeskripsi(asal: DesainKarakter, deskripsi?: string): Has
   const teks = (deskripsi ?? '').toLowerCase().replace(/\s+/g, ' ');
   if (!teks.trim()) return {desain: d, diubah};
   const sebelum = JSON.stringify(d);
+  // Profesi yang disebut di deskripsi ("polisi lalu lintas", "dokter muda") → seragamnya dulu, lalu detail di bawah menimpanya.
+  const profesi = tebakProfesi(teks);
+  if (profesi && d.profesi !== profesi.id) {
+    let n = 7;
+    for (const c of d.id) n = (n * 31 + c.charCodeAt(0)) % 9973;
+    const r = () => ((n = (n * 48271) % 2147483647) % 1000) / 1000;
+    const perempuan = ['panjang', 'sanggul', 'kepang'].includes(d.gayaRambut) || d.tutupKepala === 'kerudung';
+    terapkanProfesi(d, profesi, {perempuan, tua: d.jenggot === 'panjang', anak: (d.tinggi ?? 1) < 0.85, r, teks});
+  }
   // Bagian "Suara: …" bukan penampilan.
   const tampil = teks.replace(/suara(nya)?\s*[:=][^.;]*/g, ' ');
   // Pecah per klausa: koma, titik, titik koma, "dan", "serta", "dengan".
@@ -194,8 +245,23 @@ export function terapkanDeskripsi(asal: DesainKarakter, deskripsi?: string): Has
     if (/\b(tembus pandang|transparan|bercahaya|melayang|arwah|hantu)\b/.test(isi)) d.tembus = true;
   }
   if (/\b(beruban|rambut putih|renta)\b/.test(tampil) && !/rambut\s*(hitam|cokelat|coklat|merah)/.test(tampil)) d.rambut = '#d8d8d4';
+  // aksesori yang bisa disebut di klausa mana pun (tidak bersaing dengan barang utama)
+  const dasi = /\b(berdasi|dasi)\b\s*([a-z -]*)/.exec(tampil);
+  if (dasi) d.dasi = warnaDi(dasi[2]) ?? d.dasi ?? '#1f4a8a';
+  if (/tanpa dasi/.test(tampil)) delete d.dasi;
+  const kaca = /\b(berkacamata|kacamata)\b\s*([a-z -]*)/.exec(tampil);
+  if (kaca) d.kacamata = /hitam|gelap|riben/.test(kaca[2]) ? '#111114' : warnaDi(kaca[2]) ?? '#2a2a2e';
+  if (/stetoskop/.test(tampil)) d.gantungan = 'stetoskop';
+  else if (/kamera (di leher|menggantung|tergantung)|kalung kamera|menyandang kamera/.test(tampil)) d.gantungan = 'kamera';
+  else if (/\bpeluit\b|\bpluit\b/.test(tampil)) d.gantungan = 'peluit';
+  else if (/id card|kartu (nama|identitas|pegawai|pers)|tanda pengenal|name ?tag|tali lanyard|lanyard/.test(tampil)) d.gantungan = 'kartu';
+  const lencana = /\b(lencana|emblem|tanda pangkat|bintang di dada|badge)\b\s*([a-z -]*)/.exec(tampil);
+  if (lencana) d.lencana = warnaDi(lencana[2]) ?? '#f2c14e';
+  if (/pemantul|reflektor|reflektif|scotlight|scotchlite/.test(tampil)) d.reflektif = true;
   const senjata = senjataDisebut(tampil);
   if (senjata) d.senjata = senjata;
+  const alat = alatDisebut(tampil);
+  if (alat && !senjata) d.alat = alat;
   const sesudah = JSON.stringify(d);
   if (sebelum !== sesudah) {
     const a = JSON.parse(sebelum) as Record<string, unknown>;
