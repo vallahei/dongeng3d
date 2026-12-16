@@ -49,6 +49,8 @@ export interface Status {
   kuota: {terpakai: number; batas: number; sisa: number; paket: string; reset?: string} | null;
   galatKuota: string | null;
   claude: boolean;
+  gemini?: boolean;
+  penulis?: 'gemini' | 'claude' | null;
   ffmpeg: boolean;
   root: string;
 }
@@ -96,6 +98,10 @@ export const api = {
   musik: (n: string) => minta<{pekerjaan: string}>(`/api/proyek/${encodeURIComponent(n)}/musik`, {method: 'POST', json: {}}),
   render: (n: string, cepat = false) => minta<{pekerjaan: string}>(`/api/proyek/${encodeURIComponent(n)}/render`, {method: 'POST', json: {cepat}}),
   bukaFolder: (n: string) => minta<{ok: boolean; folder: string}>(`/api/proyek/${encodeURIComponent(n)}/buka-folder`, {method: 'POST', json: {}}),
+  hapusProyek: (n: string) => minta<{ok: boolean; ke: string; naskah: string; videoDihapus: number; tokohDisimpan: number; suara: number}>(`/api/proyek/${encodeURIComponent(n)}`, {method: 'DELETE'}),
+  hapusVideo: (n: string) => minta<{ok: boolean; dihapus: number}>(`/api/proyek/${encodeURIComponent(n)}/video`, {method: 'DELETE'}),
+  arsip: () => minta<Array<{id: string; nama: string; judul: string; dihapus: string; adegan: number}>>('/api/arsip'),
+  pulihkan: (id: string) => minta<{ok: boolean; nama: string}>(`/api/arsip/${encodeURIComponent(id)}/pulihkan`, {method: 'POST', json: {}}),
   pustaka: () => minta<{karakter: DesainKarakter[]}>('/api/pustaka'),
   daftarNaskah: () => minta<ItemNaskah[]>('/api/naskah'),
   naskah: (id: string) => minta<Naskah>(`/api/naskah/${encodeURIComponent(id)}`),

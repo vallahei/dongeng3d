@@ -78,6 +78,7 @@ export interface DesainKarakter {
   tinggi?: number; // skala relatif, 1 = normal
   tembus?: boolean; // roh/hantu: semi transparan & bercahaya
   suara?: string; // voice_id ElevenLabs bawaan untuk dialog
+  profilSuara?: string; // gambaran suara dari naskah ("berat, berwibawa") — dipakai memilih voice otomatis
   jubahBesar?: string; // warna jubah kebesaran (raja/pangeran/ratu); '' = tanpa jubah
 }
 
@@ -139,6 +140,8 @@ export interface Adegan {
   narasi: string;
   pembicara: string; // 'narator' atau id karakter
   voiceId?: string; // override voice untuk adegan ini
+  /** Emosi cara bicara (marah, sedih, berbisik, …) → ekspresi wajah & nada suara ElevenLabs. */
+  emosi?: string;
   latar: JenisLatar;
   waktu: Waktu;
   cuaca?: Cuaca; // default 'cerah'

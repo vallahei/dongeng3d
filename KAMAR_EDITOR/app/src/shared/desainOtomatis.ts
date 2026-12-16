@@ -138,8 +138,10 @@ export function rancangKarakter(nama: string, petunjuk = '', id?: string, kontek
   if (konteks) petunjuk = `${petunjuk} ${arketipe === 'rakyat' ? konteks : ''}`;
   const teks = `${nama} ${petunjuk}`;
   const perempuan = arketipe === 'ratu' || arketipe === 'putri' || (arketipe !== 'raja' && arketipe !== 'pangeran' && tebakPerempuan(nama, petunjuk));
-  const tua = cocok(TUA, teks) || arketipe === 'pertapa';
-  const anak = cocok(ANAK, teks) && !tua;
+  // "biru tua", "hijau tua", … adalah warna, bukan usia.
+  const teksUsia = teks.replace(/\b(merah|biru|hijau|cokelat|coklat|ungu|abu-abu|abu|kuning|jingga|oranye|emas|krem|nila) tua\b/gi, '$1');
+  const tua = cocok(TUA, teksUsia) || arketipe === 'pertapa';
+  const anak = cocok(ANAK, teksUsia) && !tua;
   const r = acak(hash((id ?? nama).toLowerCase()));
   const p = PALET[arketipe];
   const baju = pilih(p.baju, r);

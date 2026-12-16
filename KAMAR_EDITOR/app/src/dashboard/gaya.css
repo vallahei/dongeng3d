@@ -54,6 +54,11 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .klip:hover { border-color: #3a404d; }
 .klip.dipilih { outline: 2px solid var(--aksen); }
 .klip.diputar { background: #262116; }
+.klip.diseret { opacity: .35; }
+.klip.sisip-kiri { box-shadow: -4px 0 0 var(--aksen); }
+.klip.sisip-kanan { box-shadow: 4px 0 0 var(--aksen); }
+.klip[draggable] { cursor: grab; }
+select.pindah-ke { background: var(--panel2); color: inherit; border: 1px solid var(--garis); border-radius: 6px; padding: 3px 6px; font-size: 12px; }
 .klip-atas { display: flex; align-items: center; gap: 6px; }
 .klip-atas .dur { margin-left: auto; color: var(--redup); font-size: 11px; }
 .klip-teks { font-size: 11px; color: #c1c6d0; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
@@ -251,3 +256,16 @@ input[type='range'] { padding: 0; accent-color: var(--aksen); }
 .editor p.kecil { font-size: 12px; line-height: 1.5; color: var(--redup, #9aa3b2); margin: 6px 0 0; }
 .editor p.kecil b { color: #f2c14e; }
 .grid-figuran { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 10px; margin-top: 6px; }
+
+/* Hapus proyek & sampah */
+.baris-proyek { position: relative; }
+.baris-proyek .item-proyek { width: 100%; }
+.hapus-proyek { position: absolute; top: 6px; right: 6px; background: rgba(20,22,28,.85); border: 1px solid var(--garis); border-radius: 6px; color: inherit; cursor: pointer; padding: 2px 6px; font-size: 13px; opacity: 0; transition: opacity .15s; }
+.baris-proyek:hover .hapus-proyek, .hapus-proyek:focus { opacity: 1; }
+.hapus-proyek:hover { border-color: #c0392b; background: #3a1714; }
+details.sampah { margin-top: 10px; border-top: 1px solid var(--garis); padding-top: 8px; font-size: 13px; }
+details.sampah summary { cursor: pointer; color: var(--redup); }
+.item-sampah { display: grid; grid-template-columns: 1fr auto; gap: 6px; align-items: center; padding: 6px 0; border-bottom: 1px dashed var(--garis); }
+.item-sampah .nama { font-size: 12px; }
+
+select.kb-emosi { font-size: 12px; max-width: 120px; }

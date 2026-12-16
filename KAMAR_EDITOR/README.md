@@ -59,8 +59,10 @@ ELEVENLABS_API_KEY=sk_xxxxxxxxxxxxxxxx
 
 `.env` tidak pernah di-commit dan key tidak pernah ditulis ke log.
 
-Opsional: `ANTHROPIC_API_KEY=` agar naskah ditulis oleh Claude (lebih bagus). Tanpa itu, aplikasi
-memakai penulis template lokal.
+Disarankan (gratis): `GEMINI_API_KEY=` dari https://aistudio.google.com/apikey (klik **Create API key**,
+kuncinya diawali `AIza…`) agar naskah, arahan visual, dan riset "Cari inspirasi" ditulis oleh **Google Gemini**.
+Opsional: `ANTHROPIC_API_KEY=` agar Claude yang menulis. Bila keduanya diisi, Gemini dipakai (ubah dengan
+`KAMAR_PENULIS=claude`). Tanpa kunci AI, aplikasi memakai penulis template lokal.
 
 ---
 
@@ -118,7 +120,7 @@ Klik dua kali **PENULIS-NASKAH.bat** (Windows) / **PENULIS-NASKAH.command** (mac
 
 - **🔎 Cari inspirasi otomatis**: isi tema (atau kosongkan agar dipilihkan), pilih jenis cerita (cerita rakyat,
   misteri, fabel, sejarah, kisah inspiratif, mitologi) dan durasi → aplikasi mencari bahan di internet lalu menulis
-  naskahnya sendiri. Dengan `ANTHROPIC_API_KEY`, Claude memakai **pencarian web** (membaca beberapa sumber, lalu
+  naskahnya sendiri. Dengan `GEMINI_API_KEY`, Gemini mencari di **Google**; dengan `ANTHROPIC_API_KEY`, Claude memakai **pencarian web** (membaca beberapa sumber, lalu
   menceritakan ulang dengan kata-katanya sendiri). Tanpa key, bahan diambil gratis dari **Wikipedia bahasa
   Indonesia** dan kalimatnya disusun menjadi naskah narator. Sumber selalu dicantumkan di naskah. Centang
   *langsung buatkan proyek videonya* agar sekalian jadi proyek video.
@@ -168,6 +170,43 @@ Setiap cerita baru otomatis mendapat tokoh dan tempat yang sesuai naskahnya. And
 - **Tempat dipilih dari isi naskah.** Ada 18 latar, masing-masing dalam 4 waktu (pagi, siang, senja, malam): desa, sawah, gua, hutan bambu, **hutan tropis**, puncak, **pegunungan/gunung berapi**, **sungai & air terjun**, istana, candi, pantai/laut, padang/medan perang, **kota**, **pasar**, **rumah (dalam ruangan)**, **kuburan**, **gurun**, dan **salju**.
 - Tokoh baru tersimpan di `pustaka/karakter/` dan bisa diubah di tab **Pustaka**. Di sana ada pilihan tutup kepala, pakaian, kalung, dan selendang.
 - Kalau ada key Claude, Claude yang merancang tokohnya. Tanpa key, perancang otomatis yang bekerja.
+
+### ✨ Naskah dari Google Gemini → video yang mengikuti pakaian, suara & emosi
+
+**Cara 1 — tanpa kunci (gemini.google.com):** Penulis Naskah → **Naskah Baru → 📋 Tempel naskah** → isi ide &
+durasi → **📋 Salin prompt untuk Gemini** → buka gemini.google.com, tempel & kirim → salin jawabannya ke kotak
+teks → **Buat dari Teks**. **Cara 2 — otomatis:** isi `GEMINI_API_KEY` di `.env`; semua tombol ✨ tulis, 🔎 cari
+inspirasi, dan arahan visual memakai Gemini.
+
+Format yang dibaca Kamar Editor (prompt-nya sudah meminta Gemini menulis seperti ini):
+
+```
+## Tokoh
+- **Pangeran Arya** — pangeran muda. Pakaian: jubah biru tua bersulam emas, celana putih. Aksesoris: mahkota emas, keris. Suara: muda, tegas.
+## Naskah
+1. [istana · malam · hujan] (misterius) Malam itu, petir menyambar menara istana...
+2. RATU KENCANA (menangis): Arya... jangan pergi, Nak!
+```
+
+- **Pakaian & aksesoris** (warna + jenis: jubah, kebaya, beskap, zirah, sarung; mahkota, blangkon, peci, sorban,
+  caping, helm, kerudung, ikat kepala, kalung, selendang, topeng; rambut, jenggot, kulit; senjata adat) langsung
+  diterapkan ke tokoh. Bila tokoh sudah ada di Pustaka, busana khusus itu hanya berlaku di video tersebut.
+- **Suara:** setiap tokoh yang berdialog otomatis mendapat **voice ElevenLabs sendiri** yang cocok dengan profilnya
+  (laki-laki/perempuan, muda/tua, "berat", "lembut", "serak", "tegas"…), berbeda dari narator, dan disimpan di
+  desain tokoh supaya sama di video berikutnya. Tokoh yang dialognya sudah bersuara tidak diubah.
+- **Emosi** `(marah)`, `(berbisik)`, `(menangis)`, `(tegas)`, … mengubah **nada suara** (stability/style/kecepatan
+  ElevenLabs) dan **ekspresi wajah** pembicara. Bisa diubah per baris di Penulis Naskah atau di tab Adegan.
+- **[tempat · waktu · cuaca]** menentukan latar adegan.
+
+### 🎞 Memindahkan & menghapus
+
+- **Pindah adegan ke urutan mana pun:** seret klip di timeline, atau pilih **↔ Pindah ke…**. Suara, tokoh, dan
+  arahan ikut pindah. Di Penulis Naskah, tiap baris punya pilihan **↔** yang sama.
+- **Hapus video:** arahkan mouse ke proyek di panel kiri → **🗑** (atau tab Render → *Hapus video ini*). Yang
+  dihapus **hanya file videonya**. Naskah (`naskah/`), tokoh beserta pakaian & aksesorisnya (`pustaka/karakter`),
+  suara, SFX, musik, subtitle, dan storyboard disimpan di **📦 Arsip data** (`KAMAR_EDITOR/arsip/`). Klik
+  **↩ Pulihkan** untuk menjadikannya proyek lagi — tinggal render, tanpa membuat suara ulang. *Hapus file video*
+  di tab Render menghapus MP4 saja dan proyeknya tetap di daftar.
 
 ### 👑 Panggung otomatis: figuran, singgasana & posisi duduk
 
@@ -267,6 +306,7 @@ KAMAR_EDITOR/
 ├── referensi/        video/gambar contoh gaya + gaya.md
 ├── proyek/<nama>/    naskah.md, storyboard.json, suara/, sfx/, musik/, aset/, subtitle/, render/, unduhan/
 ├── pustaka/          karakter, latar, preset yang bisa dipakai ulang
+├── arsip/            data video yang dihapus (naskah, suara, musik, tokoh) — bisa dipulihkan
 ├── cache/            cache ElevenLabs, bundle Remotion, file sementara (TMPDIR)
 └── log/              keputusan.md, error.log, biaya-elevenlabs.log
 ```

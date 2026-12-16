@@ -19,6 +19,8 @@ import {
   type BarisNaskah,
   type Naskah,
 } from '../shared/naskah';
+import {promptUntukGemini} from '../shared/promptGemini';
+import {EMOSI} from '../shared/emosi';
 
 type Jalankan = (mulai: () => Promise<{pekerjaan: string}>, jenis: string, setelah?: (p: PesanAliran) => void) => Promise<void>;
 
@@ -108,6 +110,14 @@ export const RuangNaskah: React.FC<{
       const j = i + arah;
       if (j >= 0 && j < x.baris.length) [x.baris[i], x.baris[j]] = [x.baris[j], x.baris[i]];
       return x;
+    });
+  const pindahKe = (i: number, ke: number) =>
+    ubah((x) => {
+      if (ke < 0 || ke >= x.baris.length || ke === i) return x;
+      const baris = [...x.baris];
+      const [b] = baris.splice(i, 1);
+      baris.splice(ke, 0, b);
+      return {...x, baris};
     });
   const hapus = (i: number) => ubah((x) => ({...x, baris: x.baris.filter((_, k) => k !== i)}));
 
@@ -208,6 +218,15 @@ export const RuangNaskah: React.FC<{
                             </option>
                           ))}
                         </select>
+                        <select className="kb-emosi" value={b.emosi ?? ''} title="Emosi / cara bicara → nada suara & ekspresi wajah" onChange={(e) => ubahBaris(i, (x) => ({...x, emosi: e.target.value || undefined}))} disabled={sedangSesuaikan}>
+                          <option value="">😐 biasa</option>
+                          {Object.entries(EMOSI).map(([k, e]) => (
+                            <option key={k} value={k}>
+                              {e.label}
+                            </option>
+                          ))}
+                          {b.emosi && !EMOSI[b.emosi] ? <option value={b.emosi}>{b.emosi}</option> : null}
+                        </select>
                         <span className={`kb-detik ${b.teks.length > 130 ? 'panjang' : ''}`} title={`${b.teks.length} karakter`}>
                           ±{detikBaris(b.teks).toFixed(1)} dtk
                         </span>
@@ -218,6 +237,10 @@ export const RuangNaskah: React.FC<{
                           <button className="tombol kecil" title="Turun" onClick={() => geser(i, 1)} disabled={sedangSesuaikan || i === n.baris.length - 1}>
                             ↓
                           </button>
+                          <select className="pindah-ke" value="" title="Pindahkan baris (adegan) ini ke urutan mana pun" disabled={sedangSesuaikan} onChange={(e) => e.target.value && pindahKe(i, Number(e.target.value) - 1)}>
+                            <option value="">↔</option>
+                            {n.baris.map((_, k) => (k === i ? null : <option key={k} value={k + 1}>ke {k + 1}</option>))}
+                          </select>
                           <button className="tombol kecil bahaya" title="Hapus baris" onClick={() => hapus(i)} disabled={sedangSesuaikan}>
                             ✕
                           </button>
@@ -316,11 +339,11 @@ export const RuangNaskah: React.FC<{
                   ✨ {st === 'lebih' ? 'Persingkat' : 'Perpanjang'} otomatis ke {fmtJam(n.durasi)}
                 </button>
                 <div className="kecil">
-                  {status?.claude
-                    ? 'Claude akan menulis ulang naskah sampai pas dengan target, mempertahankan inti cerita.'
+                  {status?.penulis
+                    ? `${status.penulis === "gemini" ? "Gemini" : "Claude"} akan menulis ulang naskah sampai pas dengan target, mempertahankan inti cerita.`
                     : st === 'lebih'
-                      ? 'Tanpa Claude: baris dari bagian tengah cerita akan dibuang. Baca ulang setelahnya.'
-                      : 'Tanpa Claude: hanya naskah buatan penulis lokal yang bisa diperpanjang otomatis.'}
+                      ? 'Tanpa AI: baris dari bagian tengah cerita akan dibuang. Baca ulang setelahnya.'
+                      : 'Tanpa AI: hanya naskah buatan penulis lokal yang bisa diperpanjang otomatis.'}
                 </div>
               </div>
 
@@ -328,7 +351,7 @@ export const RuangNaskah: React.FC<{
                 <div className="kartu riset">
                   <b>🔎 Sumber inspirasi</b>
                   <div className="kecil">
-                    {n.riset.mesin === 'claude-web' ? 'Dicari Claude di internet' : 'Dari Wikipedia bahasa Indonesia'}
+                    {n.riset.mesin === 'claude-web' ? 'Dicari Claude di internet' : n.riset.mesin === 'gemini-web' ? 'Dicari Gemini di Google' : 'Dari Wikipedia bahasa Indonesia'}
                     {n.riset.tema ? ` · tema “${n.riset.tema}”` : ' · tema dipilih otomatis'}
                   </div>
                   {n.riset.ringkasan ? <div className="ringkasan-riset">{n.riset.ringkasan}</div> : null}
@@ -499,7 +522,8 @@ const EditorTokoh: React.FC<{n: Naskah; ubah: (fn: (x: Naskah) => Naskah) => voi
               <input value={t.nama} placeholder="Nama" onChange={(e) => ubah((x) => ({...x, tokoh: x.tokoh.map((y, k) => (k === i ? {...y, nama: e.target.value} : y))}))} />
               <input value={t.peran ?? ''} placeholder="Peran (tokoh utama, guru, penjahat…)" onChange={(e) => ubah((x) => ({...x, tokoh: x.tokoh.map((y, k) => (k === i ? {...y, peran: e.target.value} : y))}))} />
               <div className="tombol-baris">
-                <input style={{flex: 1, minWidth: 0}} value={t.deskripsi ?? ''} placeholder="Penampilan" onChange={(e) => ubah((x) => ({...x, tokoh: x.tokoh.map((y, k) => (k === i ? {...y, deskripsi: e.target.value} : y))}))} />
+                <input style={{flex: 2, minWidth: 0}} value={t.deskripsi ?? ''} placeholder="Pakaian & aksesoris, mis. jubah biru tua, mahkota emas, keris" title="Warna & jenis pakaian, tutup kepala, perhiasan, senjata, rambut, jenggot — diterapkan ke tokoh saat jadi video" onChange={(e) => ubah((x) => ({...x, tokoh: x.tokoh.map((y, k) => (k === i ? {...y, deskripsi: e.target.value} : y))}))} />
+                <input style={{flex: 1, minWidth: 0}} value={t.suara ?? ''} placeholder="Suara: berat, lembut…" title="Gambaran suara — dipakai memilih voice ElevenLabs otomatis untuk dialog tokoh ini" onChange={(e) => ubah((x) => ({...x, tokoh: x.tokoh.map((y, k) => (k === i ? {...y, suara: e.target.value || undefined} : y))}))} />
                 <button
                   className="tombol kecil bahaya"
                   title="Hapus tokoh (dialognya menjadi narasi)"
@@ -522,7 +546,7 @@ const EditorTokoh: React.FC<{n: Naskah; ubah: (fn: (x: Naskah) => Naskah) => voi
           >
             ＋ Tambah tokoh
           </button>
-          <div className="kecil">Tokoh dengan id sama seperti di Pustaka (mis. raka, kakek-roh, bandit) memakai desain dan voice yang sudah ada. Tokoh lain dibuatkan desain otomatis saat dijadikan video.</div>
+          <div className="kecil">Tokoh dengan id sama seperti di Pustaka (mis. raka, kakek-roh, bandit) memakai desain dan voice yang sudah ada. Tokoh lain dibuatkan desain otomatis saat dijadikan video. Pakaian/aksesoris yang ditulis di sini dipakai di video ini; suara dipakai untuk memilih voice dialognya.</div>
         </div>
       ) : null}
     </div>
@@ -593,7 +617,7 @@ const KartuJadikanVideo: React.FC<{
         🎬 Kirim ke Studio Video
       </button>
       <div className="kecil">
-        {status?.claude ? 'Claude menyusun arahan visual (latar, ekspresi, kamera, efek) untuk setiap baris.' : 'Sutradara otomatis menyusun latar, ekspresi, kamera, dan efek dari isi naskah & catatan arahan.'} Teks naskah dipakai persis apa adanya.
+        {status?.penulis ? `${status.penulis === "gemini" ? "Gemini" : "Claude"} menyusun arahan visual (latar, ekspresi, kamera, efek) untuk setiap baris.` : 'Sutradara otomatis menyusun latar, ekspresi, kamera, dan efek dari isi naskah & catatan arahan.'} Teks naskah dipakai persis apa adanya.
         {!tanpaSuara && status?.kuota && status.kuota.sisa < est ? ' ⚠ Sisa kuota ElevenLabs tidak cukup untuk seluruh narasi.' : ''}
         {n.proyek ? ` Video terakhir dari naskah ini: proyek “${n.proyek}”.` : ''}
       </div>
@@ -621,6 +645,7 @@ const ModalNaskahBaru: React.FC<{
   const [tokoh, setTokoh] = useState('');
   const [catatan, setCatatan] = useState('');
   const [teks, setTeks] = useState('');
+  const [disalin, setDisalin] = useState(false);
   const [judul, setJudul] = useState('');
   const r = rencanaDurasi(durasi);
   return (
@@ -697,9 +722,11 @@ const ModalNaskahBaru: React.FC<{
               </label>
             ) : null}
             <p className="catatan">
-              {status?.claude
-                ? 'Claude akan mencari di internet (web search), membaca beberapa sumber, lalu menulis naskah sepanjang target. ±1–3 menit. Ada biaya pencarian kecil di akun Anthropic.'
-                : 'Tanpa ANTHROPIC_API_KEY: bahan dicari di Wikipedia bahasa Indonesia (gratis), lalu kalimatnya disusun menjadi naskah narator. Isi kunci Claude agar riset memakai pencarian web & naskahnya ditulis ulang dengan dramatis.'}{' '}
+              {status?.penulis === 'gemini'
+                ? 'Gemini akan mencari di Google, lalu menulis naskah sepanjang target (gratis dengan kunci AI Studio). ±1–2 menit.'
+                : status?.claude
+                  ? 'Claude akan mencari di internet (web search), membaca beberapa sumber, lalu menulis naskah sepanjang target. ±1–3 menit. Ada biaya pencarian kecil di akun Anthropic.'
+                  : 'Tanpa kunci AI: bahan dicari di Wikipedia bahasa Indonesia (gratis), lalu kalimatnya disusun menjadi naskah narator. Isi GEMINI_API_KEY (gratis) agar riset memakai Google & naskahnya ditulis ulang dengan dramatis.'}{' '}
               Sumber yang dipakai dicantumkan di naskah.
             </p>
             <div className="tombol-baris">
@@ -757,7 +784,7 @@ const ModalNaskahBaru: React.FC<{
             </div>
             <p className="catatan">
               Target {r.adeganMin}–{r.adeganMaks} adegan, ±{r.karakterMin.toLocaleString('id')}–{r.karakterMaks.toLocaleString('id')} karakter.{' '}
-              {status?.claude ? 'Naskah ditulis oleh Claude (±1–2 menit).' : 'ANTHROPIC_API_KEY kosong: memakai penulis lokal (kerangka cerita, maksimal ±2 menit). Anda tetap bisa mengedit setiap baris.'}
+              {status?.penulis ? `Naskah ditulis oleh ${status.penulis === "gemini" ? "Gemini" : "Claude"} (±1–2 menit).` : 'Belum ada kunci AI (isi GEMINI_API_KEY gratis di .env): memakai penulis lokal (kerangka cerita, maksimal ±2 menit). Anda tetap bisa mengedit setiap baris.'}
             </p>
             <div className="tombol-baris">
               <button className="tombol" onClick={tutup}>
@@ -770,6 +797,41 @@ const ModalNaskahBaru: React.FC<{
           </>
         ) : mode === 'tempel' ? (
           <>
+            <div className="kotak-info">
+              <div>
+                <b>Naskah dari Google Gemini (gratis, tanpa kunci):</b> isi ide &amp; durasi, klik <i>Salin prompt</i>, buka{' '}
+                <a href="https://gemini.google.com/app" target="_blank" rel="noreferrer">
+                  gemini.google.com
+                </a>
+                , tempel (Ctrl+V) &amp; kirim, lalu salin jawaban Gemini ke kotak di bawah. Pakaian, aksesoris, suara, emosi &amp; latar tiap tokoh dibaca otomatis.
+              </div>
+              <div className="tombol-baris">
+                <input value={ide} onChange={(e) => setIde(e.target.value)} placeholder="Ide cerita untuk Gemini, mis. pangeran yang diusir dari istana" style={{flex: 1}} />
+                <select value={durasi} onChange={(e) => setDurasi(Number(e.target.value))}>
+                  {[30, 45, 60, 90, 120, 180, 240, 300].map((d) => (
+                    <option key={d} value={d}>
+                      {fmtDurasi(d)}
+                    </option>
+                  ))}
+                </select>
+                <button
+                  className="tombol"
+                  onClick={async () => {
+                    const p = promptUntukGemini({ide, durasi, nada: nada || undefined});
+                    try {
+                      await navigator.clipboard.writeText(p);
+                      setDisalin(true);
+                      setTimeout(() => setDisalin(false), 2500);
+                    } catch {
+                      setTeks(p);
+                      alert('Clipboard tidak bisa diakses. Prompt ditaruh di kotak teks — salin manual (Ctrl+A, Ctrl+C), lalu hapus setelah jawaban Gemini ditempel.');
+                    }
+                  }}
+                >
+                  {disalin ? '✔ Tersalin' : '📋 Salin prompt untuk Gemini'}
+                </button>
+              </div>
+            </div>
             <label>
               Judul (opsional)
               <input value={judul} onChange={(e) => setJudul(e.target.value)} placeholder="otomatis dari baris pertama" />
@@ -781,11 +843,11 @@ const ModalNaskahBaru: React.FC<{
                 value={teks}
                 onChange={(e) => setTeks(e.target.value)}
                 autoFocus
-                placeholder={'Satu baris = satu adegan. Dialog: tulis NAMA: kalimat\n\nPemuda termiskin di desa ini... kelak jadi pendekar paling ditakuti!\nNamanya Raka. Ia selalu diejek karena bajunya penuh tambalan.\nRAKA: Pedang... siapa yang meninggalkanmu di sini?'}
+                placeholder={'Tempel jawaban Gemini di sini, atau tulis sendiri. Satu baris = satu adegan.\n\n## Tokoh\n- **Raka** — pemuda miskin. Pakaian: baju cokelat bertambal. Aksesoris: ikat kepala merah. Suara: muda, tegas.\n\n## Naskah\n1. [gua · malam] (misterius) Di dasar gua, sebilah pedang bersinar...\n2. RAKA (berbisik): Pedang... siapa yang meninggalkanmu di sini?'}
               />
             </label>
             <p className="catatan">
-              ±{fmtDurasi(teks.replace(/\s+/g, ' ').length / KARAKTER_PER_DETIK)} · Paragraf panjang dipecah otomatis per 1–2 kalimat. Format naskah.md Kamar Editor juga dikenali.
+              ±{fmtDurasi(teks.replace(/\s+/g, ' ').length / KARAKTER_PER_DETIK)} · Paragraf panjang dipecah otomatis per 1–2 kalimat. Dikenali: NAMA (emosi): dialog · [tempat · waktu] · (emosi) · bagian ## Tokoh (Pakaian/Aksesoris/Suara) · format naskah.md Kamar Editor.
             </p>
             <div className="tombol-baris">
               <button className="tombol" onClick={tutup}>

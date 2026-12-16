@@ -12,6 +12,7 @@ import {POLA_WAKTU, POLA_CUACA} from '../shared/suasana';
 import {ADAT, SENJATA, SENJATA_PER_ID} from '../shared/senjata';
 import {GAYA_MUSIK, KATA_MUSIK} from '../shared/musik';
 import {PRESET} from '../shared/preset';
+import {EMOSI} from '../shared/emosi';
 import React from 'react';
 import {renderToStaticMarkup} from 'react-dom/server';
 import {AdeganView} from '../remotion/Adegan';
@@ -222,6 +223,7 @@ footer{color:var(--redup);text-align:center;font-size:13px;padding:20px}
 <div class="tata">
 <nav>
 <a href="#mulai">🚀 Mulai cepat</a><a href="#update">🔄 Update tanpa kehilangan proyek</a><a href="#naskah">✍️ Menulis naskah yang "dimengerti"</a>
+<a href="#gemini">✨ Naskah dari Gemini</a><a href="#emosi">🎭 Emosi & suara tokoh</a><a href="#hapus">🗑 Pindah & hapus video</a>
 <a href="#latar">🏞 Latar (${LATAR.length})</a><a href="#waktu">🌦 Waktu & cuaca</a><a href="#tokoh">🎭 Tokoh & pakaian</a><a href="#panggung">👑 Panggung: figuran & singgasana</a><a href="#adat">⚔️ Budaya & senjata adat</a>
 <a href="#senjata">🗡 Semua senjata (${SENJATA.length})</a><a href="#musik">🎵 Musik (${GAYA_MUSIK.length})</a><a href="#gaya">🎨 Gaya video</a><a href="#dashboard">🖥 Tombol di dashboard</a>
 <a href="#pilihan">🎬 Pilihan adegan</a><a href="#masalah">🛠 Masalah & solusi</a><a href="#folder">📁 Letak file</a>
@@ -230,7 +232,7 @@ footer{color:var(--redup);text-align:center;font-size:13px;padding:20px}
 
 <section id="mulai" class="cari"><h2>🚀 Mulai cepat</h2>
 <ol>
-<li><b>Isi kunci sekali saja.</b> Buka file <code>.env</code> di folder KAMAR EDITOR (pakai Notepad), isi <code>ELEVENLABS_API_KEY=</code> dengan key dari elevenlabs.io → Profile → API Keys. <i>Opsional:</i> <code>ANTHROPIC_API_KEY=</code> agar naskah ditulis Claude (lebih pintar). Jangan pernah membagikan isi .env.</li>
+<li><b>Isi kunci sekali saja.</b> Buka file <code>.env</code> di folder KAMAR EDITOR (pakai Notepad), isi <code>ELEVENLABS_API_KEY=</code> dengan key dari elevenlabs.io → Profile → API Keys. <i>Disarankan (gratis):</i> <code>GEMINI_API_KEY=</code> dari aistudio.google.com/apikey agar naskah ditulis Gemini (lihat <a href="#gemini">Naskah dari Gemini</a>). <i>Opsional:</i> <code>ANTHROPIC_API_KEY=</code> untuk Claude. Jangan pernah membagikan isi .env.</li>
 <li><b>Klik dua kali <code>MULAI.bat</code>.</b> Pertama kali agak lama (mengunduh semua yang dibutuhkan ke dalam folder ini). Browser terbuka di <code>http://localhost:3000</code>. Jangan tutup jendela hitamnya selama memakai aplikasi.</li>
 <li><b>Tulis cerita:</b> klik <b>📝 Penulis Naskah</b> → tulis ide (atau klik <b>Cari Inspirasi Otomatis</b>) → pilih durasi → buat → periksa/ubah baris → <b>Kirim ke Studio Video</b>.</li>
 <li><b>Periksa video:</b> di <b>🎬 Studio Video</b>, putar pratinjau. Ubah adegan yang kurang pas di tab <b>Adegan</b>.</li>
@@ -266,6 +268,52 @@ footer{color:var(--redup);text-align:center;font-size:13px;padding:20px}
 <li><b>Sebut gelar/peran tokoh</b> (Raja, Patih, Prajurit, Ulama, Nelayan, Teuku…) → penampilannya otomatis ditiru.</li>
 <li><b>Sebut senjatanya</b> ("menghunus rencong", "mengangkat mandau") → tokoh memegang senjata itu.</li>
 <li>Dialog tokoh: pilih pembicara di Penulis Naskah agar suara tokoh berbeda dari narator.</li>
+</ul>
+</section>
+
+<section id="gemini" class="cari"><h2>✨ Naskah dari Google Gemini</h2>
+<p>Ada dua cara, keduanya gratis:</p>
+<ol>
+<li><b>Tanpa kunci (gemini.google.com):</b> Penulis Naskah → <b>Naskah Baru → 📋 Tempel naskah</b> → isi ide &amp; durasi → <b>📋 Salin prompt untuk Gemini</b> → buka <a href="https://gemini.google.com/app">gemini.google.com</a>, tempel (Ctrl+V) &amp; kirim → salin seluruh jawaban Gemini ke kotak <i>Teks naskah</i> → <b>Buat dari Teks</b>.</li>
+<li><b>Otomatis (kunci gratis):</b> buka <a href="https://aistudio.google.com/apikey">aistudio.google.com/apikey</a> → <i>Create API key</i> → salin kunci (diawali <code>AIza…</code>) → tambahkan baris <code>GEMINI_API_KEY=AIza...</code> di file <code>.env</code>. Chip di atas dashboard berubah menjadi <b>Gemini · aktif</b>. Semua tombol ✨ tulis, 🔎 cari inspirasi (pencarian Google), perpanjang/persingkat, dan arahan visual memakai Gemini.</li>
+</ol>
+<p>Format yang dibaca Kamar Editor:</p>
+<div class="contoh"># Pangeran yang Terusir
+
+## Tokoh
+- **Pangeran Arya** — pangeran muda. Pakaian: jubah biru tua bersulam emas, celana putih. Aksesoris: mahkota emas, keris. Suara: muda, tegas.
+- **Mbah Sura** — dukun jahat. Pakaian: baju hitam lusuh, sarung cokelat. Aksesoris: ikat kepala merah. Ciri: jenggot panjang, rambut beruban. Suara: serak, tua, licik.
+
+## Naskah
+1. [istana · malam · hujan] (misterius) Malam itu, petir menyambar menara istana...
+2. RATU KENCANA (menangis): Arya... jangan pergi, Nak!
+3. MBAH SURA (tertawa): Hahaha! Pangeran kecil tersesat rupanya!</div>
+<table>
+<tr class="cari"><td><b>Pakaian</b></td><td>warna + jenis: jubah, gamis, kebaya, kemben, beskap, surjan, batik, sarung, jarik, zirah/baju besi, baju, kemeja, celana, sabuk, sepatu. "bersulam emas" → hiasan baju. "lusuh/bertambal" → baju bertambal.</td></tr>
+<tr class="cari"><td><b>Aksesoris</b></td><td>mahkota, blangkon, caping, peci/kopiah, sorban, helm, kerudung/jilbab, ikat kepala/udeng, kalung/mutiara, selendang, topeng/cadar, jubah kebesaran, senjata adat (keris, kujang, rencong, mandau, tombak…).</td></tr>
+<tr class="cari"><td><b>Ciri</b></td><td>rambut (panjang, sanggul, kepang, diikat, pendek, botak, beruban, warna), jenggot/kumis/brewok, kulit (sawo matang, langsat, gelap), bertubuh besar/kecil, tembus pandang (arwah).</td></tr>
+<tr class="cari"><td><b>Warna</b></td><td>merah, merah marun, merah muda, jingga, kuning, emas, hijau (tua/muda), tosca, biru (tua/muda/dongker), nila, ungu, cokelat (tua/muda), krem, gading, putih, hitam, abu-abu, perak.</td></tr>
+</table>
+<div class="tip">Busana yang ditulis di naskah dipakai di video itu. Tokoh yang sudah ada di Pustaka tidak ditimpa — busana khususnya disimpan di folder proyek.</div>
+</section>
+
+<section id="emosi" class="cari"><h2>🎭 Emosi & suara tiap tokoh</h2>
+<p>Tulis emosi di depan kalimat — <code>RAKA (marah): …</code> atau <code>(berbisik) …</code> — atau pilih di Penulis Naskah (kolom 😐 di tiap baris) / tab Adegan → <i>Emosi / cara bicara</i>. Emosi mengubah <b>nada suara ElevenLabs</b> dan <b>ekspresi wajah</b> pembicara.</p>
+<table><tr><th>Emosi</th><th>Wajah</th><th>Nada suara</th></tr>
+${Object.entries(EMOSI).map(([k, e]) => `<tr class="cari"><td><b>${e.label}</b> <code>${k}</code></td><td>${e.ekspresi}</td><td>${e.stability < 0.35 ? 'sangat ekspresif' : e.stability < 0.5 ? 'ekspresif' : 'tenang & stabil'}, ${e.speed > 1.02 ? 'lebih cepat' : e.speed < 0.97 ? 'lebih pelan' : 'kecepatan biasa'}</td></tr>`).join('')}
+</table>
+<h3>Suara tokoh otomatis</h3>
+<p>Setiap tokoh yang berdialog otomatis mendapat <b>voice ElevenLabs sendiri</b> (berbeda dari narator dan dari tokoh lain) yang cocok dengan profilnya: laki-laki/perempuan, muda/dewasa/tua, dan kata di <code>Suara: …</code> (berat, lembut, serak, tegas, hangat, ceria, licik…). Pilihan disimpan di desain tokoh, jadi suaranya sama di video berikutnya. Ganti kapan saja di tab Pustaka (voice bawaan tokoh) atau tab Adegan (voice khusus satu adegan).</p>
+<div class="awas">Tokoh yang dialognya sudah punya suara tidak diganti otomatis, supaya kredit ElevenLabs tidak terpakai ulang.</div>
+</section>
+
+<section id="hapus" class="cari"><h2>🗑 Memindahkan adegan & menghapus video</h2>
+<ul>
+<li><b>Pindah adegan:</b> seret klip di timeline ke posisi mana pun, atau pilih <b>↔ Pindah ke…</b> di atas timeline. Suara, tokoh, dan efeknya ikut pindah. Di Penulis Naskah, tiap baris punya pilihan <b>↔</b>.</li>
+<li><b>Hapus video:</b> arahkan mouse ke proyek di panel kiri → <b>🗑</b>, atau tab Render → <i>Hapus video ini</i>. Yang dihapus <b>hanya file video (MP4)</b>.</li>
+<li><b>Data tetap aman:</b> naskah (<code>naskah\\</code>), tokoh beserta pakaian & aksesorisnya (<code>pustaka\\karakter</code>), suara narator & tokoh, SFX, musik, subtitle, dan storyboard dipindah ke <b>📦 Arsip data</b> (<code>KAMAR_EDITOR\\arsip\\</code>).</li>
+<li><b>↩ Pulihkan</b> di 📦 Arsip data menjadikannya proyek lagi — tinggal render, tanpa membuat suara ulang.</li>
+<li><b>Hapus file video</b> (tab Render) menghapus MP4 saja; proyek tetap di daftar.</li>
 </ul>
 </section>
 
@@ -317,13 +365,15 @@ ${adatKartu}</section>
 <tr class="cari"><td><b>🎬 Studio Video / 📝 Penulis Naskah</b></td><td>Pindah antara editor video dan penulis naskah (satu aplikasi).</td></tr>
 <tr class="cari"><td><b>＋ Buat Video Baru</b></td><td>Buat video langsung dari satu ide.</td></tr>
 <tr class="cari"><td><b>🎨 Latar otomatis</b></td><td>Di atas timeline. Mengatur ulang latar, waktu & cuaca SEMUA adegan dari narasinya (narasi & suara tidak berubah). Pakai untuk proyek lama.</td></tr>
-<tr class="cari"><td><b>◀ ▶ / ＋ Adegan / Hapus</b></td><td>Geser, tambah, atau hapus adegan di timeline.</td></tr>
+<tr class="cari"><td><b>◀ ▶ / ↔ Pindah ke… / ＋ Adegan / Hapus</b></td><td>Geser, pindahkan ke urutan mana pun (atau seret klipnya), tambah, atau hapus adegan di timeline.</td></tr>
+<tr class="cari"><td><b>🗑 (panel kiri) / 📦 Arsip data</b></td><td>Hapus video (MP4) — naskah, tokoh, suara, musik tetap disimpan di Arsip dan bisa dipulihkan.</td></tr>
+<tr class="cari"><td><b>📋 Salin prompt untuk Gemini</b></td><td>Naskah Baru → Tempel naskah. Prompt siap tempel ke gemini.google.com; jawabannya ditempel balik.</td></tr>
 <tr class="cari"><td><b>Tab Adegan</b></td><td>Narasi, pembicara, voice, latar, waktu, cuaca, kamera, transisi, partikel, <b>🎬 Panggung</b> (figuran otomatis/atur sendiri/tanpa), tokoh (ekspresi, aksi, posisi, posisi tubuh/duduk, senjata).</td></tr>
 <tr class="cari"><td><b>Tab Suara</b></td><td>Pilih voice (▶ dengar contoh), setelan suara, perkiraan kredit, <b>Generate Ulang Suara</b>.</td></tr>
 <tr class="cari"><td><b>Tab Subtitle & Gaya</b></td><td>Judul, gaya video, musik pengiring, volume musik & ducking, font & warna subtitle, thumbnail.</td></tr>
 <tr class="cari"><td><b>Tab Pustaka</b></td><td>Semua karakter (ubah pakaian/warna/senjata bawaan), latar, daftar senjata adat per suku, daftar musik.</td></tr>
 <tr class="cari"><td><b>Tab Render</b></td><td>⚡ Render Cepat (cek alur), Render Video (final), Buka Folder Hasil.</td></tr>
-<tr class="cari"><td><b>Cari Inspirasi Otomatis</b></td><td>Di Penulis Naskah: mencari bahan cerita (Claude + web, atau Wikipedia) lalu menulis naskah sesuai durasi.</td></tr>
+<tr class="cari"><td><b>Cari Inspirasi Otomatis</b></td><td>Di Penulis Naskah: mencari bahan cerita (Gemini + Google, Claude + web, atau Wikipedia) lalu menulis naskah sesuai durasi.</td></tr>
 </table></section>
 
 <section id="pilihan" class="cari"><h2>🎬 Pilihan adegan</h2>
@@ -350,7 +400,10 @@ ${adatKartu}</section>
 <tr class="cari"><td><b>Error saat pasang / npm error</b></td><td>Periksa internet, lalu jalankan <code>MULAI.bat pasang</code>. Detail error ada di <code>log\\error.log</code>.</td></tr>
 <tr class="cari"><td><b>"Port 3000 sedang dipakai" / "Port 3001 is already in use"</b></td><td>Artinya Kamar Editor lama masih berjalan di jendela lain. Versi baru menutupnya otomatis. Kalau masih muncul: tutup SEMUA jendela hitam, lalu klik MULAI.bat sekali saja.</td></tr>
 <tr class="cari"><td><b>Browser tidak terbuka</b></td><td>Buka sendiri <code>http://localhost:3000</code> selama jendela hitam masih terbuka.</td></tr>
-<tr class="cari"><td><b>Naskah terlalu umum</b></td><td>Isi <code>ANTHROPIC_API_KEY</code> di .env agar Claude yang menulis, atau pakai Cari Inspirasi Otomatis.</td></tr>
+<tr class="cari"><td><b>Naskah terlalu umum</b></td><td>Isi <code>GEMINI_API_KEY</code> (gratis, aistudio.google.com/apikey) di .env, atau pakai tombol <b>📋 Salin prompt untuk Gemini</b>.</td></tr>
+<tr class="cari"><td><b>"Kuota gratis Gemini sedang habis (429)"</b></td><td>Batas gratis per menit/hari tercapai. Tunggu sebentar lalu coba lagi; sementara itu penulis lokal dipakai otomatis.</td></tr>
+<tr class="cari"><td><b>"GEMINI_API_KEY tidak valid"</b></td><td>Salin ulang kunci dari aistudio.google.com/apikey (diawali AIza), tanpa spasi, di baris <code>GEMINI_API_KEY=</code>.</td></tr>
+<tr class="cari"><td><b>Semua tokoh bersuara sama</b></td><td>Proyek lama: tokoh yang dialognya sudah bersuara tidak diganti otomatis. Pilih voice tokoh di tab Pustaka, lalu tab Suara → Generate Ulang Suara.</td></tr>
 </table></section>
 
 <section id="folder" class="cari"><h2>📁 Letak file</h2>
@@ -358,6 +411,7 @@ ${adatKartu}</section>
 <tr class="cari"><td><code>.env</code></td><td>Kunci API Anda (jangan dibagikan).</td></tr>
 <tr class="cari"><td><code>proyek\\&lt;nama&gt;\\</code></td><td>Satu folder per video: storyboard.json, suara, musik, subtitle, <b>render\\ (MP4 hasil)</b>.</td></tr>
 <tr class="cari"><td><code>naskah\\</code></td><td>Naskah dari Penulis Naskah (.json & .md).</td></tr>
+<tr class="cari"><td><code>arsip\\</code></td><td>Data video yang dihapus (naskah, suara, musik, tokoh, storyboard) — pulihkan dari 📦 Arsip data.</td></tr>
 <tr class="cari"><td><code>pustaka\\</code></td><td>Karakter, latar, preset; buka <code>pustaka\\galeri.html</code> untuk melihat semuanya.</td></tr>
 <tr class="cari"><td><code>log\\</code></td><td>keputusan.md (catatan keputusan) & error.log.</td></tr>
 <tr class="cari"><td><code>cache\\, alat\\, app\\node_modules\\</code></td><td>Unduhan otomatis (boleh dihapus; akan diunduh ulang).</td></tr>

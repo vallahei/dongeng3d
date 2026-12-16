@@ -16,7 +16,7 @@ process.env.TEMP = tmp;
 process.env.npm_config_cache = path.join(ROOT, 'cache', 'npm');
 
 // ───────── .env: dibaca ulang tiap kali dibutuhkan + memperbaiki salah isi yang umum ─────────
-const KUNCI_ENV = ['ELEVENLABS_API_KEY', 'ANTHROPIC_API_KEY', 'REMOTION_BROWSER', 'FFMPEG_PATH', 'FFPROBE_PATH', 'PORT'];
+const KUNCI_ENV = ['ELEVENLABS_API_KEY', 'ANTHROPIC_API_KEY', 'GEMINI_API_KEY', 'GEMINI_MODEL', 'KAMAR_PENULIS', 'REMOTION_BROWSER', 'FFMPEG_PATH', 'FFPROBE_PATH', 'PORT'];
 /** Catatan untuk user bila isi .env tampak salah (tanpa pernah menampilkan kunci). */
 export const catatanEnv: string[] = [];
 const asliDariSistem = new Set(KUNCI_ENV.filter((k) => (process.env[k] ?? '').trim()));
@@ -57,6 +57,18 @@ export function muatEnv(): void {
       catatanEnv.push('Kunci ElevenLabs tertulis di baris ANTHROPIC_API_KEY — sudah dipakai sebagai kunci ElevenLabs. Pindahkan ke baris ELEVENLABS_API_KEY.');
     } else catatanEnv.push('ANTHROPIC_API_KEY bukan kunci Claude (harus diawali sk-ant-), jadi diabaikan.');
     process.env.ANTHROPIC_API_KEY = '';
+  }
+  // Kunci Gemini (Google AI Studio) berbentuk AIza… (39 karakter).
+  const gem = process.env.GEMINI_API_KEY ?? '';
+  if (gem && !/^AIza[0-9A-Za-z_-]{30,}$/.test(gem)) {
+    catatanEnv.push('GEMINI_API_KEY tampak tidak lengkap (kunci Gemini diawali "AIza"). Salin ulang dari aistudio.google.com/apikey.');
+  }
+  if (!gem && teks) {
+    const m = teks.match(/\bAIza[0-9A-Za-z_-]{30,}\b/);
+    if (m) {
+      process.env.GEMINI_API_KEY = m[0];
+      catatanEnv.push('Kunci Gemini ditemukan di luar baris GEMINI_API_KEY= — sudah dipakai. Sebaiknya tulis: GEMINI_API_KEY=AIza...');
+    }
   }
   if (!process.env.ELEVENLABS_API_KEY && teks) {
     // Kunci ditempel di tempat lain (mis. di baris komentar atau tanpa "ELEVENLABS_API_KEY=")?

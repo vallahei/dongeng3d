@@ -12,6 +12,7 @@ import {amplitudoPerFrame, cekFfmpeg, CARA_INSTAL_FFMPEG, durasiAudio} from './a
 import {tulisCerita} from './penulis';
 import {bacaDesain, bacaStoryboard, daftarDesainPustaka, eksporSubtitle, idKarakterDipakai, siapkanProps, simpanStoryboard, setelanTTS, voiceAdegan} from './proyek';
 import {eksporAsetProyek} from './aset';
+import {castingSuara} from './castingSuara';
 import {renderProyek} from './render';
 import {ambilPreset} from '../shared/preset';
 import {perkiraanKata} from '../shared/waktu';
@@ -73,7 +74,12 @@ export async function generateSuara(nama: string, opsi: {ids?: string[]; tanpaSu
   const dir = folderProyek(nama);
   const sb = bacaStoryboard(nama);
   const desain = bacaDesain(nama, idKarakterDipakai(sb));
-  const setelan = setelanTTS(sb);
+  // Tokoh berdialog tanpa voice sendiri → pilih voice ElevenLabs yang cocok (disimpan di desain tokoh).
+  try {
+    await castingSuara(nama, sb, desain, (s) => log(s));
+  } catch (e) {
+    logError(`casting suara ${nama}`, e);
+  }
   const ampFile = path.join(dir, 'suara', 'amplitudo.json');
   const amplitudo = bacaJson<Record<string, number[]>>(ampFile, {});
   const catatan: string[] = [];
@@ -83,9 +89,10 @@ export async function generateSuara(nama: string, opsi: {ids?: string[]; tanpaSu
   const target = sb.adegan.filter((a) => (!opsi.ids || opsi.ids.includes(a.id)) && a.narasi.trim());
   const rencana = target.map((a) => {
     const voice = voiceAdegan(sb, a, desain);
+    const setelan = setelanTTS(sb, a);
     const hash = el.hashTTS(a.narasi, voice, setelan);
     const sudahOk = a.suara && a.suara.hash === hash && !a.suara.perkiraan && a.suara.file && fs.existsSync(path.join(dir, a.suara.file));
-    return {a, voice, hash, perlu: !sudahOk, dariCache: el.sudahDiCache(hash)};
+    return {a, voice, hash, setelan, perlu: !sudahOk, dariCache: el.sudahDiCache(hash)};
   });
   const perlu = rencana.filter((r) => r.perlu);
   const biaya = perlu.filter((r) => !r.dariCache).reduce((n, r) => n + r.a.narasi.trim().length, 0);
@@ -123,7 +130,7 @@ export async function generateSuara(nama: string, opsi: {ids?: string[]; tanpaSu
     if (bolehApi || r.dariCache) {
       try {
         log(`Narasi ${i + 1}/${perlu.length} (${a.id}, ${a.narasi.length} karakter)`, 'progres');
-        const h = await el.tts(a.narasi, r.voice, setelan);
+        const h = await el.tts(a.narasi, r.voice, r.setelan);
         karakter += h.karakterTerpakai;
         const file = `suara/${a.id}.mp3`;
         fs.copyFileSync(h.fileMp3, path.join(dir, file));
@@ -245,11 +252,13 @@ export async function buatVideo(o: OpsiBuat): Promise<Laporan> {
       if (!fs.existsSync(f)) {
         tulisJson(f, d);
         log(`Karakter baru disimpan ke pustaka: ${d.nama} (${d.id})`);
-      }
+      } else log(`Penampilan ${d.nama} di video ini mengikuti naskah (pakaian/aksesoris/suara khusus).`);
+      // Salinan proyek: pakaian, aksesoris & suara persis seperti di naskah ini.
+      tulisJson(path.join(dir, 'aset', 'karakter', `${d.id}.json`), d);
     }
     fs.writeFileSync(path.join(dir, 'naskah.md'), hasil.naskah);
     simpanStoryboard(nama, hasil.storyboard);
-    log(`Naskah (${o.storyboardAwal ? 'dari Penulis Naskah' : hasil.sumber === 'claude' ? 'ditulis Claude' : 'penulis lokal'}): ${hasil.storyboard.adegan.length} adegan → naskah.md, storyboard.json`, 'ok');
+    log(`Naskah (${o.storyboardAwal ? 'dari Penulis Naskah' : hasil.sumber === 'claude' ? 'ditulis Claude' : hasil.sumber === 'gemini' ? 'ditulis Gemini' : 'penulis lokal'}): ${hasil.storyboard.adegan.length} adegan → naskah.md, storyboard.json`, 'ok');
     logKeputusan(`Proyek ${nama}: naskah ditulis oleh ${hasil.sumber}.`);
   }
   let sb = bacaStoryboard(nama);

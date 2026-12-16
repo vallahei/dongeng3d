@@ -6,6 +6,7 @@ import type {DesainKarakter, KataWaktu, PropsVideo, Storyboard} from '../shared/
 import {normalisasi} from '../shared/storyboard';
 import {susunProps, perkiraanKata, JEDA_AWAL, potongKata} from '../shared/waktu';
 import {hashTTS} from './elevenlabs';
+import {setelanEmosi} from '../shared/emosi';
 
 export function fileStoryboard(nama: string) {
   return path.join(folderProyek(nama), 'storyboard.json');
@@ -76,7 +77,7 @@ export function siapkanProps(nama: string, baseUrl: string): PropsVideo {
   const amplitudo = bacaJson<Record<string, number[]>>(path.join(dir, 'suara', 'amplitudo.json'), {});
   // Adegan yang narasi/voice-nya sudah diubah tetapi suaranya belum dibuat ulang → pakai perkiraan waktu
   // (tanpa audio lama) supaya teks subtitle & suara tidak pernah tidak cocok.
-  const status = statusSuara(sb);
+  const status = statusSuara(sb, nama);
   for (const a of sb.adegan) {
     if (status[a.id] === 'usang') a.suara = undefined;
     if (!a.suara?.file || a.suara.perkiraan) delete amplitudo[a.id];
@@ -86,10 +87,12 @@ export function siapkanProps(nama: string, baseUrl: string): PropsVideo {
 }
 
 /** Status suara per adegan: 'ok' | 'usang' (narasi/voice berubah) | 'belum' | 'pratinjau'. */
-export function statusSuara(sb: Storyboard): Record<string, 'ok' | 'usang' | 'belum' | 'pratinjau'> {
+export function statusSuara(sb: Storyboard, nama?: string): Record<string, 'ok' | 'usang' | 'belum' | 'pratinjau'> {
   const hasil: Record<string, 'ok' | 'usang' | 'belum' | 'pratinjau'> = {};
+  // Desain proyek (aset/karakter) didahulukan — sama dengan yang dipakai saat membuat suara.
+  const desain = nama ? bacaDesain(nama, idKarakterDipakai(sb)) : undefined;
   for (const a of sb.adegan) {
-    const h = hashTTS(a.narasi, voiceAdegan(sb, a), setelanTTS(sb));
+    const h = hashTTS(a.narasi, voiceAdegan(sb, a, desain), setelanTTS(sb, a));
     if (!a.suara) hasil[a.id] = 'belum';
     else if (a.suara.hash !== h) hasil[a.id] = 'usang';
     else if (a.suara.perkiraan) hasil[a.id] = 'pratinjau';
@@ -98,8 +101,9 @@ export function statusSuara(sb: Storyboard): Record<string, 'ok' | 'usang' | 'be
   return hasil;
 }
 
-export function setelanTTS(sb: Storyboard) {
-  return {model: sb.model, ...sb.setelanSuara};
+/** Setelan TTS untuk satu adegan: setelan proyek + nuansa emosi adegan (bila ada). */
+export function setelanTTS(sb: Storyboard, a?: Pick<Storyboard['adegan'][number], 'emosi'>) {
+  return setelanEmosi({model: sb.model, ...sb.setelanSuara}, a?.emosi);
 }
 
 export function voiceAdegan(sb: Storyboard, a: Storyboard['adegan'][number], desain?: Record<string, DesainKarakter>): string {
@@ -149,4 +153,89 @@ export function eksporSubtitle(nama: string): {srt: string; json: string} {
   fs.writeFileSync(srt, baris.join('\n'));
   tulisJson(json, {fps, jedaAwal: JEDA_AWAL, kata: semua});
   return {srt, json};
+}
+
+// ───────── Hapus video, data tetap disimpan (arsip/) ─────────
+// Yang dihapus HANYA file video (MP4). Naskah, tokoh & aksesorisnya, suara narator/tokoh, SFX, musik,
+// subtitle, dan storyboard dipindah ke KAMAR_EDITOR/arsip/ dan bisa dipulihkan kapan saja tanpa
+// membuat ulang suara (tidak memakai kredit ElevenLabs lagi).
+export const ARSIP = path.join(PROYEK, '..', 'arsip');
+
+function pindahFolder(dari: string, ke: string) {
+  try {
+    fs.renameSync(dari, ke);
+  } catch {
+    // Windows kadang mengunci folder (mis. sedang dibuka Explorer) → salin lalu hapus.
+    fs.cpSync(dari, ke, {recursive: true});
+    fs.rmSync(dari, {recursive: true, force: true});
+  }
+}
+
+/** Salin desain tokoh proyek (pakaian, aksesoris, senjata, suara) ke pustaka bila belum ada. */
+function amankanTokoh(nama: string): number {
+  const dir = path.join(folderProyek(nama), 'aset', 'karakter');
+  if (!fs.existsSync(dir)) return 0;
+  const tujuan = pastikan(path.join(PUSTAKA, 'karakter'));
+  let n = 0;
+  for (const f of fs.readdirSync(dir).filter((x) => x.endsWith('.json'))) {
+    const ke = path.join(tujuan, f);
+    if (!fs.existsSync(ke)) (fs.copyFileSync(path.join(dir, f), ke), n++);
+  }
+  return n;
+}
+
+export interface HasilHapusVideo {
+  ke: string;
+  videoDihapus: number;
+  tokohDisimpan: number;
+  suara: number;
+}
+
+/** Hapus video proyek dari Kamar Editor; semua datanya diarsipkan (tidak dihapus). */
+export function hapusProyek(nama: string): HasilHapusVideo {
+  const asal = folderProyek(nama);
+  if (!fs.existsSync(asal)) throw new Error(`Proyek "${nama}" tidak ditemukan.`);
+  const tokohDisimpan = amankanTokoh(nama);
+  const {dihapus} = hapusFileVideo(nama);
+  const dirSuara = path.join(asal, 'suara');
+  const suara = fs.existsSync(dirSuara) ? fs.readdirSync(dirSuara).filter((f) => f.endsWith('.mp3')).length : 0;
+  pastikan(ARSIP);
+  const cap = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+  const ke = path.join(ARSIP, `${nama}__${cap}`);
+  pindahFolder(asal, ke);
+  return {ke: path.relative(path.join(PROYEK, '..'), ke), videoDihapus: dihapus, tokohDisimpan, suara};
+}
+
+export function daftarArsip(): Array<{id: string; nama: string; judul: string; dihapus: string; adegan: number}> {
+  if (!fs.existsSync(ARSIP)) return [];
+  return fs
+    .readdirSync(ARSIP, {withFileTypes: true})
+    .filter((d) => d.isDirectory())
+    .map((d) => {
+      const sb = bacaJson<Partial<Storyboard>>(path.join(ARSIP, d.name, 'storyboard.json'), {});
+      const [nama, cap = ''] = d.name.split('__');
+      return {id: d.name, nama, judul: sb.judul ?? nama, adegan: sb.adegan?.length ?? 0, dihapus: cap.replace(/T(\d\d)-(\d\d)-(\d\d)$/, ' $1:$2')};
+    })
+    .sort((a, b) => b.id.localeCompare(a.id));
+}
+
+/** Kembalikan proyek dari arsip (nama diberi akhiran bila sudah dipakai). Suara lama ikut kembali. */
+export function pulihkanProyek(id: string): {nama: string} {
+  if (!/^[a-z0-9][a-z0-9_-]*$/i.test(id)) throw new Error('Item arsip tidak valid');
+  const asal = path.join(ARSIP, id);
+  if (!fs.existsSync(asal)) throw new Error('Item arsip tidak ditemukan');
+  const dasar = id.split('__')[0];
+  let nama = dasar;
+  for (let i = 2; fs.existsSync(path.join(PROYEK, nama)); i++) nama = `${dasar}-${i}`;
+  pindahFolder(asal, folderProyek(nama));
+  return {nama};
+}
+
+/** Hapus hanya file video hasil render (proyek & naskahnya tetap). */
+export function hapusFileVideo(nama: string): {dihapus: number} {
+  const r = path.join(folderProyek(nama), 'render');
+  if (!fs.existsSync(r)) return {dihapus: 0};
+  let dihapus = 0;
+  for (const f of fs.readdirSync(r)) if (/\.(mp4|webm|mov)$/i.test(f)) (fs.rmSync(path.join(r, f), {force: true}), dihapus++);
+  return {dihapus};
 }

@@ -1,4 +1,5 @@
 // Satu adegan: latar berlapis + properti + karakter + partikel + kamera + transisi masuk.
+import {infoEmosi} from '../shared/emosi';
 import React from 'react';
 import {AbsoluteFill, interpolate, Easing, random} from 'remotion';
 import type {Adegan, DesainKarakter, PropsVideo} from '../shared/tipe';
@@ -163,7 +164,7 @@ export const AdeganView: React.FC<{
                 ) : k.duduk === 'kursi' ? (
                   <Kursi />
                 ) : null}
-                <Karakter desain={d} ekspresi={k.ekspresi} aksi={aksi} t={t} mulut={mulut} senjata={k.memegang} garis={preset.garisTepi} seed={i * 7 + k.id.length} duduk={k.duduk} />
+                <Karakter desain={d} ekspresi={k.id === a.pembicara && (!k.ekspresi || k.ekspresi === 'netral') ? infoEmosi(a.emosi)?.ekspresi ?? k.ekspresi : k.ekspresi} aksi={aksi} t={t} mulut={mulut} senjata={k.memegang} garis={preset.garisTepi} seed={i * 7 + k.id.length} duduk={k.duduk} />
               </g>
             );
           })}

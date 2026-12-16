@@ -5,6 +5,8 @@ import Anthropic from '@anthropic-ai/sdk';
 import {logError} from './log';
 import {ambilJson, tebakGenre} from './penulis';
 import {DUNIA_VISUAL, adaClaude, normalisasiNaskah, simpanNaskah, teksBalasan, tulisDenganClaude} from './naskah';
+import {adaAI, mesinAI, namaAI} from './ai';
+import {tanyaGemini} from './gemini';
 import {JENIS_INSPIRASI, KARAKTER_PER_DETIK, estimasiNaskah, fmtDurasi, idBaris, rencanaDurasi, type Naskah, type RencanaDurasi, type RisetNaskah, type SumberRiset} from '../shared/naskah';
 import {PRESET} from '../shared/preset';
 
@@ -103,6 +105,42 @@ Setelah selesai riset, balas dengan SATU objek JSON saja:
     ringkasan: String(j.ringkasan ?? ''),
     alur: j.alur.map(String),
     fakta: (j.fakta ?? []).map(String),
+    sumber: [...semua.values()].slice(0, 8),
+  };
+}
+
+// ───────────────────────── Riset dengan Gemini (Google Search) ─────────────────────────
+async function risetGemini(o: OpsiInspirasi, log: Log): Promise<HasilRiset> {
+  const jenis = JENIS_INSPIRASI[o.jenis ?? ''] ?? JENIS_INSPIRASI['cerita-rakyat'];
+  const system = `Kamu adalah periset cerita untuk aplikasi video animasi pendek "Kamar Editor" (TikTok/Reels/Shorts, bahasa Indonesia).
+Tugas: CARI DI GOOGLE satu kisah yang menarik untuk dijadikan video, lalu rangkum bahannya dengan kata-katamu sendiri.
+- Utamakan kisah dengan alur jelas (awal–konflik–klimaks–akhir), tokoh kuat, dan kejutan. Hindari berita kriminal nyata, orang sungguhan yang masih hidup, atau topik sensitif.
+- Pilih kisah yang bisa digambarkan dengan dunia visual ini (boleh diadaptasi):
+${DUNIA_VISUAL}
+
+Balas dengan SATU objek JSON saja (tanpa teks lain):
+{"judul": string, "ide": premis 1 kalimat, "ringkasan": 2–3 kalimat, "alur": [8–16 poin kejadian berurutan dengan nama tokoh & tempat], "fakta": [0–4 detail unik untuk hook], "tokoh": [{"nama": string, "penampilan": pakaian, aksesoris, usia, suara}]}`;
+  const pesan = o.tema?.trim()
+    ? `Carikan inspirasi cerita tentang: ${o.tema.trim()}\nJenis: ${jenis.label}.${o.catatan ? `\nPermintaan tambahan: ${o.catatan}` : ''}`
+    : `Carikan sendiri SATU kisah menarik yang belum terlalu sering dibuat video. Jenis: ${jenis.label}.${o.catatan ? `\nPermintaan tambahan: ${o.catatan}` : ''}`;
+  const h = await tanyaGemini(system, [{role: 'user', content: pesan}], {cariWeb: true});
+  for (const q of h.pencarian) log(`🔎 Mencari di Google: "${q}"`);
+  const j = ambilJson(h.teks) as Partial<HasilRiset> & {tokoh?: Array<{nama?: string; penampilan?: string}>};
+  if (!j.judul || !Array.isArray(j.alur) || !j.alur.length) throw new Error('Hasil riset Gemini tidak lengkap');
+  const semua = new Map<string, SumberRiset>();
+  for (const s of h.sumber) if (/^https?:\/\//.test(s.url) && !semua.has(s.url)) semua.set(s.url, s);
+  const fakta = (j.fakta ?? []).map(String);
+  for (const t of j.tokoh ?? []) if (t?.nama && t.penampilan) fakta.push(`Penampilan ${t.nama}: ${t.penampilan}`);
+  log(`Riset selesai (${h.pencarian.length} pencarian Google): "${j.judul}" — ${semua.size} sumber.`, 'ok');
+  return {
+    mesin: 'gemini-web',
+    tema: o.tema?.trim() || undefined,
+    jenis: o.jenis,
+    judul: String(j.judul),
+    ide: String(j.ide || j.judul),
+    ringkasan: String(j.ringkasan ?? ''),
+    alur: j.alur.map(String),
+    fakta,
     sumber: [...semua.values()].slice(0, 8),
   };
 }
@@ -299,7 +337,16 @@ export async function cariInspirasiDanTulis(o: OpsiInspirasi, log: Log): Promise
   const r = rencanaDurasi(o.durasi ?? 60);
   log(`Target naskah: ±${fmtDurasi(r.detik)}${o.tema ? ` · tema "${o.tema}"` : ' · tema dipilihkan otomatis'} · ${(JENIS_INSPIRASI[o.jenis ?? ''] ?? JENIS_INSPIRASI['cerita-rakyat']).label}`);
   let riset: HasilRiset | null = null;
-  if (adaClaude()) {
+  if (mesinAI() === 'gemini') {
+    try {
+      log('Gemini mencari inspirasi di Google…');
+      riset = await risetGemini(o, log);
+    } catch (e) {
+      logError('riset gemini', e);
+      log(`Riset dengan Gemini gagal (${e instanceof Error ? e.message : e}).${adaClaude() ? ' Mencoba Claude…' : ' Beralih ke Wikipedia.'}`, 'peringatan');
+    }
+  }
+  if (!riset && adaClaude()) {
     try {
       log('Claude mencari inspirasi di internet (web search)…');
       riset = await risetClaude(o, log);
@@ -308,11 +355,11 @@ export async function cariInspirasiDanTulis(o: OpsiInspirasi, log: Log): Promise
       const pesan = e instanceof Error ? e.message : String(e);
       log(`Riset dengan Claude gagal (${pesan}).${/web.?search|not enabled|disabled/i.test(pesan) ? ' Pastikan fitur Web search diizinkan di pengaturan organisasi Claude Console.' : ''} Beralih ke Wikipedia.`, 'peringatan');
     }
-  } else log('ANTHROPIC_API_KEY kosong → mencari bahan di Wikipedia bahasa Indonesia (gratis). Isi kunci Claude agar riset memakai pencarian web.');
+  } else if (!adaAI()) log('Belum ada kunci AI → mencari bahan di Wikipedia bahasa Indonesia (gratis). Isi GEMINI_API_KEY (gratis) agar riset memakai Google.');
   if (!riset) riset = await risetWikipedia(o, log);
 
   let n: Naskah | null = null;
-  if (adaClaude()) {
+  if (adaAI()) {
     try {
       const bahan = [`Judul: ${riset.judul}`, `Ringkasan: ${riset.ringkasan}`, `Alur:\n${riset.alur.map((a, i) => `${i + 1}. ${a}`).join('\n')}`, riset.fakta.length ? `Fakta menarik:\n- ${riset.fakta.join('\n- ')}` : '']
         .filter(Boolean)
@@ -320,8 +367,8 @@ export async function cariInspirasiDanTulis(o: OpsiInspirasi, log: Log): Promise
       n = await tulisDenganClaude({ide: riset.ide, gaya: o.gaya, durasi: r.detik, nada: o.nada, catatan: o.catatan, bahan}, r, log);
       n = {...n, riset: {mesin: riset.mesin, tema: riset.tema, jenis: riset.jenis, judul: riset.judul, ringkasan: riset.ringkasan, sumber: riset.sumber}};
     } catch (e) {
-      logError('tulis dari riset claude', e);
-      log(`Claude tidak bisa menulis (${e instanceof Error ? e.message : e}). Naskah disusun langsung dari bahan riset.`, 'peringatan');
+      logError('tulis dari riset ai', e);
+      log(`${namaAI()} tidak bisa menulis (${e instanceof Error ? e.message : e}). Naskah disusun langsung dari bahan riset.`, 'peringatan');
     }
   }
   if (!n) {

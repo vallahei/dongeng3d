@@ -7,9 +7,11 @@ import express from 'express';
 import {createServer as createVite} from 'vite';
 import react from '@vitejs/plugin-react';
 import {APP, CACHE, PROYEK, PUSTAKA, ROOT, folderProyek, pastikan, tulisJson, bacaJson} from '../lib/jalur';
-import {logError} from '../lib/log';
+import {logError, logKeputusan} from '../lib/log';
+import {adaGemini} from '../lib/gemini';
+import {mesinAI} from '../lib/ai';
 import * as el from '../lib/elevenlabs';
-import {bacaStoryboard, daftarDesainPustaka, daftarProyek, eksporSubtitle, siapkanProps, simpanStoryboard, statusSuara} from '../lib/proyek';
+import {bacaStoryboard, daftarDesainPustaka, daftarProyek, daftarArsip, eksporSubtitle, hapusFileVideo, hapusProyek, pulihkanProyek, siapkanProps, simpanStoryboard, statusSuara} from '../lib/proyek';
 import {buatVideo, generateSuara, generateSfx, siapkanMusik, type Log} from '../lib/pipeline';
 import {renderProyek} from '../lib/render';
 import {cekFfmpeg} from '../lib/audio';
@@ -21,7 +23,7 @@ import {PRESET} from '../shared/preset';
 import {AKSI, CUACA, EKSPRESI, GERAK_KAMERA, LATAR, PARTIKEL, PROPERTI, TRANSISI, WAKTU, type DesainKarakter, type JenisLatar, type Storyboard, type Waktu} from '../shared/tipe';
 import {normalisasi} from '../shared/storyboard';
 import {slug} from '../lib/jalur';
-import {bacaNaskah, daftarNaskah, hapusNaskah, naskahKeStoryboard, normalisasiNaskah, sesuaikanDurasi, simpanNaskah, tulisNaskah} from '../lib/naskah';
+import {bacaNaskah, daftarNaskah, amankanNaskahProyek, hapusNaskah, naskahKeStoryboard, normalisasiNaskah, sesuaikanDurasi, simpanNaskah, tulisNaskah} from '../lib/naskah';
 import {naskahKeMarkdown, naskahKeTeks, uraiTeksNaskah, type Naskah} from '../shared/naskah';
 import {cariInspirasiDanTulis} from '../lib/inspirasi';
 import {siapkanPort} from './port';
@@ -92,7 +94,7 @@ function dataProyek(nama: string) {
   return {
     nama,
     storyboard: sb,
-    statusSuara: statusSuara(sb),
+    statusSuara: statusSuara(sb, nama),
     props: siapkanProps(nama, `/berkas/proyek/${encodeURIComponent(nama)}`),
     naskah,
     render: berkas(`${nama}.mp4`),
@@ -155,7 +157,7 @@ async function main() {
           } else galatKuota = e instanceof Error ? e.message : String(e);
         }
       }
-      return {elevenlabs: el.adaKey(), catatanEnv: catatan, kuotaTakTerbaca, kuota, galatKuota, claude: Boolean((process.env.ANTHROPIC_API_KEY ?? '').trim()), ffmpeg: cekFfmpeg().ada, root: ROOT};
+      return {elevenlabs: el.adaKey(), catatanEnv: catatan, kuotaTakTerbaca, kuota, galatKuota, claude: Boolean((process.env.ANTHROPIC_API_KEY ?? '').trim()), gemini: adaGemini(), penulis: mesinAI(), ffmpeg: cekFfmpeg().ada, root: ROOT};
     }),
   );
   api.get('/meta', bungkus(() => ({musik: GAYA_MUSIK, senjata: SENJATA, adat: ADAT.map(({kunci: _k, ...a}) => a), preset: PRESET, latar: LATAR, waktu: WAKTU, cuaca: CUACA, ekspresi: EKSPRESI, aksi: AKSI, kamera: GERAK_KAMERA, transisi: TRANSISI, partikel: PARTIKEL, properti: PROPERTI})));
@@ -172,6 +174,28 @@ async function main() {
     }),
   );
   api.get('/proyek/:nama', bungkus((req) => dataProyek(validNama(req.params.nama))));
+  const sedangDikerjakan = (nama: string) => [...kerja.values()].some((p) => p.proyek === nama && p.status === 'jalan');
+  api.delete(
+    '/proyek/:nama',
+    bungkus((req) => {
+      const nama = validNama(req.params.nama);
+      if (sedangDikerjakan(nama)) throw new Error('Proyek ini sedang diproses (suara/render). Tunggu selesai dulu.');
+      const naskah = amankanNaskahProyek(nama, bacaStoryboard(nama));
+      const h = hapusProyek(nama);
+      logKeputusan(`Video ${nama} dihapus dari Kamar Editor; datanya (naskah ${naskah}, tokoh, suara, SFX, musik, subtitle) diarsipkan di ${h.ke}.`);
+      return {ok: true, naskah, ...h};
+    }),
+  );
+  api.delete(
+    '/proyek/:nama/video',
+    bungkus((req) => {
+      const nama = validNama(req.params.nama);
+      if (sedangDikerjakan(nama)) throw new Error('Proyek ini sedang diproses. Tunggu selesai dulu.');
+      return {ok: true, ...hapusFileVideo(nama)};
+    }),
+  );
+  api.get('/arsip', bungkus(() => daftarArsip()));
+  api.post('/arsip/:id/pulihkan', bungkus((req) => ({ok: true, ...pulihkanProyek(String(req.params.id))})));
   api.put(
     '/proyek/:nama/storyboard',
     bungkus((req) => {

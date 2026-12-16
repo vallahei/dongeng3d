@@ -56,6 +56,33 @@ export const App: React.FC = () => {
 
   const muatStatus = useCallback(() => api.status().then(setStatus).catch(() => {}), []);
   const muatDaftar = useCallback(() => api.daftar().then(setDaftar).catch((e) => setGalat(e.message)), []);
+  const [sampah, setSampah] = useState<Array<{id: string; nama: string; judul: string; dihapus: string; adegan: number}>>([]);
+  const muatSampah = useCallback(() => api.arsip().then(setSampah).catch(() => {}), []);
+  useEffect(() => {
+    muatSampah();
+  }, [muatSampah]);
+  const hapusProyek = async (nama: string, judul: string) => {
+    if (!confirm(`Hapus video "${judul}" dari Kamar Editor?\n\nYang dihapus hanya file videonya. Naskah, tokoh (pakaian & aksesoris), suara, SFX, musik, dan subtitle TETAP disimpan di 📦 Arsip (folder KAMAR_EDITOR/arsip) dan bisa dipulihkan kapan saja tanpa membuat suara ulang.`)) return;
+    try {
+      const h = await api.hapusProyek(nama);
+      alert(`Video dihapus.\n\nData yang disimpan:\n• Naskah: naskah/${h.naskah}.md\n• ${h.suara} file suara + SFX + musik → ${h.ke}\n• Tokoh: ${h.tokohDisimpan ? `${h.tokohDisimpan} desain baru disalin ke Pustaka` : 'sudah ada di Pustaka'}`);
+      if (aktif === nama) setAktif(null);
+      await muatDaftar();
+      muatSampah();
+    } catch (e) {
+      setGalat(e instanceof Error ? e.message : String(e));
+    }
+  };
+  const pulihkan = async (id: string) => {
+    try {
+      const h = await api.pulihkan(id);
+      await muatDaftar();
+      muatSampah();
+      setAktif(h.nama);
+    } catch (e) {
+      setGalat(e instanceof Error ? e.message : String(e));
+    }
+  };
 
   useEffect(() => {
     muatStatus();
@@ -86,7 +113,11 @@ export const App: React.FC = () => {
   }, []);
 
   useEffect(() => {
-    if (!aktif) return;
+    if (!aktif) {
+      setData(null);
+      setSb(null);
+      return;
+    }
     setPilih(0);
     muatProyek(aktif).catch((e) => setGalat(e.message));
   }, [aktif, muatProyek]);
@@ -168,14 +199,17 @@ export const App: React.FC = () => {
     return {ids, karakter: sb.adegan.filter((a) => ids.includes(a.id)).reduce((n, a) => n + a.narasi.length, 0)};
   }, [sb, data]);
 
-  const geserAdegan = (i: number, arah: -1 | 1) =>
+  const geserAdegan = (i: number, arah: -1 | 1) => pindahAdegan(i, i + arah);
+  /** Pindahkan adegan ke posisi mana pun (suara, tokoh & arahan ikut pindah karena terikat id adegan). */
+  const pindahAdegan = (dari: number, ke: number) =>
     ubahSb((s) => {
-      const j = i + arah;
-      if (j < 0 || j >= s.adegan.length) return s;
-      [s.adegan[i], s.adegan[j]] = [s.adegan[j], s.adegan[i]];
-      setPilih(j);
+      if (dari === ke || dari < 0 || ke < 0 || dari >= s.adegan.length || ke >= s.adegan.length) return s;
+      const [a] = s.adegan.splice(dari, 1);
+      s.adegan.splice(ke, 0, a);
+      setPilih(ke);
       return s;
     });
+  const [seret, setSeret] = useState<{dari: number; ke: number} | null>(null);
 
   const latarOtomatis = () => {
     if (!sb) return;
@@ -235,7 +269,7 @@ export const App: React.FC = () => {
         </nav>
         <div className="chips">
           <Chip ok={elOk} label={status?.kuota ? `ElevenLabs · sisa ${status.kuota.sisa.toLocaleString('id')} karakter` : status?.kuotaTakTerbaca ? 'ElevenLabs · siap' : status?.elevenlabs ? 'ElevenLabs · kunci bermasalah' : 'ElevenLabs · isi .env'} judul={status?.galatKuota ?? (status?.kuota?.reset ? `Kuota terisi ulang ${status.kuota.reset}` : '')} />
-          <Chip ok={Boolean(status?.claude)} label={status?.claude ? 'Claude · aktif' : 'Penulis lokal'} judul={status?.claude ? 'Naskah ditulis oleh Claude' : 'Isi ANTHROPIC_API_KEY di .env agar Claude yang menulis naskah'} />
+          <Chip ok={Boolean(status?.penulis)} label={status?.penulis === 'gemini' ? 'Gemini · aktif' : status?.penulis === 'claude' ? 'Claude · aktif' : 'Penulis lokal'} judul={status?.penulis ? `Naskah & arahan visual ditulis oleh ${status.penulis === 'gemini' ? 'Google Gemini' : 'Claude'}` : 'Isi GEMINI_API_KEY (gratis, aistudio.google.com/apikey) di .env agar AI yang menulis naskah'} />
           <Chip ok={Boolean(status?.ffmpeg)} label={status?.ffmpeg ? 'FFmpeg siap' : 'FFmpeg belum terpasang'} />
         </div>
         <div className="simpan">{mode === 'naskah' ? (menyimpan === 'tersimpan' ? '● tersimpan' : menyimpan === 'menyimpan' ? '○ menyimpan…' : '✕ gagal menyimpan') : aktif ? (menyimpan === 'tersimpan' ? '● tersimpan' : menyimpan === 'menyimpan' ? '○ menyimpan…' : '✕ gagal menyimpan') : ''}</div>
@@ -283,18 +317,39 @@ export const App: React.FC = () => {
         <div className="judul-bagian">Proyek</div>
         <div className="daftar-proyek">
           {daftar.map((p) => (
-            <button key={p.nama} className={`item-proyek ${p.nama === aktif ? 'aktif' : ''}`} onClick={() => setAktif(p.nama)}>
-              <div className="mini">{p.thumbnail ? <img src={`/berkas/proyek/${encodeURIComponent(p.nama)}/${p.thumbnail}?v=${p.diubah}`} alt="" /> : <span>🎞</span>}</div>
-              <div>
-                <div className="nama">{p.judul}</div>
-                <div className="kecil">
-                  {p.adegan} adegan {p.render ? '· ✔ dirender' : ''}
+            <div key={p.nama} className="baris-proyek">
+              <button className={`item-proyek ${p.nama === aktif ? 'aktif' : ''}`} onClick={() => setAktif(p.nama)}>
+                <div className="mini">{p.thumbnail ? <img src={`/berkas/proyek/${encodeURIComponent(p.nama)}/${p.thumbnail}?v=${p.diubah}`} alt="" /> : <span>🎞</span>}</div>
+                <div>
+                  <div className="nama">{p.judul}</div>
+                  <div className="kecil">
+                    {p.adegan} adegan {p.render ? '· ✔ dirender' : ''}
+                  </div>
                 </div>
-              </div>
-            </button>
+              </button>
+              <button className="hapus-proyek" title="Hapus video ini (data naskah, tokoh, suara, musik tetap disimpan di Arsip)" onClick={() => hapusProyek(p.nama, p.judul)}>
+                🗑
+              </button>
+            </div>
           ))}
           {!daftar.length ? <div className="kosong">Belum ada proyek. Klik “Buat Video Baru”.</div> : null}
         </div>
+        <details className="sampah" onToggle={(e) => (e.currentTarget as HTMLDetailsElement).open && muatSampah()}>
+          <summary title="Data video yang sudah dihapus (naskah, tokoh, suara, musik) — bisa dipulihkan">📦 Arsip data{sampah.length ? ` (${sampah.length})` : ''}</summary>
+          {sampah.length ? (
+            sampah.map((x) => (
+              <div key={x.id} className="item-sampah">
+                <div>
+                  <div className="nama">{x.judul}</div>
+                  <div className="kecil">{x.adegan} adegan · video dihapus {x.dihapus}</div>
+                </div>
+                <button className="tombol kecil" title="Kembalikan jadi proyek (suara lama ikut kembali; tinggal render ulang)" onClick={() => pulihkan(x.id)}>↩ Pulihkan</button>
+              </div>
+            ))
+          ) : (
+            <div className="kosong">Arsip kosong.</div>
+          )}
+        </details>
       </aside>
 
       <main className="tengah">
@@ -323,6 +378,10 @@ export const App: React.FC = () => {
                 <span className="aksi-timeline">
                   <button className="tombol kecil" onClick={() => geserAdegan(pilih, -1)} title="Pindah ke kiri">◀</button>
                   <button className="tombol kecil" onClick={() => geserAdegan(pilih, 1)} title="Pindah ke kanan">▶</button>
+                  <select className="pindah-ke" value="" title="Pindahkan adegan terpilih ke urutan mana pun (atau seret klipnya)" onChange={(e) => e.target.value && pindahAdegan(pilih, Number(e.target.value) - 1)}>
+                    <option value="">↔ Pindah ke…</option>
+                    {sb.adegan.map((_, k) => (k === pilih ? null : <option key={k} value={k + 1}>{k === 0 ? 'Paling awal (1)' : k === sb.adegan.length - 1 ? `Paling akhir (${k + 1})` : `Urutan ${k + 1}`}</option>))}
+                  </select>
                   <button className="tombol kecil" onClick={latarOtomatis} title="Pilih latar, waktu & cuaca setiap adegan dari narasinya">🎨 Latar otomatis</button>
                   <button className="tombol kecil" onClick={tambahAdegan}>＋ Adegan</button>
                   <button className="tombol kecil bahaya" onClick={() => hapusAdegan(pilih)}>Hapus</button>
@@ -336,10 +395,27 @@ export const App: React.FC = () => {
                   return (
                     <button
                       key={info.id}
-                      className={`klip ${i === pilih ? 'dipilih' : ''} ${i === adeganDiPutar ? 'diputar' : ''}`}
+                      className={`klip ${i === pilih ? 'dipilih' : ''} ${i === adeganDiPutar ? 'diputar' : ''} ${seret?.dari === i ? 'diseret' : ''} ${seret && seret.ke === i && seret.dari !== i ? (seret.dari < i ? 'sisip-kanan' : 'sisip-kiri') : ''}`}
                       style={{flexGrow: info.durasiFrame, borderTopColor: WARNA_LATAR[a.latar] ?? '#888'}}
                       onClick={() => lompatKe(i)}
-                      title={a.narasi}
+                      title={`${a.narasi}\n\n(Seret untuk memindahkan adegan ini)`}
+                      draggable
+                      onDragStart={(e) => {
+                        e.dataTransfer.effectAllowed = 'move';
+                        e.dataTransfer.setData('text/plain', String(i));
+                        setSeret({dari: i, ke: i});
+                      }}
+                      onDragOver={(e) => {
+                        if (!seret) return;
+                        e.preventDefault();
+                        if (seret.ke !== i) setSeret({...seret, ke: i});
+                      }}
+                      onDrop={(e) => {
+                        e.preventDefault();
+                        if (seret) pindahAdegan(seret.dari, i);
+                        setSeret(null);
+                      }}
+                      onDragEnd={() => setSeret(null)}
                     >
                       <div className="klip-atas">
                         <b>{i + 1}</b>
@@ -396,7 +472,13 @@ export const App: React.FC = () => {
           ) : tab === 'pustaka' ? (
             <PanelPustaka meta={meta} />
           ) : tab === 'render' ? (
-            <PanelRender data={data} sibuk={sibuk} render={(cepat) => jalankan(() => api.render(data.nama, cepat), 'render', () => muatProyek(data.nama))} buka={() => api.bukaFolder(data.nama).then((r) => !r.ok && alert(`Buka manual: ${r.folder}`))} />
+            <PanelRender data={data} sibuk={sibuk} render={(cepat) => jalankan(() => api.render(data.nama, cepat), 'render', () => muatProyek(data.nama))} buka={() => api.bukaFolder(data.nama).then((r) => !r.ok && alert(`Buka manual: ${r.folder}`))}
+              hapusVideo={() => {
+                if (!confirm('Hapus file video (MP4) hasil render proyek ini?\nAdegan, suara, dan naskah TIDAK ikut terhapus — bisa dirender ulang kapan saja.')) return;
+                api.hapusVideo(data.nama).then(() => muatProyek(data.nama)).then(() => muatDaftar()).catch((e) => setGalat(e.message));
+              }}
+              hapusProyek={() => hapusProyek(data.nama, data.storyboard.judul)}
+            />
           ) : null}
         </div>
         {pekerjaan ? <PanelPekerjaan p={pekerjaan} tutup={() => setPekerjaan(null)} /> : null}
@@ -545,7 +627,7 @@ const ModalBaru: React.FC<{
           <input type="checkbox" checked={tanpaSuara} onChange={(e) => setTanpaSuara(e.target.checked)} /> Tanpa suara dulu (hemat kredit — bisa generate suara nanti)
         </label>
         <p className="catatan">
-          {status?.claude ? 'Naskah & storyboard akan ditulis oleh Claude.' : 'ANTHROPIC_API_KEY kosong: naskah memakai penulis lokal (kerangka cerita). Anda tetap bisa mengedit setiap adegan setelahnya.'}
+          {status?.penulis ? `Naskah & storyboard akan ditulis oleh ${status.penulis === 'gemini' ? 'Gemini' : 'Claude'}.` : 'Belum ada kunci AI (GEMINI_API_KEY gratis / ANTHROPIC_API_KEY): naskah memakai penulis lokal (kerangka cerita). Anda tetap bisa mengedit setiap adegan setelahnya.'}
           {` Perkiraan narasi: ±${perkiraanKredit.toLocaleString('id')} kredit ElevenLabs`}
           {status?.kuota ? ` (sisa kuota ${status.kuota.sisa.toLocaleString('id')}${status.kuota.sisa < perkiraanKredit ? ' — TIDAK CUKUP, video akan dibuat tanpa suara dulu' : ''}).` : '.'}
           {durasi > 60 ? ' Video panjang butuh waktu render lebih lama (±4 menit per menit video).' : ''}

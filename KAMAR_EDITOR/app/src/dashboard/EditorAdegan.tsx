@@ -1,6 +1,7 @@
 import React from 'react';
 import type {Adegan, DesainKarakter, KarakterDiAdegan, Storyboard} from '../shared/tipe';
 import {PERAN_FIGURAN} from '../shared/tipe';
+import {EMOSI} from '../shared/emosi';
 import {JUMLAH_BAWAAN, NAMA_FIGURAN, dudukOtomatis, pilihFiguran, ringkasFiguran} from '../shared/figuran';
 import type {Meta, StatusSuara, Voice} from './api';
 
@@ -86,6 +87,18 @@ export const EditorAdegan: React.FC<{
           </select>
         </label>
       </div>
+      <label>
+        Emosi / cara bicara
+        <select value={a.emosi ?? ''} onChange={(e) => set('emosi', e.target.value || undefined)} title="Mengubah ekspresi wajah pembicara & nada suara ElevenLabs (perlu generate ulang suara)">
+          <option value="">Biasa</option>
+          {Object.entries(EMOSI).map(([k, e]) => (
+            <option key={k} value={k}>
+              {e.label}
+            </option>
+          ))}
+          {a.emosi && !EMOSI[a.emosi] ? <option value={a.emosi}>{a.emosi}</option> : null}
+        </select>
+      </label>
       <div className="dua">
         <Pilih label="Latar" nilai={a.latar} opsi={meta.latar} ubah={(v) => set('latar', v as Adegan['latar'])} />
         <Pilih label="Waktu" nilai={a.waktu} opsi={meta.waktu} nama={NAMA_WAKTU} ubah={(v) => set('waktu', v as Adegan['waktu'])} />

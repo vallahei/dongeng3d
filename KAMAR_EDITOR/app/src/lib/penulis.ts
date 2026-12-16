@@ -1,7 +1,6 @@
 // Penulis naskah & storyboard.
 // 1) Bila ANTHROPIC_API_KEY ada → Claude menulis naskah + storyboard (JSON) sesuai skema Kamar Editor.
 // 2) Bila tidak → penulis lokal berbasis kerangka cerita (gratis & offline, hasil lebih generik).
-import Anthropic from '@anthropic-ai/sdk';
 import type {DesainKarakter, Storyboard, Adegan} from '../shared/tipe';
 import {SKEMA_DESAIN, rancangKarakter, senjataVarianAdat, slugNama} from '../shared/desainOtomatis';
 import {SENJATA, senjataDisebut, tebakAdat} from '../shared/senjata';
@@ -9,13 +8,14 @@ import {AKSI, CUACA, EKSPRESI, GERAK_KAMERA, LATAR, PARTIKEL, PERAN_FIGURAN, PRO
 import {normalisasi, storyboardKosong} from '../shared/storyboard';
 import {PRESET} from '../shared/preset';
 import {logError} from './log';
+import {adaAI, mesinAI, namaAI, tanyaAI, type PesanAI} from './ai';
 import {KARAKTER_PER_DETIK, rencanaDurasi, type RencanaDurasi} from '../shared/naskah';
 
 export interface HasilPenulis {
   storyboard: Storyboard;
   naskah: string; // markdown
   desainBaru: DesainKarakter[];
-  sumber: 'claude' | 'lokal';
+  sumber: 'gemini' | 'claude' | 'lokal';
 }
 
 // ───────────────────────── Target durasi ─────────────────────────
@@ -84,50 +84,40 @@ ${pustaka.map((d) => `- ${d.id}: ${d.nama} — ${d.deskripsi ?? ''}`).join('\n')
 export function ambilJson(teks: string): unknown {
   const a = teks.indexOf('{');
   const b = teks.lastIndexOf('}');
-  if (a < 0 || b <= a) throw new Error('Balasan Claude tidak berisi JSON');
+  if (a < 0 || b <= a) throw new Error('Balasan AI tidak berisi JSON');
   return JSON.parse(teks.slice(a, b + 1));
 }
 
 const totalNarasi = (j: {adegan?: Array<{narasi?: string}>}) => (j.adegan ?? []).reduce((n, a) => n + (a.narasi ?? '').length, 0);
 
 async function tulisDenganClaude(ide: string, gaya: string | undefined, pustaka: DesainKarakter[], r: RencanaDurasi, log: (s: string) => void): Promise<HasilPenulis> {
-  const client = new Anthropic();
   const system = promptSistem(pustaka, r);
-  const messages: Anthropic.MessageParam[] = [
+  const nama = namaAI();
+  const messages: PesanAI[] = [
     {role: 'user', content: `Ide cerita: ${ide}\nTarget durasi: ±${fmtDurasi(r.detik)} (${r.karakterMin}–${r.karakterMaks} karakter narasi, ${r.adeganMin}–${r.adeganMaks} adegan).\n${gaya ? `Gaya yang diminta: ${gaya}` : 'Pilih gaya yang paling cocok.'}`},
   ];
   let j: (Partial<Storyboard> & {desainBaru?: DesainKarakter[]}) | null = null;
   for (let percobaan = 1; percobaan <= 2; percobaan++) {
-    const stream = client.messages.stream({
-      model: process.env.KAMAR_MODEL_CLAUDE || 'claude-opus-5-5',
-      max_tokens: 64000,
-      thinking: {type: 'adaptive'},
-      output_config: {effort: 'medium'},
-      system,
-      messages,
-    });
-    const msg = await stream.finalMessage();
-    if (msg.stop_reason === 'refusal') throw new Error('Claude menolak menulis cerita ini. Coba ide lain.');
-    const teks = msg.content.map((b) => (b.type === 'text' ? b.text : '')).join('');
+    const teks = await tanyaAI(system, messages, {json: true});
     j = ambilJson(teks) as Partial<Storyboard> & {desainBaru?: DesainKarakter[]};
     const n = totalNarasi(j);
     const nAdegan = j.adegan?.length ?? 0;
     if (n >= r.karakterMin * 0.85 || percobaan === 2) {
-      log(`Naskah Claude: ${nAdegan} adegan, ${n} karakter narasi (±${Math.round(n / KARAKTER_PER_DETIK)} detik).`);
+      log(`Naskah ${nama}: ${nAdegan} adegan, ${n} karakter narasi (±${Math.round(n / KARAKTER_PER_DETIK)} detik).`);
       break;
     }
-    log(`Naskah Claude terlalu pendek (${n} karakter, target ${r.karakterMin}–${r.karakterMaks}). Meminta Claude memperpanjang...`);
-    messages.push({role: 'assistant', content: msg.content});
+    log(`Naskah ${nama} terlalu pendek (${n} karakter, target ${r.karakterMin}–${r.karakterMaks}). Meminta ${nama} memperpanjang...`);
+    messages.push({role: 'assistant', content: teks});
     messages.push({
       role: 'user',
       content: `Total narasimu baru ${n} karakter dalam ${nAdegan} adegan, padahal target ${r.karakterMin}–${r.karakterMaks} karakter dan ${r.adeganMin}–${r.adeganMaks} adegan (±${fmtDurasi(r.detik)}). Kembangkan ceritanya — tambah adegan konflik, rintangan, dialog, dan kejutan — lalu balas lagi dengan SATU objek JSON lengkap (bukan potongan).`,
     });
   }
-  if (!j) throw new Error('Balasan Claude kosong');
+  if (!j) throw new Error(`Balasan ${nama} kosong`);
   const desainBaru = (j.desainBaru ?? []).filter((d) => d && d.id);
   const sb = normalisasi({...storyboardKosong(j.judul ?? ide, ide, gaya ?? j.gaya), ...j, ide, gaya: gaya ?? j.gaya});
   sb.karakter = [...new Set(sb.adegan.flatMap((a) => a.karakter.map((k) => k.id)))];
-  return {storyboard: sb, naskah: naskahDariStoryboard(sb), desainBaru, sumber: 'claude'};
+  return {storyboard: sb, naskah: naskahDariStoryboard(sb), desainBaru, sumber: mesinAI() ?? 'claude'};
 }
 
 // ───────────────────────── Penulis lokal ─────────────────────────
@@ -318,16 +308,16 @@ export function naskahDariStoryboard(sb: Storyboard): string {
 
 export async function tulisCerita(ide: string, gaya: string | undefined, pustaka: DesainKarakter[], log: (s: string) => void, durasi = 60): Promise<HasilPenulis> {
   const r = rencanaDurasi(durasi);
-  if ((process.env.ANTHROPIC_API_KEY ?? '').trim()) {
+  if (adaAI()) {
     try {
-      log(`Claude sedang menulis naskah & storyboard (target ±${fmtDurasi(r.detik)}, ${r.adeganMin}–${r.adeganMaks} adegan)...`);
+      log(`${namaAI()} sedang menulis naskah & storyboard (target ±${fmtDurasi(r.detik)}, ${r.adeganMin}–${r.adeganMaks} adegan)...`);
       return await tulisDenganClaude(ide, gaya, pustaka, r, log);
     } catch (e) {
-      logError('penulis claude', e);
-      log(`Claude tidak bisa dipakai (${e instanceof Error ? e.message : e}). Beralih ke penulis lokal.`);
+      logError(`penulis ${mesinAI()}`, e);
+      log(`${namaAI()} tidak bisa dipakai (${e instanceof Error ? e.message : e}). Beralih ke penulis lokal.`);
     }
   } else {
-    log('ANTHROPIC_API_KEY kosong → memakai penulis lokal (kerangka cerita). Isi kunci di .env agar Claude yang menulis.');
+    log('Belum ada kunci AI → memakai penulis lokal (kerangka cerita). Isi GEMINI_API_KEY (gratis) atau ANTHROPIC_API_KEY di .env agar AI yang menulis.');
   }
   const h = tulisLokal(ide, gaya, r);
   const n = h.storyboard.adegan.reduce((x, a) => x + a.narasi.length, 0);

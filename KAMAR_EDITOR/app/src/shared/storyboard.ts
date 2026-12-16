@@ -58,6 +58,7 @@ export function normalisasi(input: Partial<Storyboard>): Storyboard {
       narasi: (a.narasi ?? '').toString().trim(),
       pembicara: a.pembicara || 'narator',
       voiceId: a.voiceId || undefined,
+      emosi: a.emosi ? String(a.emosi).trim().slice(0, 30) || undefined : undefined,
       latar: pilih(a.latar, LATAR, 'desa'),
       waktu: pilih(a.waktu, WAKTU, 'siang'),
       cuaca: a.cuaca && a.cuaca !== 'cerah' ? pilih(a.cuaca, CUACA, 'cerah') : undefined,

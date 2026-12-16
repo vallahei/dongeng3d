@@ -402,7 +402,7 @@ export const PanelPustaka: React.FC<{meta: Meta}> = ({meta}) => {
 };
 
 // ───────────────────────── Render ─────────────────────────
-export const PanelRender: React.FC<{data: DataProyek; sibuk: boolean; render: (cepat?: boolean) => void; buka: () => void}> = ({data, sibuk, render, buka}) => {
+export const PanelRender: React.FC<{data: DataProyek; sibuk: boolean; render: (cepat?: boolean) => void; buka: () => void; hapusVideo?: () => void; hapusProyek?: () => void}> = ({data, sibuk, render, buka, hapusVideo, hapusProyek}) => {
   const cepatLebihBaru = Boolean(data.renderCepat && (!data.render || data.renderCepat.waktu > data.render.waktu));
   const tampil = cepatLebihBaru ? data.renderCepat : data.render;
   const pratinjau = Object.values(data.statusSuara).filter((s) => s !== 'ok').length;
@@ -424,6 +424,15 @@ export const PanelRender: React.FC<{data: DataProyek; sibuk: boolean; render: (c
         </button>
       </div>
       <p className="kecil">⚡ Render Cepat = 540×960 (±2× lebih cepat) untuk mengecek alur; hasil final tetap pakai ⏺ Render Video.</p>
+      {hapusProyek ? (
+        <p className="kecil">
+          Tidak dipakai lagi?{' '}
+          <button className="tombol kecil bahaya" disabled={sibuk} onClick={hapusProyek}>
+            🗑 Hapus video ini
+          </button>{' '}
+          (naskah, tokoh, suara & musik tetap disimpan di 📦 Arsip, bisa dipulihkan dari panel kiri).
+        </p>
+      ) : null}
       {tampil ? (
         <div className="hasil-render">
           {cepatLebihBaru ? <div className="kecil">Menampilkan hasil Render Cepat (540×960).</div> : null}
@@ -438,6 +447,11 @@ export const PanelRender: React.FC<{data: DataProyek; sibuk: boolean; render: (c
             <a className="tombol" href={`/berkas/proyek/${encodeURIComponent(data.nama)}/subtitle/${encodeURIComponent(data.nama)}.srt`} download>
               💬 Subtitle .srt
             </a>
+            {hapusVideo ? (
+              <button className="tombol bahaya" disabled={sibuk} onClick={hapusVideo} title="Hapus file MP4 hasil render saja (adegan, suara & naskah tetap)">
+                🗑 Hapus file video
+              </button>
+            ) : null}
           </div>
           {l ? (
             <div className="kecil">
