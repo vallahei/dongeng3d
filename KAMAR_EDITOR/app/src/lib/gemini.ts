@@ -31,6 +31,25 @@ function pesanGalat(status: number, teks: string): string {
   return `Gemini membalas HTTP ${status}: ${pesan.slice(0, 200)}`;
 }
 
+let cekTerakhir: {kunci: string; waktu: number; hasil: {ok: boolean; pesan?: string}} | null = null;
+
+/** Tanya Google langsung apakah GEMINI_API_KEY diterima (hasil disimpan 10 menit per kunci). */
+export async function cekKunciGemini(): Promise<{ok: boolean; pesan?: string}> {
+  const kunci = (process.env.GEMINI_API_KEY ?? '').trim();
+  if (!kunci) return {ok: false, pesan: 'GEMINI_API_KEY kosong.'};
+  if (cekTerakhir && cekTerakhir.kunci === kunci && Date.now() - cekTerakhir.waktu < 600_000) return cekTerakhir.hasil;
+  let hasil: {ok: boolean; pesan?: string};
+  try {
+    const res = await fetch(`${DASAR}/models?pageSize=1`, {headers: kepala(), signal: AbortSignal.timeout(15000)});
+    hasil = res.ok ? {ok: true} : {ok: false, pesan: pesanGalat(res.status, await res.text())};
+  } catch {
+    // Tidak bisa menghubungi Google (internet putus) → jangan salahkan kuncinya.
+    return {ok: true};
+  }
+  cekTerakhir = {kunci, waktu: Date.now(), hasil};
+  return hasil;
+}
+
 /** Urutan versi dari nama model, mis. "gemini-2.5-flash" → 2.5. */
 const versi = (nama: string) => Number(nama.match(/gemini-(\d+(?:\.\d+)?)/)?.[1] ?? 0);
 

@@ -8,7 +8,7 @@ import {createServer as createVite} from 'vite';
 import react from '@vitejs/plugin-react';
 import {APP, CACHE, PROYEK, PUSTAKA, ROOT, folderProyek, pastikan, tulisJson, bacaJson} from '../lib/jalur';
 import {logError, logKeputusan} from '../lib/log';
-import {adaGemini} from '../lib/gemini';
+import {adaGemini, cekKunciGemini} from '../lib/gemini';
 import {mesinAI} from '../lib/ai';
 import * as el from '../lib/elevenlabs';
 import {bacaStoryboard, daftarDesainPustaka, daftarProyek, daftarArsip, eksporSubtitle, hapusFileVideo, hapusProyek, pulihkanProyek, siapkanProps, simpanStoryboard, statusSuara} from '../lib/proyek';
@@ -157,7 +157,13 @@ async function main() {
           } else galatKuota = e instanceof Error ? e.message : String(e);
         }
       }
-      return {elevenlabs: el.adaKey(), catatanEnv: catatan, kuotaTakTerbaca, kuota, galatKuota, claude: Boolean((process.env.ANTHROPIC_API_KEY ?? '').trim()), gemini: adaGemini(), penulis: mesinAI(), ffmpeg: cekFfmpeg().ada, root: ROOT};
+      let geminiOk = adaGemini();
+      if (geminiOk) {
+        const g = await cekKunciGemini();
+        geminiOk = g.ok;
+        if (!g.ok) catatan.push(`${g.pesan ?? 'GEMINI_API_KEY ditolak Google.'} Tempel kuncinya apa adanya (jangan ditambah huruf apa pun) di baris GEMINI_API_KEY=.`);
+      }
+      return {elevenlabs: el.adaKey(), catatanEnv: catatan, kuotaTakTerbaca, kuota, galatKuota, claude: Boolean((process.env.ANTHROPIC_API_KEY ?? '').trim()), gemini: geminiOk, penulis: mesinAI(), ffmpeg: cekFfmpeg().ada, root: ROOT};
     }),
   );
   api.get('/meta', bungkus(() => ({musik: GAYA_MUSIK, senjata: SENJATA, adat: ADAT.map(({kunci: _k, ...a}) => a), preset: PRESET, latar: LATAR, waktu: WAKTU, cuaca: CUACA, ekspresi: EKSPRESI, aksi: AKSI, kamera: GERAK_KAMERA, transisi: TRANSISI, partikel: PARTIKEL, properti: PROPERTI})));

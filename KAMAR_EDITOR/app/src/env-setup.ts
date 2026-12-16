@@ -58,11 +58,16 @@ export function muatEnv(): void {
     } else catatanEnv.push('ANTHROPIC_API_KEY bukan kunci Claude (harus diawali sk-ant-), jadi diabaikan.');
     process.env.ANTHROPIC_API_KEY = '';
   }
-  // Kunci Gemini (Google AI Studio) berbentuk AIza… (39 karakter).
-  const gem = process.env.GEMINI_API_KEY ?? '';
-  if (gem && !/^AIza[0-9A-Za-z_-]{30,}$/.test(gem)) {
-    catatanEnv.push('GEMINI_API_KEY tampak tidak lengkap (kunci Gemini diawali "AIza"). Salin ulang dari aistudio.google.com/apikey.');
+  // Kunci Gemini: bentuknya tidak dinilai di sini (Google memakai lebih dari satu format), keabsahannya
+  // dicek langsung ke Google (lib/gemini.ts → cekKunciGemini). Di sini hanya membereskan salah ketik umum:
+  // spasi di tengah, dan awalan "AIza" yang diketik ulang di depan kunci yang sudah diawali AIza.
+  let gem = (process.env.GEMINI_API_KEY ?? '').replace(/\s+/g, '');
+  const dobel = /^(?:A[Il1]za)+(AIza.+)$/i.exec(gem);
+  if (dobel && dobel[1] !== gem) {
+    gem = dobel[1];
+    catatanEnv.push('Di baris GEMINI_API_KEY ada tambahan "AIza" di depan kunci — sudah dibuang otomatis. Cukup tempel kuncinya apa adanya.');
   }
+  process.env.GEMINI_API_KEY = gem;
   if (!gem && teks) {
     const m = teks.match(/\bAIza[0-9A-Za-z_-]{30,}\b/);
     if (m) {

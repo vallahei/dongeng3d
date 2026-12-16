@@ -88,7 +88,7 @@ footer{color:var(--redup);text-align:center;font-size:13px;padding:20px}
 <p>Ada dua cara, keduanya gratis:</p>
 <ol>
 <li><b>Tanpa kunci (gemini.google.com):</b> Penulis Naskah → <b>Naskah Baru → 📋 Tempel naskah</b> → isi ide &amp; durasi → <b>📋 Salin prompt untuk Gemini</b> → buka <a href="https://gemini.google.com/app">gemini.google.com</a>, tempel (Ctrl+V) &amp; kirim → salin seluruh jawaban Gemini ke kotak <i>Teks naskah</i> → <b>Buat dari Teks</b>.</li>
-<li><b>Otomatis (kunci gratis):</b> buka <a href="https://aistudio.google.com/apikey">aistudio.google.com/apikey</a> → <i>Create API key</i> → salin kunci (diawali <code>AIza…</code>) → tambahkan baris <code>GEMINI_API_KEY=AIza...</code> di file <code>.env</code>. Chip di atas dashboard berubah menjadi <b>Gemini · aktif</b>. Semua tombol ✨ tulis, 🔎 cari inspirasi (pencarian Google), perpanjang/persingkat, dan arahan visual memakai Gemini.</li>
+<li><b>Otomatis (kunci gratis):</b> buka <a href="https://aistudio.google.com/apikey">aistudio.google.com/apikey</a> → <i>Create API key</i> → klik ikon salin → tambahkan baris <code>GEMINI_API_KEY=</code> lalu tempel kuncinya <b>apa adanya</b> tepat setelah tanda <code>=</code> (jangan ditambah huruf apa pun, tanpa spasi/tanda kutip) di file <code>.env</code>. Chip di atas dashboard berubah menjadi <b>Gemini · aktif</b>. Semua tombol ✨ tulis, 🔎 cari inspirasi (pencarian Google), perpanjang/persingkat, dan arahan visual memakai Gemini.</li>
 </ol>
 <p>Format yang dibaca Kamar Editor:</p>
 <div class="contoh"># Pangeran yang Terusir
@@ -471,7 +471,7 @@ Sebuah kapal besar berlayar di kejauhan.</div>
 <tr class="cari"><td><b>Browser tidak terbuka</b></td><td>Buka sendiri <code>http://localhost:3000</code> selama jendela hitam masih terbuka.</td></tr>
 <tr class="cari"><td><b>Naskah terlalu umum</b></td><td>Isi <code>GEMINI_API_KEY</code> (gratis, aistudio.google.com/apikey) di .env, atau pakai tombol <b>📋 Salin prompt untuk Gemini</b>.</td></tr>
 <tr class="cari"><td><b>"Kuota gratis Gemini sedang habis (429)"</b></td><td>Batas gratis per menit/hari tercapai. Tunggu sebentar lalu coba lagi; sementara itu penulis lokal dipakai otomatis.</td></tr>
-<tr class="cari"><td><b>"GEMINI_API_KEY tidak valid"</b></td><td>Salin ulang kunci dari aistudio.google.com/apikey (diawali AIza), tanpa spasi, di baris <code>GEMINI_API_KEY=</code>.</td></tr>
+<tr class="cari"><td><b>"GEMINI_API_KEY tidak valid"</b></td><td>Salin ulang kunci dari aistudio.google.com/apikey dengan ikon salin, tempel apa adanya (jangan diketik/ditambah huruf), tanpa spasi, di baris <code>GEMINI_API_KEY=</code>. Pesan merah di dashboard menampilkan alasan penolakan dari Google.</td></tr>
 <tr class="cari"><td><b>Semua tokoh bersuara sama</b></td><td>Proyek lama: tokoh yang dialognya sudah bersuara tidak diganti otomatis. Pilih voice tokoh di tab Pustaka, lalu tab Suara → Generate Ulang Suara.</td></tr>
 </table></section>
 
