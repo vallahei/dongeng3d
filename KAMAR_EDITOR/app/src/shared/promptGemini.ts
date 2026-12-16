@@ -1,6 +1,7 @@
 // Prompt siap tempel untuk gemini.google.com (atau ChatGPT, dll.): hasilnya ditempel kembali ke
 // "📋 Tempel naskah" dan Kamar Editor membaca tokoh (pakaian, aksesoris, suara), dialog, emosi & latar.
 import {EMOSI} from './emosi';
+import {GAYA_MUSIK} from './musik';
 import {KARAKTER_PER_DETIK, fmtDurasi, rencanaDurasi} from './naskah';
 
 export function promptUntukGemini(o: {ide?: string; durasi: number; nada?: string}): string {
@@ -12,6 +13,9 @@ ${o.nada ? `Nada cerita: ${o.nada}\n` : ''}Durasi ±${fmtDurasi(r.detik)}: ${r.a
 WAJIB pakai format persis seperti ini (tanpa tabel, tanpa penjelasan lain):
 
 # Judul Cerita
+
+**Hook layar:** maks 7 kata yang membuat penasaran (mis. DIA TIDAK PERNAH PULANG LAGI)
+**Musik:** salah satu dari: ${GAYA_MUSIK.map((g) => g.id).join(', ')}
 
 ## Tokoh
 - **Nama Tokoh** — peran singkat. Pakaian: jenis & warna — kerajaan/tradisional (jubah biru tua bersulam emas, kebaya merah marun, beskap hitam, zirah perak, sarung cokelat) ATAU profesi zaman sekarang (seragam polisi cokelat, loreng TNI, kemeja putih berdasi biru, jas hitam, jas putih dokter, rompi oranye kuli bangunan, kaos merah, jaket hijau ojol, seragam SD putih-merah, celemek koki). Aksesoris: (mis. mahkota emas, blangkon, peci hitam, helm proyek kuning, topi polisi, baret merah, helm motor, topi koki, topi penyihir, kacamata, stetoskop, kalung, selendang, keris/kujang/tombak). Alat kerja: (mis. cangkul, jala, palu, sekop, laptop, mikrofon, kamera, wajan, sapu, tongkat sihir). Ciri: usia, rambut, jenggot/kumis. Suara: (mis. berat & berwibawa, lembut, serak tua, ceria muda, dingin licik).
@@ -26,5 +30,6 @@ Aturan:
 - [tempat · waktu · cuaca] hanya bila tempat/waktu berganti. Tempat: desa, gua, hutan bambu, hutan tropis, puncak gunung, gunung berapi, istana, pantai, sungai/air terjun, sawah, medan perang, candi, kota, pasar, rumah, kuburan, gurun, salju. Waktu: pagi, siang, sore, senja, malam. Cuaca: cerah, terik, mendung, gerimis, hujan, badai, kabut.
 - (emosi) pilih dari: ${Object.keys(EMOSI).join(', ')}. Kosongkan bila biasa.
 - Nama tokoh di dialog sama persis dengan di bagian Tokoh. Maksimal 4 tokoh. Pengawal, dayang, prajurit, warga cukup disebut di narasi.
-- Baris 1 = hook 3 detik yang memancing penasaran. Baris terakhir = penutup + ajakan mengikuti.`;
+- Baris 1 = HOOK 3 detik (maks 12 kata) yang membuat orang berhenti menggulir: pertanyaan yang mengusik, pernyataan mengejutkan, cuplikan momen paling menegangkan, atau larangan/rahasia. Jangan buka dengan "Pada zaman dahulu" atau perkenalan. Baris terakhir = penutup + ajakan mengikuti.
+- Pakaian tiap tokoh WAJIB sesuai peran & zamannya. Beri (emosi) pada setiap baris yang punya rasa, termasuk baris 1.`;
 }

@@ -32,6 +32,7 @@ export function amplitudoSintetis(kata: KataWaktu[], fps: number): number[] {
 }
 
 export const JEDA_AWAL = 0.25; // detik sebelum narasi adegan dimulai
+export const JEDA_HOOK = 0.6; // jeda adegan pertama bila ada hook (dentuman di detik 0,32)
 export const JEDA_AKHIR = 0.45; // detik setelah narasi selesai
 export const DURASI_MIN = 2.0;
 
@@ -41,6 +42,7 @@ export interface MasukanProps {
   baseUrl: string; // contoh: '/berkas/proyek/nama' atau 'http://localhost:9999/proyek/nama'
   amplitudo: Record<string, number[]>; // per id adegan
   musikFile?: string; // relatif proyek
+  hookFile?: string; // relatif proyek
 }
 
 export function susunProps(m: MasukanProps): PropsVideo {
@@ -48,10 +50,11 @@ export function susunProps(m: MasukanProps): PropsVideo {
   const fps = sb.fps;
   const url = (rel: string) => `${m.baseUrl}/${rel.split('/').map(encodeURIComponent).join('/')}`;
   let mulai = 0;
-  const adegan: PropsVideo['adegan'] = sb.adegan.map((a) => {
+  const adegan: PropsVideo['adegan'] = sb.adegan.map((a, i) => {
     const kata = a.suara?.kata?.length ? a.suara.kata : perkiraanKata(a.narasi, sb.setelanSuara.speed);
     const durasiSuara = a.suara?.durasi ?? (kata.length ? kata[kata.length - 1].akhir : 0);
-    const offset = Math.round(JEDA_AWAL * fps);
+    // Adegan hook: beri ruang untuk desir + dentuman pembuka sebelum kata pertama.
+    const offset = Math.round((i === 0 && sb.hook ? JEDA_HOOK : JEDA_AWAL) * fps);
     const durasiFrame = Math.max(Math.round(DURASI_MIN * fps), offset + Math.ceil(durasiSuara * fps) + Math.round((JEDA_AKHIR + (a.durasiTambahan ?? 0)) * fps));
     const amp = m.amplitudo[a.id] ?? amplitudoSintetis(kata, fps);
     const info = {
@@ -99,6 +102,7 @@ export function susunProps(m: MasukanProps): PropsVideo {
     adegan,
     musikSrc: m.musikFile ? url(m.musikFile) : undefined,
     musikGain,
+    hookSrc: m.hookFile ? url(m.hookFile) : undefined,
     totalFrame: Math.max(1, total),
   };
 }

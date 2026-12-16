@@ -584,9 +584,12 @@ const ModalBaru: React.FC<{
           </a>
         </p>
         <label>
-          Ide cerita / judul
-          <textarea rows={3} value={ide} onChange={(e) => setIde(e.target.value)} placeholder="Contoh: Pemuda desa miskin menemukan pedang tua di gua dan menjadi pendekar" autoFocus />
+          Cukup ketik judul (atau ide cerita)
+          <textarea rows={3} value={ide} onChange={(e) => setIde(e.target.value)} placeholder="Contoh: Polisi Jujur dan Ojol Misterius — atau — Pemuda desa menemukan pedang tua di gua" autoFocus />
         </label>
+        <p className="catatan">
+          Otomatis: naskah lengkap (disimpan di 📝 Penulis Naskah) → tokoh berpakaian sesuai perannya → suara tiap tokoh berbeda → emosi & mimik wajah per kalimat → musik sesuai suasana → <b>hook 3 detik pertama</b> (teks layar + hentakan suara) agar penonton penasaran.
+        </p>
         <div className="dua">
           <label>
             Nama proyek (opsional)

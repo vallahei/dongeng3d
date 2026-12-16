@@ -69,6 +69,10 @@ export interface Naskah {
   gaya: string; // id preset
   durasi: number; // target detik
   nada?: string;
+  /** teks layar pemikat 3 detik pertama (maks ±8 kata) */
+  hook?: string;
+  /** id gaya musik (shared/musik.ts) yang disarankan penulis; kosong = otomatis */
+  musik?: string;
   tokoh: TokohNaskah[];
   baris: BarisNaskah[];
   sumber: 'gemini' | 'claude' | 'lokal' | 'manual';
@@ -151,7 +155,7 @@ export function naskahKeMarkdown(n: Naskah): string {
   return `# ${n.judul}
 
 **Ide:** ${n.ide}
-**Target durasi:** ${fmtDurasi(n.durasi)} · **Perkiraan:** ${fmtDurasi(e.detik)} (${e.karakter.toLocaleString('id')} karakter, ${n.baris.length} adegan)${n.nada ? `\n**Nada:** ${n.nada}` : ''}
+**Target durasi:** ${fmtDurasi(n.durasi)} · **Perkiraan:** ${fmtDurasi(e.detik)} (${e.karakter.toLocaleString('id')} karakter, ${n.baris.length} adegan)${n.nada ? `\n**Nada:** ${n.nada}` : ''}${n.hook ? `\n**Hook layar:** ${n.hook}` : ''}${n.musik ? `\n**Musik:** ${n.musik}` : ''}
 
 ## Naskah narasi
 
@@ -229,11 +233,13 @@ function bersihkanUcapan(t: string): {teks: string; arahan?: string} {
  * Dikenali: "# Judul", bagian "## Tokoh" (- **Nama** — peran. Pakaian: … Aksesoris: … Suara: …),
  * baris "NAMA: dialog", "NAMA (emosi): dialog", "**Nama** (emosi): dialog", "[tempat · waktu]" dan "(emosi)" di depan narasi.
  */
-export function uraiTeksNaskah(teks: string): {judul?: string; ide?: string; tokoh: TokohNaskah[]; baris: BarisNaskah[]} {
+export function uraiTeksNaskah(teks: string): {judul?: string; ide?: string; hook?: string; musik?: string; tokoh: TokohNaskah[]; baris: BarisNaskah[]} {
   const tokoh = new Map<string, TokohNaskah>();
   const baris: BarisNaskah[] = [];
   let judul: string | undefined;
   let ide: string | undefined;
+  let hook: string | undefined;
+  let musik: string | undefined;
   let bagianTokoh = false;
   let catatanTunda: string | undefined;
   const cariId = (nama: string) => {
@@ -276,9 +282,11 @@ export function uraiTeksNaskah(teks: string): {judul?: string; ide?: string; tok
       }
       continue;
     }
-    const meta = /^\*\*(ide|gaya|hook[^*]*|target durasi|durasi|nada|genre|logline)\s*:?\*\*\s*:?\s*(.*)$/i.exec(l);
+    const meta = /^\*\*(ide|gaya|hook[^*]*|target durasi|durasi|nada|genre|logline|musik)\s*:?\*\*\s*:?\s*(.*)$/i.exec(l);
     if (meta) {
       if (/^(ide|logline)/i.test(meta[1])) ide = meta[2].trim();
+      else if (/^hook/i.test(meta[1])) hook = meta[2].replace(/\*\*/g, '').trim() || undefined;
+      else if (/^musik/i.test(meta[1])) musik = meta[2].replace(/\*\*/g, '').trim() || undefined;
       continue;
     }
     // Baris arahan saja: "[gua · malam]" → catatan untuk baris berikutnya (format lama: baris sebelumnya).
@@ -327,7 +335,7 @@ export function uraiTeksNaskah(teks: string): {judul?: string; ide?: string; tok
   }
   // Catatan yang ditulis SETELAH baris terakhir (format lama) ditempel ke baris itu.
   if (catatanTunda && baris.length) baris[baris.length - 1].catatan = baris[baris.length - 1].catatan ?? catatanTunda;
-  return {judul, ide, tokoh: [...tokoh.values()], baris};
+  return {judul, ide, hook, musik, tokoh: [...tokoh.values()], baris};
 }
 
 function pecahKalimat(t: string): string[] {

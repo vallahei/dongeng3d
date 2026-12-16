@@ -321,7 +321,7 @@ async function main() {
       const u = uraiTeksNaskah(teks);
       if (!u.baris.length) throw new Error('Tidak ada kalimat yang bisa dibaca dari teks itu.');
       const j = (typeof judul === 'string' && judul.trim()) || u.judul || u.baris[0].teks.split(/\s+/).slice(0, 6).join(' ');
-      return simpanNaskah(normalisasiNaskah({judul: j, ide: u.ide || j, gaya, durasi: Number(durasi) || Math.max(30, Math.round(u.baris.reduce((x, b) => x + b.teks.length, 0) / 13.5 / 15) * 15), tokoh: u.tokoh, baris: u.baris, sumber: 'manual'}));
+      return simpanNaskah(normalisasiNaskah({judul: j, ide: u.ide || j, hook: u.hook, musik: u.musik, gaya, durasi: Number(durasi) || Math.max(30, Math.round(u.baris.reduce((x, b) => x + b.teks.length, 0) / 13.5 / 15) * 15), tokoh: u.tokoh, baris: u.baris, sumber: 'manual'}));
     }),
   );
   api.post(

@@ -43,7 +43,7 @@ async function main() {
     if (!u.baris.length) throw new Error('Tidak ada kalimat yang bisa dibaca dari file itu.');
     const judul = (typeof opsi.judul === 'string' && opsi.judul) || u.judul || path.basename(f).replace(/\.[^.]+$/, '');
     const total = u.baris.reduce((x, b) => x + b.teks.length, 0);
-    id = simpanNaskah(normalisasiNaskah({judul, ide: u.ide || judul, durasi: durasi ?? Math.max(30, Math.round(total / 13.5 / 15) * 15), tokoh: u.tokoh, baris: u.baris, sumber: 'manual'})).id;
+    id = simpanNaskah(normalisasiNaskah({judul, ide: u.ide || judul, hook: u.hook, musik: u.musik, durasi: durasi ?? Math.max(30, Math.round(total / 13.5 / 15) * 15), tokoh: u.tokoh, baris: u.baris, sumber: 'manual'})).id;
   } else {
     const ide = posisi.join(' ').trim();
     if (!ide) {

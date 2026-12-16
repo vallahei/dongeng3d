@@ -6,6 +6,7 @@ import {KENDARAAN_ID} from '../shared/tipe';
 import type {DesainKarakter, Storyboard, Adegan} from '../shared/tipe';
 import {SKEMA_DESAIN, rancangKarakter, senjataVarianAdat, slugNama} from '../shared/desainOtomatis';
 import {SENJATA, senjataDisebut, tebakAdat} from '../shared/senjata';
+import {tebakProfesi} from '../shared/profesi';
 import {AKSI, CUACA, EKSPRESI, GERAK_KAMERA, LATAR, PARTIKEL, PERAN_FIGURAN, PROPERTI, TRANSISI, WAKTU} from '../shared/tipe';
 import {normalisasi, storyboardKosong} from '../shared/storyboard';
 import {PRESET} from '../shared/preset';
@@ -226,6 +227,22 @@ function tokohKhusus(sb: Storyboard, ide: string, peran: Record<string, [string,
   const disebut = senjataDisebut(ide);
   const baru: DesainKarakter[] = [];
   const peta: Record<string, string> = {};
+  // Judul menyebut profesi/peran ("Polisi Jujur dan Ojol Misterius", "Dokter vs Penyihir") → tokoh kerangka
+  // diganti peran itu, supaya pakaian & namanya sesuai judul walau ditulis penulis lokal.
+  const kunciPeran = Object.keys(peran);
+  const bagian = ide
+    .split(/\s+(?:dan|&|vs\.?|versus|melawan|bersama|dengan|si)\s+|[,:;]/i)
+    .map((x) => x.trim().replace(/[.!?"“”]+$/g, ''))
+    .filter((x) => x && x.split(/\s+/).length <= 5 && tebakProfesi(x));
+  const JAHAT = /maling|pencuri|penjahat|perampok|begal|bandit|musuh|preman|koruptor|jahat|penculik/i;
+  bagian.slice(0, 2).forEach((b, i) => {
+    const sasaran = i === 0 ? kunciPeran[0] : JAHAT.test(b) ? kunciPeran[kunciPeran.length - 1] : kunciPeran[1] ?? kunciPeran[0];
+    if (!sasaran || (i > 0 && sasaran === kunciPeran[0])) return;
+    const nama = kapital(b.split(/\s+/).slice(0, 3).join(' '));
+    const lama = peran[sasaran];
+    peran[sasaran] = [nama, i === 0 ? b : `${b}, ${lama[1]}`, lama[2]];
+  });
+  const namaUtamaLama = 'Raka';
   for (const [lama, [nama, petunjuk, kunci]] of Object.entries(peran)) {
     // ide cerita hanya dipakai sebagai konteks cadangan (agar guru/musuh tidak ikut menjadi "putri", dst.)
     const d = rancangKarakter(nama, petunjuk, `${dasar}-${kunci ?? slugNama(nama).slice(0, 18)}`, lama === 'raka' ? ide : '', adat);
@@ -241,6 +258,9 @@ function tokohKhusus(sb: Storyboard, ide: string, peran: Record<string, [string,
     a.pembicara = peta[a.pembicara] ?? a.pembicara;
   }
   sb.karakter = sb.karakter.map((id) => peta[id] ?? id);
+  // Narasi kerangka horor menyebut "Raka" → pakai nama tokoh utama yang baru.
+  const utama = baru[0]?.nama;
+  if (utama && utama !== namaUtamaLama) for (const a of sb.adegan) a.narasi = a.narasi.replace(/\bRaka\b/g, utama);
   return baru;
 }
 

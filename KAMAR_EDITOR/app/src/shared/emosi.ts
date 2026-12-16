@@ -70,3 +70,26 @@ export function setelanEmosi<T extends {stability: number; style: number; speed:
   const speed = Math.min(1.2, Math.max(0.7, Math.round(dasar.speed * e.speed * 100) / 100));
   return {...dasar, stability: e.stability, style: e.style, speed};
 }
+
+/**
+ * Tebak emosi baris yang tidak diberi emosi oleh penulis (penulis lokal / naskah tempelan), dari kata &
+ * tanda bacanya. Narator hanya diberi emosi yang cocok untuk pencerita (sedih, misterius, tegas, senang);
+ * dialog tokoh boleh semua emosi.
+ */
+export function tebakEmosiBaris(teks: string, dialog: boolean): string | undefined {
+  const t = teks.toLowerCase();
+  if (dialog) {
+    if (/^\s*\w{1,4}\.\.\.\s*\w/.test(t) || /\b(tolong|jangan bunuh|ampun|lari|mati|bahaya|celaka|hantu)\b/.test(t)) return 'takut';
+    if (/\b(awas|serang|hentikan|pergi kau|keluar)\b.*!/.test(t)) return 'berteriak';
+    if (/\b(hahaha|hihi|haha)\b/.test(t)) return 'tertawa';
+    for (const [re, k] of SINONIM) if (k !== 'tenang' && k !== 'tegas' && re.test(t)) return k;
+    if (/\?!|!\?/.test(t)) return 'terkejut';
+    if (/!/.test(t)) return 'tegas';
+    return undefined;
+  }
+  if (/\b(menangis|air mata|duka|kehilangan|meninggal|wafat|sedih|pilu|perpisahan)\b/.test(t)) return 'sedih';
+  if (/\b(hantu|arwah|seram|gelap|sunyi|misteri|bayangan|tengah malam|rahasia|tak seorang pun|tidak ada yang tahu|jangan pernah)\b/.test(t)) return 'misterius';
+  if (/\b(serang|lawan|perang|bertarung|menyerbu|melawan|pertempuran)\b/.test(t) && /!/.test(t)) return 'tegas';
+  if (/\b(bahagia|gembira|bersorak|tertawa|ceria|riang)\b/.test(t)) return 'senang';
+  return undefined;
+}

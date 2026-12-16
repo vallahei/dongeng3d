@@ -5,6 +5,7 @@ import path from 'node:path';
 import {CACHE, pastikan} from './jalur';
 import {keMp3} from './audio';
 import type {Drum, GayaMusik, Instrumen} from '../shared/musik';
+import type {JenisHook} from '../shared/hook';
 
 const SR = 44100;
 
@@ -236,19 +237,25 @@ export async function susunMusik(outputMp3: string, detik: number, gaya: GayaMus
   // 3) Gendang
   mainkanDrum(k, gaya.drum, detik, ketuk, rnd);
 
-  // 4) Gema (reverb sederhana), normalisasi, fade, tulis WAV → MP3
+  // 4) Gema, normalisasi, fade, tulis MP3
+  await tulisKanvas(k, outputMp3, detik, 1.5, rnd);
+}
+
+/** Gema (reverb sederhana), normalisasi, fade, tulis WAV → MP3. */
+async function tulisKanvas(k: Kanvas, outputMp3: string, detik: number, fadeMasuk: number, rnd: () => number, gema = true): Promise<void> {
   const {L, R, n} = k;
-  for (const [d, g] of [
-    [0.113, 0.3],
-    [0.271, 0.2],
-    [0.397, 0.14],
-  ] as const) {
-    const off = Math.floor(d * SR);
-    for (let i = off; i < n; i++) {
-      L[i] += R[i - off] * g;
-      R[i] += L[i - off] * g;
+  if (gema)
+    for (const [d, g] of [
+      [0.113, 0.3],
+      [0.271, 0.2],
+      [0.397, 0.14],
+    ] as const) {
+      const off = Math.floor(d * SR);
+      for (let i = off; i < n; i++) {
+        L[i] += R[i - off] * g;
+        R[i] += L[i - off] * g;
+      }
     }
-  }
   let puncak = 0;
   for (let i = 0; i < n; i++) puncak = Math.max(puncak, Math.abs(L[i]), Math.abs(R[i]));
   const skala = puncak > 0 ? 0.85 / puncak : 1;
@@ -267,7 +274,7 @@ export async function susunMusik(outputMp3: string, detik: number, gaya: GayaMus
   buf.writeUInt32LE(n * 4, 40);
   for (let i = 0; i < n; i++) {
     const t = i / SR;
-    const fade = Math.min(1, t / 1.5) * Math.min(1, Math.max(0, detik + 1 - t) / 3);
+    const fade = (fadeMasuk > 0 ? Math.min(1, t / fadeMasuk) : 1) * Math.min(1, Math.max(0, detik + 1 - t) / 3);
     buf.writeInt16LE(Math.round(Math.max(-1, Math.min(1, L[i] * skala * fade)) * 32767), 44 + i * 4);
     buf.writeInt16LE(Math.round(Math.max(-1, Math.min(1, R[i] * skala * fade)) * 32767), 46 + i * 4);
   }
@@ -278,4 +285,53 @@ export async function susunMusik(outputMp3: string, detik: number, gaya: GayaMus
   } finally {
     fs.rmSync(wav, {force: true});
   }
+}
+
+
+/**
+ * Hentakan pembuka (±2,5 detik) untuk hook video: dentuman sinematik + desir "whoosh" + nada khas
+ * sesuai suasana. Disintesis sendiri (gratis, tanpa kredit ElevenLabs SFX).
+ */
+export async function susunHook(outputMp3: string, jenis: JenisHook, seed = 11): Promise<void> {
+  const detik = 2.2;
+  const k = new Kanvas(detik);
+  const rnd = acak(seed);
+  const derau = () => rnd() * 2 - 1;
+  // 1) desir naik singkat (noise diredam, menyapu kiri→kanan) sebelum dentuman
+  let lp = 0;
+  k.tambah(0, 0.35, 0.2, 0.35, (t) => {
+    lp += (derau() - lp) * (0.05 + t * 0.9);
+    return lp * (t / 0.35) ** 2;
+  });
+  let lp2 = 0;
+  k.tambah(0, 0.35, 0.8, 0.35, (t) => {
+    lp2 += (derau() - lp2) * (0.05 + t * 0.9);
+    return lp2 * (t / 0.35) ** 2;
+  });
+  // 2) dentuman: sinus menukik 90→38 Hz + klik serangan
+  const boom = (t: number) => {
+    const fase = 38 * t + (52 / 9) * (1 - Math.exp(-t * 9));
+    return (Math.sin(2 * Math.PI * fase) * 1.0 + 0.25 * Math.sin(4 * Math.PI * fase)) * Math.exp(-t * 2.2) * Math.min(1, t * 900) + (t < 0.01 ? derau() * (1 - t / 0.01) * 0.6 : 0);
+  };
+  k.tambah(0.32, 1.9, 0.5, 1, boom);
+  // 3) nada khas suasana
+  const nada = (f: number, g: number, dur: number, pan: number, redam = 1.6) =>
+    k.tambah(0.32, dur, pan, g, (t) => (sin(f * t) + 0.4 * sin(2 * f * t) + 0.2 * sin(3.01 * f * t)) * Math.exp(-t * redam) * Math.min(1, t * 300));
+  if (jenis === 'horor') {
+    // gugus sumbang + gesekan logam
+    for (const [st, p] of [[0, 0.3], [1, 0.7], [6, 0.5]] as const) nada(frek(st + 12), 0.12, 1.8, p, 1.2);
+    k.tambah(0.32, 1.6, 0.5, 0.08, (t) => sin(2100 * t + 30 * Math.sin(2 * Math.PI * 7 * t)) * Math.exp(-t * 2));
+  } else if (jenis === 'aksi') {
+    // "shing" pedang + kuint kuat
+    k.tambah(0.32, 0.9, 0.6, 0.1, (t) => (sin(3200 * t) + sin(4710 * t) * 0.7 + derau() * 0.3) * Math.exp(-t * 5));
+    for (const st of [0, 7, 12]) nada(frek(st - 12), 0.12, 1.6, 0.5, 2);
+  } else if (jenis === 'ceria') {
+    for (const [i, st] of [0, 4, 7, 12].entries()) k.tambah(0.32 + i * 0.07, 1.2, 0.3 + i * 0.15, 0.12, (t) => (sin(frek(st + 12) * t) + 0.3 * sin(frek(st + 24) * t)) * Math.exp(-t * 3) * Math.min(1, t * 500));
+  } else if (jenis === 'sedih') {
+    for (const st of [0, 3, 7]) nada(frek(st), 0.1, 2, 0.5, 1);
+  } else {
+    // misteri: nada menggantung (sus4) bergetar
+    for (const st of [0, 5, 10]) nada(frek(st), 0.1, 1.9, 0.5, 1.1);
+  }
+  await tulisKanvas(k, outputMp3, detik, 0, rnd);
 }

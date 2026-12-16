@@ -211,8 +211,10 @@ export interface Storyboard {
   setelanSuara: {stability: number; similarity_boost: number; style: number; speed: number};
   karakter: string[]; // id desain karakter (pustaka)
   subtitle: GayaSubtitle;
-  musik: {file?: string; volume: number; ducking: number; gaya?: string /* id di shared/musik.ts, kosong = otomatis */; dibuat?: string /* gaya yang dipakai untuk latar.mp3 */};
+  musik: {file?: string; volume: number; ducking: number; gaya?: string /* id di shared/musik.ts, kosong = otomatis */; dibuat?: string /* gaya yang dipakai untuk latar.mp3 */; hookDibuat?: string /* suasana musik/hook.mp3 */};
   thumbnail: {adegan: number; teks?: string};
+  /** Teks layar pemikat di 3 detik pertama (kosong = hanya judul, seperti proyek lama). */
+  hook?: string;
   adegan: Adegan[];
 }
 
@@ -233,5 +235,6 @@ export type PropsVideo = {
   }>;
   musikSrc?: string;
   musikGain: number[]; // per frame seluruh video (sudah termasuk ducking)
+  hookSrc?: string; // hentakan suara pembuka (musik/hook.mp3)
   totalFrame: number;
 };

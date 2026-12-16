@@ -254,7 +254,8 @@ footer{color:var(--redup);text-align:center;font-size:13px;padding:20px}
 <ol>
 <li><b>Isi kunci sekali saja.</b> Buka file <code>.env</code> di folder KAMAR EDITOR (pakai Notepad), isi <code>ELEVENLABS_API_KEY=</code> dengan key dari elevenlabs.io → Profile → API Keys. <i>Disarankan (gratis):</i> <code>GEMINI_API_KEY=</code> dari aistudio.google.com/apikey agar naskah ditulis Gemini (lihat <a href="#gemini">Naskah dari Gemini</a>). <i>Opsional:</i> <code>ANTHROPIC_API_KEY=</code> untuk Claude. Jangan pernah membagikan isi .env.</li>
 <li><b>Klik dua kali <code>MULAI.bat</code>.</b> Pertama kali agak lama (mengunduh semua yang dibutuhkan ke dalam folder ini). Browser terbuka di <code>http://localhost:3000</code>. Jangan tutup jendela hitamnya selama memakai aplikasi.</li>
-<li><b>Tulis cerita:</b> klik <b>📝 Penulis Naskah</b> → tulis ide (atau klik <b>Cari Inspirasi Otomatis</b>) → pilih durasi → buat → periksa/ubah baris → <b>Kirim ke Studio Video</b>.</li>
+<li><b>Paling cepat — cukup ketik judul:</b> <b>＋ Buat Video Baru</b> → ketik judul (mis. <i>Polisi Jujur dan Ojol Misterius</i>) → <b>🎬 Jalankan Pipeline</b>. Naskah, tokoh berpakaian sesuai peran, suara tiap tokoh, emosi & mimik wajah, musik, dan <b>hook 3 detik pertama</b> (teks besar + kilat + hentakan suara) dibuat otomatis. Teks hook bisa diubah di tab <b>Subtitle & Gaya → Hook pembuka</b>.</li>
+<li><b>Atau tulis cerita sendiri:</b> klik <b>📝 Penulis Naskah</b> → tulis ide (atau klik <b>Cari Inspirasi Otomatis</b>) → pilih durasi → buat → periksa/ubah baris → <b>Kirim ke Studio Video</b>.</li>
 <li><b>Periksa video:</b> di <b>🎬 Studio Video</b>, putar pratinjau. Ubah adegan yang kurang pas di tab <b>Adegan</b>.</li>
 <li><b>Render:</b> tab <b>Render</b> → <b>⚡ Render Cepat</b> untuk cek alur, lalu <b>Render Video</b> untuk hasil akhir. File MP4 ada di <code>proyek\\&lt;nama&gt;\\render\\</code> (tombol <b>Buka Folder Hasil</b>).</li>
 </ol>

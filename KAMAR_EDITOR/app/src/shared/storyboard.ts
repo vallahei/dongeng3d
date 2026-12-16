@@ -50,6 +50,8 @@ export function normalisasi(input: Partial<Storyboard>): Storyboard {
     thumbnail: {...dasar.thumbnail, ...(input.thumbnail ?? {})},
     adegan: [],
   } as Storyboard;
+  if (typeof sb.hook === 'string' && sb.hook.trim()) sb.hook = sb.hook.trim().slice(0, 90);
+  else delete sb.hook;
   const ids = new Set<string>();
   sb.adegan = (input.adegan ?? []).map((a: Partial<Adegan>, i) => {
     let id = (a.id ?? '').toString().trim() || `adegan-${String(i + 1).padStart(2, '0')}`;

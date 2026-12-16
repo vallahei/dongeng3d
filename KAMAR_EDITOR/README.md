@@ -69,11 +69,21 @@ Opsional: `ANTHROPIC_API_KEY=` agar Claude yang menulis. Bila keduanya diisi, Ge
 ## 2. Membuat video dari satu ide
 
 ```bash
-npm run buat -- "Pemuda desa miskin menemukan pedang tua di gua dan menjadi pendekar"
+npm run buat -- "Polisi Jujur dan Ojol Misterius"
 ```
 
+**Cukup ketik judul.** Di dashboard: **＋ Buat Video Baru** → ketik judul → **🎬 Jalankan Pipeline**.
+
 Yang terjadi otomatis:
-1. naskah 8–15 adegan (hook di 3 detik pertama) → `proyek/<nama>/naskah.md`
+1. naskah lengkap ditulis dari judul (Gemini/Claude; tanpa kunci AI: penulis lokal) dan disimpan juga di
+   `naskah/` agar bisa diedit di 📝 Penulis Naskah → `proyek/<nama>/naskah.md`
+   - **tokoh berpakaian sesuai perannya** (polisi berseragam, dokter berjas putih, raja bermahkota, …)
+   - **suara tiap tokoh berbeda** (dipilih dari jenis kelamin & usia tokoh)
+   - **emosi per kalimat** → nada suara ElevenLabs + mimik wajah tokoh (baris tanpa emosi ditebak dari kata & tanda bacanya)
+   - **musik** dipilih sesuai suasana & budaya cerita
+   - **hook 3 detik pertama**: kalimat pembuka yang memancing penasaran + teks layar besar yang menghantam
+     masuk dengan kilat putih, kamera mendekat cepat, dan hentakan suara pembuka (disintesis gratis, tanpa
+     kredit). Teks hook bisa diubah di tab **Subtitle & Gaya → Hook pembuka**.
 2. storyboard → `storyboard.json` (latar, karakter, ekspresi, aksi, kamera, transisi, SFX)
 3. narasi ElevenLabs + timestamp per kata → `suara/` (perkiraan biaya ditampilkan dulu)
 4. efek suara ElevenLabs → `sfx/`

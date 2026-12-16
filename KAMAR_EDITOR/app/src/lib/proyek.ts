@@ -71,6 +71,7 @@ export function idKarakterDipakai(sb: Storyboard): string[] {
 }
 
 // ───────── Props untuk Remotion ─────────
+export const FILE_HOOK = 'musik/hook.mp3';
 export function siapkanProps(nama: string, baseUrl: string): PropsVideo {
   const dir = folderProyek(nama);
   const sb = bacaStoryboard(nama);
@@ -83,7 +84,8 @@ export function siapkanProps(nama: string, baseUrl: string): PropsVideo {
     if (!a.suara?.file || a.suara.perkiraan) delete amplitudo[a.id];
   }
   const musik = sb.musik.file && fs.existsSync(path.join(dir, sb.musik.file)) ? sb.musik.file : undefined;
-  return susunProps({storyboard: sb, desain: bacaDesain(nama, idKarakterDipakai(sb)), baseUrl, amplitudo, musikFile: musik});
+  const hook = sb.hook && fs.existsSync(path.join(dir, FILE_HOOK)) ? FILE_HOOK : undefined;
+  return susunProps({storyboard: sb, desain: bacaDesain(nama, idKarakterDipakai(sb)), baseUrl, amplitudo, musikFile: musik, hookFile: hook});
 }
 
 /** Status suara per adegan: 'ok' | 'usang' (narasi/voice berubah) | 'belum' | 'pratinjau'. */

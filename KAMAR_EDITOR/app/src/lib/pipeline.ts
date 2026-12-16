@@ -5,12 +5,14 @@ import path from 'node:path';
 import {PROYEK, PUSTAKA, ROOT, folderProyek, siapkanFolderProyek, slug, tulisJson, bacaJson} from './jalur';
 import {logError, logKeputusan} from './log';
 import * as el from './elevenlabs';
-import {susunMusik} from './musik';
+import {susunHook, susunMusik} from './musik';
 import {MUSIK_PER_ID, pilihMusikOtomatis} from '../shared/musik';
 import {tebakAdat} from '../shared/senjata';
 import {amplitudoPerFrame, cekFfmpeg, CARA_INSTAL_FFMPEG, durasiAudio} from './audio';
-import {tulisCerita} from './penulis';
-import {bacaDesain, bacaStoryboard, daftarDesainPustaka, eksporSubtitle, idKarakterDipakai, siapkanProps, simpanStoryboard, setelanTTS, voiceAdegan} from './proyek';
+import {naskahKeStoryboard, simpanNaskah, tulisNaskah} from './naskah';
+import {naskahKeMarkdown} from '../shared/naskah';
+import {jenisHook} from '../shared/hook';
+import {FILE_HOOK, bacaDesain, bacaStoryboard, eksporSubtitle, idKarakterDipakai, siapkanProps, simpanStoryboard, setelanTTS, voiceAdegan} from './proyek';
 import {eksporAsetProyek} from './aset';
 import {castingSuara} from './castingSuara';
 import {renderProyek} from './render';
@@ -203,7 +205,7 @@ export async function siapkanMusik(nama: string, log: Log = logKonsol, paksa = f
   const dir = folderProyek(nama);
   const sb = bacaStoryboard(nama);
   const dirMusik = path.join(dir, 'musik');
-  const milikUser = fs.readdirSync(dirMusik).filter((f) => /\.(mp3|wav|m4a|ogg)$/i.test(f) && f !== 'latar.mp3');
+  const milikUser = fs.readdirSync(dirMusik).filter((f) => /\.(mp3|wav|m4a|ogg)$/i.test(f) && f !== 'latar.mp3' && f !== 'hook.mp3');
   if (milikUser.length) {
     sb.musik.file = `musik/${milikUser[0]}`;
     log(`Musik latar: memakai file Anda "${milikUser[0]}" (bebas royalti, ditaruh di folder musik/).`);
@@ -220,6 +222,16 @@ export async function siapkanMusik(nama: string, log: Log = logKonsol, paksa = f
       sb.musik.dibuat = gaya.id;
     }
     sb.musik.file = 'musik/latar.mp3';
+  }
+  // Hentakan pembuka untuk hook (gratis, disintesis sendiri).
+  if (sb.hook) {
+    const jenis = jenisHook(sb);
+    const fileHook = path.join(dir, FILE_HOOK);
+    if (paksa || !fs.existsSync(fileHook) || sb.musik.hookDibuat !== jenis) {
+      await susunHook(fileHook, jenis, nama.length * 17 + 3);
+      sb.musik.hookDibuat = jenis;
+      log(`Hook pembuka: hentakan suara "${jenis}" + teks layar "${sb.hook}".`);
+    }
   }
   simpanStoryboard(nama, sb);
   return sb.musik.file!;
@@ -243,9 +255,16 @@ export async function buatVideo(o: OpsiBuat): Promise<Laporan> {
   if (fs.existsSync(path.join(dir, 'storyboard.json'))) {
     log('storyboard.json sudah ada → dipakai ulang (hapus file itu untuk menulis ulang cerita).');
   } else {
-    const hasil = o.storyboardAwal
-      ? {storyboard: o.storyboardAwal.storyboard, naskah: o.storyboardAwal.naskah, desainBaru: o.storyboardAwal.desainBaru ?? [], sumber: o.storyboardAwal.sumber}
-      : await tulisCerita(o.ide, o.gaya, daftarDesainPustaka(), (s) => log(s), o.durasi ?? 60);
+    let hasil: {storyboard: Storyboard; naskah: string; desainBaru: DesainKarakter[]; sumber: string};
+    if (o.storyboardAwal) hasil = {storyboard: o.storyboardAwal.storyboard, naskah: o.storyboardAwal.naskah, desainBaru: o.storyboardAwal.desainBaru ?? [], sumber: o.storyboardAwal.sumber};
+    else {
+      // Cukup judul/ide: tulis naskah lengkap (tokoh + pakaian sesuai peran, suara, emosi, hook),
+      // simpan ke naskah/ agar bisa diedit di Penulis Naskah, lalu jadikan storyboard.
+      const n = await tulisNaskah({ide: o.ide, gaya: o.gaya, durasi: o.durasi ?? 60}, log);
+      const arahan = await naskahKeStoryboard(n, log);
+      simpanNaskah({...n, proyek: nama});
+      hasil = {storyboard: arahan.storyboard, naskah: naskahKeMarkdown(n), desainBaru: arahan.desainBaru ?? [], sumber: n.sumber};
+    }
     if (o.voiceNarator) hasil.storyboard.voiceNarator = o.voiceNarator;
     for (const d of hasil.desainBaru) {
       const f = path.join(PUSTAKA, 'karakter', `${d.id}.json`);

@@ -11,11 +11,13 @@ import {adaAI, mesinAI, namaAI, tanyaAI, type PesanAI} from './ai';
 import {ambilJson, tebakGenre, tulisLokal} from './penulis';
 import {daftarDesainPustaka} from './proyek';
 import {PRESET} from '../shared/preset';
+import {GAYA_MUSIK, MUSIK_PER_ID} from '../shared/musik';
 import {SKEMA_DESAIN, latarDariTeks, rancangKarakter, senjataVarianAdat} from '../shared/desainOtomatis';
 import {keadaanBerikut, latarAwal} from '../shared/suasana';
 import {dudukOtomatis, pilihFiguran} from '../shared/figuran';
 import {terapkanDeskripsi} from '../shared/busana';
-import {EMOSI, bacaEmosi, infoEmosi} from '../shared/emosi';
+import {EMOSI, bacaEmosi, infoEmosi, tebakEmosiBaris} from '../shared/emosi';
+import {emosiHook, jenisHook, pasangHook} from '../shared/hook';
 import {SENJATA, daftarSenjataTeks, senjataDisebut, tebakAdat} from '../shared/senjata';
 import {normalisasi, storyboardKosong} from '../shared/storyboard';
 import {AKSI, CUACA, EKSPRESI, GERAK_KAMERA, LATAR, PARTIKEL, PERAN_FIGURAN, PROPERTI, TRANSISI, WAKTU} from '../shared/tipe';
@@ -129,6 +131,15 @@ function rapikanRiset(r: unknown): Naskah['riset'] {
   return {mesin: x.mesin === 'wikipedia' || x.mesin === 'gemini-web' ? x.mesin : 'claude-web', tema: x.tema || undefined, jenis: x.jenis || undefined, judul: String(x.judul ?? ''), ringkasan: String(x.ringkasan ?? ''), sumber};
 }
 
+/** "gamelan-jawa" / "Gamelan Jawa" / "gamelan jawa" → id gaya musik yang dikenal. */
+function cariMusik(m?: unknown): string | undefined {
+  const t = (m ?? '').toString().trim().toLowerCase();
+  if (!t) return undefined;
+  if (MUSIK_PER_ID[t]) return t;
+  const g = GAYA_MUSIK.find((x) => x.nama.toLowerCase() === t || x.id === t.replace(/\s+/g, '-'));
+  return g?.id;
+}
+
 export function normalisasiNaskah(input: Partial<Naskah>): Naskah {
   const kini = new Date().toISOString();
   const tokoh: TokohNaskah[] = [];
@@ -174,6 +185,8 @@ export function normalisasiNaskah(input: Partial<Naskah>): Naskah {
     gaya: input.gaya && PRESET[input.gaya] ? input.gaya : tebakGenre(`${input.ide ?? ''} ${judul}`),
     durasi: rencanaDurasi(Number(input.durasi) || 60).detik,
     nada: input.nada?.toString().trim() || undefined,
+    hook: input.hook?.toString().replace(/["“”]/g, '').trim().slice(0, 90) || undefined,
+    musik: cariMusik(input.musik),
     tokoh,
     baris,
     sumber: input.sumber === 'claude' || input.sumber === 'gemini' || input.sumber === 'lokal' ? input.sumber : 'manual',
@@ -207,10 +220,14 @@ export const teksBalasan = (m: Anthropic.Message) => m.content.map((b) => (b.typ
 
 export const DUNIA_VISUAL = `Dunia visual Kamar Editor (animasi 2D, karakter bersendi) TERBATAS pada:
 - Latar: desa, gua, hutan-bambu, hutan-tropis, puncak (di atas awan), pegunungan (lembah/gunung berapi), istana, pantai, sungai (air terjun), sawah, padang (medan perang), candi, kota, pasar, rumah (dalam ruangan), kuburan, gurun, salju. Waktu: pagi, siang, sore, senja, malam. Cuaca: cerah, terik, berawan, mendung, gerimis, hujan, badai (petir), kabut — sebutkan di catatan bila penting.
-- Properti: pedang tertancap di batu, pedang tergeletak, api unggun, gubuk terbakar, cahaya ilahi/ajaib.
+- Properti: pedang tertancap di batu, pedang tergeletak, api unggun, gubuk terbakar, cahaya ilahi/ajaib, singgasana, lapak.
+- Zaman bebas: kerajaan, dongeng, maupun modern. Profesi modern punya seragam sendiri (polisi, TNI, satpam, pemadam, dokter, perawat, guru, murid, PNS, karyawan kantoran, direktur, kuli bangunan, montir, petani, nelayan, pedagang, koki, ojol, sopir, pilot, astronot, wartawan, programmer, dll.).
+- Kendaraan yang bisa dinaiki: ${KENDARAAN_ID.join(', ')}. Tulis "naik/mengendarai/menunggangi …" agar tokoh tampak menaikinya.
+- Alat kerja yang bisa dipegang: ${ALAT.map((a) => a.id).join(', ')}.
+- Figuran (warga, pengawal, dayang, pasukan, pedagang, penonton) muncul otomatis bila disebut.
 - Ekspresi tokoh: ${EKSPRESI.join(', ')}. Gerakan: ${AKSI.join(', ')}.
 - Efek partikel: ${PARTIKEL.filter((p) => p !== 'tidak-ada').join(', ')}.
-Tulis cerita yang adegannya bisa digambarkan dengan unsur-unsur itu (hindari kota modern, mobil, ponsel, kerumunan besar, monster raksasa).`;
+Tulis cerita yang adegannya bisa digambarkan dengan unsur-unsur itu (hindari monster raksasa & adegan ratusan orang yang harus terlihat satu per satu).`;
 
 function aturanDurasi(r: RencanaDurasi): string {
   const panjang = r.detik > 75;
@@ -218,7 +235,8 @@ function aturanDurasi(r: RencanaDurasi): string {
 - Jumlah baris (= adegan): ${r.adeganMin}–${r.adeganMaks}.
 - Total karakter seluruh "teks" (narasi + dialog): ${r.karakterMin}–${r.karakterMaks}. Hitung sebelum menjawab.
 - Satu baris = satu momen visual, 1–2 kalimat (±40–90 karakter).
-- Baris 1 adalah HOOK 3 detik pertama: pendek, emosional, memancing rasa penasaran. Baris terakhir: penutup + ajakan mengikuti.${
+- Baris 1 adalah HOOK 3 detik pertama (maks ±12 kata): HARUS membuat penonton berhenti menggulir. Pakai salah satu teknik: pertanyaan yang mengusik ("Kenapa tak ada yang berani membuka pintu itu?"), pernyataan mengejutkan, cuplikan momen paling menegangkan dari klimaks (mulai dari tengah aksi), rahasia/larangan ("Jangan pernah…"), atau taruhan nyawa/waktu. JANGAN dibuka dengan "Pada zaman dahulu", "Alkisah", "Halo", atau perkenalan. Jawaban hook baru terungkap di akhir.
+- Baris terakhir: penutup + ajakan mengikuti.${
     panjang
       ? `
 - Alur: hook (±5%) → pengenalan tokoh & dunia (±15%) → masalah (±15%) → konflik bertingkat, minimal 2 rintangan yang makin berat (±35%) → klimaks (±15%) → penyelesaian + kail episode berikutnya (±15%).
@@ -238,10 +256,12 @@ function bentukJson(): string {
 {
   "judul": string (maks 6 kata, memancing klik),
   "gaya": salah satu ${JSON.stringify(Object.keys(PRESET))},
-  "tokoh": [{"id": kebab-case, "nama": string, "peran": string singkat, "deskripsi": "Pakaian: … (warna & jenis: jubah/kebaya/beskap/zirah/sarung…). Aksesoris: … (mahkota/blangkon/peci/ikat kepala/kalung/selendang/senjata adat…). Ciri: usia, rambut, jenggot.", "suara": "gambaran suara: berat/lembut/serak/tegas/ceria, muda/tua"}],
+  "hook": teks layar besar di 3 detik pertama, maks 7 kata, memancing penasaran (boleh berbeda dari baris 1, mis. "DIA TIDAK PERNAH PULANG LAGI"),
+  "musik": salah satu id musik pengiring yang paling cocok dengan suasana & budaya cerita: ${GAYA_MUSIK.map((g) => g.id).join(', ')},
+  "tokoh": [{"id": kebab-case, "nama": string, "peran": string singkat yang menyebut profesi/kedudukan (mis. "polisi lalu lintas", "dokter puskesmas", "raja Majapahit", "nelayan tua"), "deskripsi": "Pakaian: … WAJIB sesuai peran & zaman cerita (warna & jenis: seragam polisi/loreng TNI/jas putih dokter/kemeja & dasi/rompi oranye & helm proyek/kaos/jaket/batik/jubah/kebaya/beskap/zirah/sarung…). Aksesoris: … (topi dinas/baret/helm/caping/kacamata/stetoskop/kalung/mahkota/blangkon/peci/selendang/senjata adat/alat kerja…). Ciri: usia, rambut, jenggot.", "suara": "gambaran suara: berat/lembut/serak/tegas/ceria, muda/tua, laki-laki/perempuan"}],
   "baris": [{"pembicara": "narator" | id tokoh, "teks": string, "catatan": string, "emosi": salah satu ${JSON.stringify(Object.keys(EMOSI))} atau "" bila biasa}]
 }
-Isi "emosi" pada baris yang memang emosional (dialog marah, bisikan, tangisan, narasi mencekam). Emosi mengatur nada suara ElevenLabs & ekspresi wajah.`;
+Isi "emosi" pada SETIAP baris yang punya rasa (dialog marah, bisikan, tangisan, ketakutan, tawa, narasi mencekam/misterius) — termasuk baris hook. Emosi mengatur nada suara ElevenLabs & ekspresi wajah tokoh.`;
 }
 
 function daftarPustaka(pustaka: DesainKarakter[]): string {
@@ -265,6 +285,8 @@ function hasilKeNaskah(j: Partial<Naskah> & {baris?: Array<Partial<BarisNaskah>>
     gaya: o.gaya || j.gaya,
     durasi: r.detik,
     nada: o.nada,
+    hook: j.hook,
+    musik: j.musik,
     tokoh: j.tokoh,
     baris: (j.baris ?? []) as BarisNaskah[],
     sumber,
@@ -318,6 +340,7 @@ Tokoh baru boleh dibuat (id kebab-case baru + deskripsi penampilan).
 ${bentukJson()}`;
   const pesan = [
     `Ide cerita: ${o.ide}`,
+    o.ide.trim().split(/\s+/).length <= 8 ? 'Ide di atas hanya berupa JUDUL: kembangkan sendiri menjadi cerita utuh yang setia pada judul itu — tentukan tokoh (beserta profesi/kedudukan & pakaiannya), tempat, konflik, dan akhir yang memuaskan.' : '',
     `Target durasi: ±${fmtDurasi(r.detik)} (${r.karakterMin}–${r.karakterMaks} karakter, ${r.adeganMin}–${r.adeganMaks} baris).`,
     o.gaya && PRESET[o.gaya] ? `Gaya: ${PRESET[o.gaya].nama} (${o.gaya}).` : 'Gaya: pilih yang paling cocok.',
     o.nada ? `Nada cerita: ${o.nada}.` : '',
@@ -923,7 +946,14 @@ function terapkanEmosi(n: Naskah, h: HasilArahan, log: Log): HasilArahan {
 export async function naskahKeStoryboard(n: Naskah, log: Log): Promise<HasilArahan> {
   if (!n.baris.some((b) => b.teks.trim())) throw new Error('Naskah masih kosong.');
   n = {...n, baris: n.baris.filter((b) => b.teks.trim())};
-  return terapkanEmosi(n, await arahkan(n, log), log);
+  // Baris tanpa emosi → ditebak dari kata & tanda bacanya; baris pertama (hook) selalu bernada memikat.
+  const jenis = jenisHook({gaya: n.gaya, judul: n.judul, ide: n.ide, adegan: n.baris.map((b) => ({narasi: b.teks}))});
+  n.baris = n.baris.map((b, i) => (b.emosi ? b : {...b, emosi: tebakEmosiBaris(b.teks, b.pembicara !== 'narator') ?? (i === 0 ? emosiHook(jenis) : undefined)}));
+  const h = terapkanEmosi(n, await arahkan(n, log), log);
+  pasangHook(h.storyboard, n.hook);
+  if (n.musik && MUSIK_PER_ID[n.musik] && !h.storyboard.musik.gaya) h.storyboard.musik.gaya = n.musik;
+  log(`Hook pembuka: "${h.storyboard.hook ?? ''}" (teks layar + kamera mendekat + hentakan suara).`, 'ok');
+  return h;
 }
 
 async function arahkan(n: Naskah, log: Log): Promise<HasilArahan> {

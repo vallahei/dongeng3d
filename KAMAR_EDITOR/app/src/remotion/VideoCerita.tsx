@@ -74,6 +74,80 @@ const Judul: React.FC<{teks: string; f: number; fps: number}> = ({teks, f, fps})
   );
 };
 
+/**
+ * Hook pembuka: desir singkat → KILAT + teks layar besar menghantam masuk (selaras dengan dentuman
+ * musik/hook.mp3 di detik 0,32), sedikit bergetar, lalu judul kecil muncul di bawahnya.
+ */
+const HookLayar: React.FC<{teks: string; judul: string; f: number; fps: number; batas: number}> = ({teks, judul, f, fps, batas}) => {
+  const hantam = Math.round(fps * 0.32);
+  const g = f - hantam;
+  if (g < 0 || f > batas) return null;
+  const masuk = Math.min(1, g / (fps * 0.18));
+  const skala = 1 + 0.75 * (1 - masuk) ** 2 + (g < fps * 0.18 ? 0 : 0.025 * Math.sin((g / fps) * 3));
+  const getar = g < 8 ? (random(`hk${f}`) - 0.5) * 18 * (1 - g / 8) : 0;
+  const keluar = interpolate(f, [batas - fps * 0.3, batas], [1, 0], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
+  const kilat = interpolate(g, [0, 7], [0.85, 0], {extrapolateRight: 'clamp'});
+  const kata = teks.toUpperCase().split(/\s+/).filter(Boolean);
+  // Sorot 1–2 kata terakhir (biasanya inti rasa penasaran) dengan warna kuning.
+  const sorot = kata.length >= 4 ? 2 : 1;
+  const panjang = teks.length;
+  const besar = panjang <= 18 ? 116 : panjang <= 34 ? 96 : panjang <= 52 ? 82 : 70;
+  const judulMasuk = interpolate(g, [fps * 0.7, fps * 1.0], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
+  return (
+    <AbsoluteFill style={{pointerEvents: 'none'}}>
+      <AbsoluteFill style={{background: 'linear-gradient(180deg, rgba(0,0,0,.62) 0%, rgba(0,0,0,.25) 38%, rgba(0,0,0,0) 55%)', opacity: keluar}} />
+      <div
+        style={{
+          position: 'absolute',
+          top: 215,
+          left: 56,
+          right: 56,
+          textAlign: 'center',
+          opacity: keluar,
+          transform: `translate(${getar}px, ${getar * 0.6}px) scale(${skala}) rotate(-2deg)`,
+          fontFamily: `'Baloo 2', 'Arial Black', sans-serif`,
+          fontWeight: 800,
+          fontSize: besar,
+          lineHeight: 1.04,
+          color: '#fff',
+          WebkitTextStroke: '18px #0b0b0b',
+          paintOrder: 'stroke fill',
+          textShadow: '0 12px 0 rgba(0,0,0,.55)',
+        }}
+      >
+        {kata.map((k, i) => (
+          <span key={i} style={{color: i >= kata.length - sorot ? '#ffd400' : '#fff'}}>
+            {k}
+            {i < kata.length - 1 ? ' ' : ''}
+          </span>
+        ))}
+      </div>
+      {judul && judul.toUpperCase() !== teks.toUpperCase() ? (
+        <div style={{position: 'absolute', top: 96, left: 0, right: 0, textAlign: 'center', opacity: judulMasuk * keluar}}>
+          <span
+            style={{
+              display: 'inline-block',
+              background: 'rgba(10,10,14,.78)',
+              border: '3px solid #ffd400',
+              color: '#ffd400',
+              borderRadius: 999,
+              padding: '6px 26px',
+              fontFamily: `'Baloo 2', 'Arial Black', sans-serif`,
+              fontWeight: 800,
+              fontSize: 40,
+              letterSpacing: 2,
+              textTransform: 'uppercase',
+            }}
+          >
+            {judul}
+          </span>
+        </div>
+      ) : null}
+      {kilat > 0 ? <AbsoluteFill style={{background: '#fff', opacity: kilat}} /> : null}
+    </AbsoluteFill>
+  );
+};
+
 export const VideoCerita: React.FC<PropsVideo> = (props) => {
   const frame = useCurrentFrame();
   const {fps} = useVideoConfig();
@@ -111,7 +185,18 @@ export const VideoCerita: React.FC<PropsVideo> = (props) => {
           fps={fps}
         />
       ) : null}
-      {aktif === 0 ? <Judul teks={sb.judul} f={frame} fps={fps} /> : null}
+      {aktif === 0 ? (
+        sb.hook ? (
+          <HookLayar teks={sb.hook} judul={sb.judul} f={frame} fps={fps} batas={Math.min(props.adegan[0].durasiFrame - 4, Math.round(fps * 3.4))} />
+        ) : (
+          <Judul teks={sb.judul} f={frame} fps={fps} />
+        )
+      ) : null}
+      {props.hookSrc && sb.hook ? (
+        <Sequence from={0} durationInFrames={Math.round(fps * 2.6)} layout="none">
+          <Audio src={props.hookSrc} volume={0.85} />
+        </Sequence>
+      ) : null}
       {props.musikSrc ? <Audio src={props.musikSrc} volume={(f) => props.musikGain[Math.min(props.musikGain.length - 1, f)] ?? 0.2} /> : null}
     </AbsoluteFill>
   );

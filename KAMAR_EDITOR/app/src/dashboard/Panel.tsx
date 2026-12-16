@@ -101,6 +101,10 @@ export const PanelSubtitle: React.FC<{sb: Storyboard; meta: Meta; ubahSb: UbahSb
         <input value={sb.judul} onChange={(e) => ubahSb((x) => ({...x, judul: e.target.value}))} />
       </label>
       <label>
+        Hook pembuka (teks besar + hentakan suara di 3 detik pertama; kosongkan = hanya judul)
+        <input value={sb.hook ?? ''} placeholder="mis. DIA TIDAK PERNAH PULANG LAGI" onChange={(e) => ubahSb((x) => ({...x, hook: e.target.value || undefined}))} />
+      </label>
+      <label>
         Preset gaya
         <select value={sb.gaya} onChange={(e) => ubahSb((x) => ({...x, gaya: e.target.value, subtitle: {...x.subtitle, warnaSorot: meta.preset[e.target.value]?.subtitle.warnaSorot ?? x.subtitle.warnaSorot}}))}>
           {Object.values(meta.preset).map((p) => (
