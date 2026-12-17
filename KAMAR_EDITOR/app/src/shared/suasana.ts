@@ -2,6 +2,7 @@
 // Dipakai sutradara otomatis (lib/naskah.ts) dan tombol "Latar otomatis" di dashboard.
 import type {Cuaca, JenisLatar, Waktu} from './tipe';
 import {latarDariTeks, latarDominan} from './desainOtomatis';
+import {tebakAdat} from './senjata';
 
 export interface Keadaan {
   latar: JenisLatar;
@@ -29,10 +30,29 @@ export const POLA_CUACA: Array<[Cuaca, RegExp]> = [
   ['berawan', /berawan|awan berarak/],
 ];
 
+/** Latar yang cocok dengan zaman/budaya cerita: di kisah Arab kuno (zaman para nabi) desa → kota Arab
+ *  bertembok tanah, istana → balairung raja Arab, sawah/hutan → gurun, dst. */
+export function latarZaman(latar: JenisLatar, adat?: string): JenisLatar {
+  if (adat !== 'arab') return latar;
+  const peta: Partial<Record<JenisLatar, JenisLatar>> = {
+    desa: 'kota-arab',
+    kota: 'kota-arab',
+    pasar: 'kota-arab',
+    istana: 'istana-arab',
+    candi: 'istana-arab',
+    sawah: 'gurun',
+    'hutan-tropis': 'gurun',
+    'hutan-bambu': 'gurun',
+    pegunungan: 'gurun',
+  };
+  return peta[latar] ?? latar;
+}
+
 /** Keadaan adegan berikutnya: yang disebut teks dipakai, sisanya meneruskan adegan sebelumnya. */
-export function keadaanBerikut(teks: string, lama: Keadaan): Keadaan & {dariTeks: {latar: boolean; waktu: boolean; cuaca: boolean}} {
+export function keadaanBerikut(teks: string, lama: Keadaan, adat?: string): Keadaan & {dariTeks: {latar: boolean; waktu: boolean; cuaca: boolean}} {
   const s = teks.toLowerCase();
-  const latarTeks = latarDariTeks(s);
+  const mentah = latarDariTeks(s);
+  const latarTeks = mentah && latarZaman(mentah, adat);
   const latar = latarTeks ?? lama.latar;
 
   const sW = s.replace(/awan (gelap|hitam|kelabu)|langit (gelap|kelabu)|(ruang|kamar|gua|lorong)( yang)? gelap|kegelapan hati/g, '');
@@ -52,15 +72,16 @@ export function keadaanBerikut(teks: string, lama: Keadaan): Keadaan & {dariTeks
 }
 
 /** Latar pembuka cerita: dari judul/ide, atau tempat yang paling sering disebut. */
-export function latarAwal(judul: string, semuaTeks: string[]): JenisLatar {
-  return latarDariTeks(judul) ?? latarDominan(semuaTeks, 'desa');
+export function latarAwal(judul: string, semuaTeks: string[], adat?: string): JenisLatar {
+  return latarZaman(latarDariTeks(judul) ?? latarDominan(semuaTeks, 'desa'), adat);
 }
 
 /** Atur ulang latar, waktu & cuaca semua adegan sekaligus dari narasinya. */
 export function aturSuasana(judul: string, narasi: string[], horor = false): Keadaan[] {
-  let k: Keadaan = {latar: latarAwal(judul, [judul, ...narasi]), waktu: horor ? 'malam' : 'pagi', cuaca: 'cerah'};
+  const adat = tebakAdat([judul, ...narasi].join(' '))?.id;
+  let k: Keadaan = {latar: latarAwal(judul, [judul, ...narasi], adat), waktu: horor ? 'malam' : 'pagi', cuaca: 'cerah'};
   return narasi.map((t) => {
-    const b = keadaanBerikut(t, k);
+    const b = keadaanBerikut(t, k, adat);
     k = {latar: b.latar, waktu: b.waktu, cuaca: b.cuaca};
     return k;
   });

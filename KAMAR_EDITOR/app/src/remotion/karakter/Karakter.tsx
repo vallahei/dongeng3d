@@ -5,6 +5,8 @@ import type {Aksi, DesainKarakter, Ekspresi} from '../../shared/tipe';
 import {GARIS, nada, alfa} from '../warna';
 import {hitungPose, type Lengan, type Kaki, type CaraDuduk} from './pose';
 import {Senjata} from '../efek/Senjata';
+import {SENJATA_PER_ID} from '../../shared/senjata';
+import {Pendar} from '../efek/Pendar';
 
 const RAD = Math.PI / 180;
 const arah = (deg: number): [number, number] => [Math.sin(deg * RAD), Math.cos(deg * RAD)];
@@ -143,6 +145,46 @@ function RambutBelakang({d}: {d: DesainKarakter}) {
         ))}
       </g>
     );
+  if (d.gayaRambut === 'kepang-dua')
+    return (
+      <g>
+        {[-80, 74].map((x) => (
+          <g key={x}>
+            {[0, 1, 2, 3, 4].map((i) => (
+              <ellipse key={i} cx={x + (x < 0 ? -i * 2 : i * 2)} cy={50 + i * 32} rx={19 - i * 1.5} ry={21} fill={d.rambut} stroke={GARIS} strokeWidth={g} />
+            ))}
+            <rect x={x - 12} y={196} width={24} height={10} rx={4} fill={d.bajuAksen} stroke={GARIS} strokeWidth={3} />
+          </g>
+        ))}
+      </g>
+    );
+  if (d.gayaRambut === 'gondrong')
+    return <path d="M -92 -20 C -112 40 -104 100 -84 126 L 64 126 C 90 96 96 40 88 -20 Z" fill={d.rambut} stroke={GARIS} strokeWidth={g} />;
+  if (d.gayaRambut === 'ikal')
+    return (
+      <path
+        d="M -88 -20 C -122 30 -96 70 -114 112 C -104 150 -96 170 -70 204 C -50 190 -30 210 -6 200 C 20 212 40 196 62 204 C 90 176 84 150 100 120 C 90 80 104 40 86 -20 Z"
+        fill={d.rambut}
+        stroke={GARIS}
+        strokeWidth={g}
+        strokeLinejoin="round"
+      />
+    );
+  if (d.gayaRambut === 'kuncir')
+    return (
+      <g>
+        <path d="M -70 -92 Q -150 -80 -142 10 Q -136 70 -110 112 Q -112 40 -96 -20 Q -88 -60 -70 -70 Z" fill={d.rambut} stroke={GARIS} strokeWidth={g} strokeLinejoin="round" />
+        <rect x={-92} y={-100} width={26} height={30} rx={8} fill={d.bajuAksen} stroke={GARIS} strokeWidth={3} transform="rotate(-30 -79 -85)" />
+      </g>
+    );
+  if (d.gayaRambut === 'keriting')
+    return (
+      <g>
+        {[[-84, -10], [-92, 30], [-80, 64], [80, -10], [88, 26]].map(([x, y], i) => (
+          <circle key={i} cx={x} cy={y} r={28} fill={d.rambut} stroke={GARIS} strokeWidth={g} />
+        ))}
+      </g>
+    );
   return null;
 }
 
@@ -176,8 +218,50 @@ function RambutDepan({d, t}: {d: DesainKarakter; t: number}) {
       return (
         <path d="M -94 14 C -106 -92 96 -122 98 -6 C 76 -50 36 -62 2 -58 C -36 -54 -72 -34 -94 14 Z" fill={r} stroke={GARIS} strokeWidth={g} strokeLinejoin="round" />
       );
+    case 'gondrong':
+      return (
+        <g>
+          <path d="M -96 30 C -110 -96 98 -126 100 -4 C 86 -30 64 -50 36 -52 L 26 -26 L 10 -54 C -26 -52 -60 -34 -78 -2 L -84 50 Z" fill={r} stroke={GARIS} strokeWidth={g} strokeLinejoin="round" />
+          <path d="M -40 -92 Q -10 -104 30 -96" stroke={sorot} strokeWidth={6} strokeLinecap="round" fill="none" />
+        </g>
+      );
+    case 'keriting':
+      return (
+        <g>
+          <path d="M -94 14 C -106 -92 96 -122 98 -6 C 76 -50 36 -62 2 -58 C -36 -54 -72 -34 -94 14 Z" fill={r} stroke={GARIS} strokeWidth={g} strokeLinejoin="round" />
+          {Array.from({length: 9}).map((_, i) => {
+            const a = (200 + i * 17.5) * (Math.PI / 180);
+            return <circle key={i} cx={4 + Math.cos(a) * 92} cy={-34 + Math.sin(a) * 82} r={26} fill={r} stroke={GARIS} strokeWidth={g} />;
+          })}
+          {Array.from({length: 5}).map((_, i) => (
+            <path key={i} d={`M ${-56 + i * 30} -96 q 8 -8 14 0`} stroke={sorot} strokeWidth={4} fill="none" />
+          ))}
+        </g>
+      );
+    case 'kuncir':
+      return (
+        <g>
+          <path d="M -94 10 C -106 -96 96 -126 98 -6 C 70 -56 30 -70 -6 -64 C -40 -60 -74 -36 -94 10 Z" fill={r} stroke={GARIS} strokeWidth={g} strokeLinejoin="round" />
+          <path d="M -60 -70 Q -10 -96 50 -80 M -50 -50 Q 0 -78 60 -62" stroke={sorot} strokeWidth={4} fill="none" />
+        </g>
+      );
+    case 'cepak':
+      return (
+        <g>
+          <path d="M -92 4 C -102 -98 96 -118 96 -14 C 70 -78 -56 -88 -92 4 Z" fill={r} stroke={GARIS} strokeWidth={3.5} strokeLinejoin="round" />
+          <path d="M -60 -72 l 4 -6 M -30 -84 l 4 -6 M 0 -90 l 4 -6 M 30 -88 l 4 -6 M 60 -76 l 4 -6" stroke={sorot} strokeWidth={3} />
+        </g>
+      );
+    case 'ikal':
+      return (
+        <g>
+          <path d="M -96 30 C -110 -100 100 -128 100 0 C 80 -36 40 -60 0 -46 C -30 -36 -60 -20 -76 20 Z" fill={r} stroke={GARIS} strokeWidth={g} strokeLinejoin="round" />
+          <path d="M 70 -40 q 22 10 14 34 q -12 -10 -6 -22 M -30 -70 q 20 -14 40 -4" stroke={sorot} strokeWidth={5} fill="none" strokeLinecap="round" />
+        </g>
+      );
     case 'panjang':
     case 'kepang':
+    case 'kepang-dua':
     case 'sanggul':
       return (
         <path d="M -96 30 C -110 -100 100 -128 100 0 C 80 -36 40 -60 0 -46 C -30 -36 -60 -20 -76 20 Z" fill={r} stroke={GARIS} strokeWidth={g} strokeLinejoin="round" />
@@ -189,11 +273,14 @@ function RambutDepan({d, t}: {d: DesainKarakter; t: number}) {
 }
 
 /** Tutup kepala yang menutupi rambut bagian atas (rambut depan cukup digambar di sisi). */
-const TUTUP_RAPAT = ['blangkon', 'peci', 'sorban', 'helm', 'kerudung', 'helm-proyek', 'topi', 'baret', 'topi-dinas', 'topi-koki', 'helm-motor', 'topi-penyihir', 'topi-lebar', 'topi-toga'];
+const TUTUP_RAPAT = ['blangkon', 'peci', 'sorban', 'helm', 'kerudung', 'helm-proyek', 'topi', 'baret', 'topi-dinas', 'topi-koki', 'helm-motor', 'topi-penyihir', 'topi-lebar', 'topi-toga', 'imamah', 'keffiyeh', 'cadar', 'sorban-raja'];
 const tutupRapat = (d: DesainKarakter) => TUTUP_RAPAT.includes(d.tutupKepala ?? 'tidak');
 
+/** Tutup kepala berkain yang menjuntai di belakang kepala (kerudung, cadar, keffiyeh). */
+const KAIN_BELAKANG = ['kerudung', 'cadar', 'keffiyeh'];
+
 function RambutSamping({d}: {d: DesainKarakter}) {
-  if (d.gayaRambut === 'botak' || d.tutupKepala === 'kerudung') return null;
+  if (d.gayaRambut === 'botak' || KAIN_BELAKANG.includes(d.tutupKepala ?? 'tidak')) return null;
   return <path d="M -92 6 Q -98 -30 -84 -50 L -70 -30 Q -80 -10 -80 16 Z" fill={d.rambut} stroke={GARIS} strokeWidth={3.5} strokeLinejoin="round" />;
 }
 
@@ -270,6 +357,60 @@ function TutupKepalaSvg({d, g}: {d: DesainKarakter; g: number}) {
       const c = d.warnaTutup ?? d.bajuAksen;
       return (
         <path d="M -100 40 C -120 -120 116 -130 104 30 Q 92 -60 6 -70 Q -84 -64 -100 40 Z" fill={c} stroke={GARIS} strokeWidth={g} strokeLinejoin="round" />
+      );
+    }
+    case 'imamah': {
+      // sorban lilit (imamah) dengan peci di tengah; ekornya digambar di belakang kepala
+      const c = d.warnaTutup ?? '#f3efe4';
+      const peci = nada(c, c === '#f3efe4' ? -0.08 : 0.2);
+      return (
+        <g>
+          <path d="M -40 -118 Q 4 -170 52 -118 Z" fill={peci} stroke={GARIS} strokeWidth={g} strokeLinejoin="round" />
+          <path d="M -98 -40 C -112 -110 -60 -138 4 -136 C 70 -138 118 -110 104 -40 Q 4 -64 -98 -40 Z" fill={c} stroke={GARIS} strokeWidth={g} strokeLinejoin="round" />
+          <path d="M -96 -60 Q 4 -110 104 -64 M -90 -84 Q 20 -130 98 -90 M -60 -116 Q 30 -100 90 -112" fill="none" stroke={nada(c, -0.18)} strokeWidth={5} />
+          <path d="M -98 -40 Q 4 -64 104 -40 L 100 -26 Q 4 -48 -96 -26 Z" fill={nada(c, -0.06)} stroke={GARIS} strokeWidth={3.5} strokeLinejoin="round" />
+        </g>
+      );
+    }
+    case 'sorban-raja': {
+      // sorban besar raja: lilitan tebal, bros emas bertahta permata & bulu hiasan
+      const c = d.warnaTutup ?? '#f3efe4';
+      return (
+        <g>
+          <path d={`M 66 -128 Q 96 -210 70 -250 Q 116 -200 84 -122 Z`} fill="#f6f1e2" stroke={GARIS} strokeWidth={3.5} strokeLinejoin="round" />
+          <ellipse cx={6} cy={-96} rx={114} ry={72} fill={c} stroke={GARIS} strokeWidth={g} />
+          <path d="M -100 -70 Q 6 -160 108 -94 M -94 -46 Q 10 -130 106 -64 M -70 -130 Q 20 -110 96 -132" fill="none" stroke={nada(c, -0.18)} strokeWidth={6} />
+          <path d="M -104 -60 Q 6 -38 110 -66 L 106 -40 Q 6 -16 -102 -34 Z" fill={nada(c, -0.08)} stroke={GARIS} strokeWidth={g} />
+          <circle cx={70} cy={-106} r={20} fill="#f2c14e" stroke={GARIS} strokeWidth={4} />
+          <circle cx={70} cy={-106} r={10} fill="#c0392b" stroke={GARIS} strokeWidth={2.5} />
+          {[-40, -10, 20].map((x) => <circle key={x} cx={x} cy={-58} r={5} fill="#f2c14e" stroke={GARIS} strokeWidth={2} />)}
+        </g>
+      );
+    }
+    case 'keffiyeh': {
+      // kain kepala (keffiyeh/ghutrah) dengan igal (tali hitam melingkar)
+      const c = d.warnaTutup ?? '#f3efe4';
+      const corak = d.warnaTutup ? nada(c, -0.35) : '#b5383a';
+      return (
+        <g>
+          <path d="M -104 30 C -122 -122 114 -132 108 24 Q 96 -58 6 -66 Q -86 -60 -104 30 Z" fill={c} stroke={GARIS} strokeWidth={g} strokeLinejoin="round" />
+          <g opacity={0.65} stroke={corak} strokeWidth={3} strokeDasharray="6 8">
+            <path d="M -84 -20 Q 6 -84 94 -22 M -66 -58 Q 6 -100 82 -60 M -98 10 Q -84 -40 -66 -70" fill="none" />
+          </g>
+          <path d="M -98 -56 Q 6 -100 102 -58" fill="none" stroke="#1e1e22" strokeWidth={11} strokeLinecap="round" />
+          <path d="M -96 -38 Q 6 -80 104 -40" fill="none" stroke="#1e1e22" strokeWidth={9} strokeLinecap="round" />
+        </g>
+      );
+    }
+    case 'cadar': {
+      // kerudung + penutup wajah (niqab): hanya mata yang terlihat
+      const c = d.warnaTutup ?? '#1e1e22';
+      return (
+        <g>
+          <path d="M -100 40 C -120 -120 116 -130 104 30 Q 92 -60 6 -70 Q -84 -64 -100 40 Z" fill={c} stroke={GARIS} strokeWidth={g} strokeLinejoin="round" />
+          <path d="M -88 18 Q 16 30 96 12 L 94 84 Q 54 140 4 142 Q -56 130 -84 74 Z" fill={nada(c, 0.06)} stroke={GARIS} strokeWidth={g} strokeLinejoin="round" />
+          <path d="M -60 60 Q 16 76 80 58" fill="none" stroke={nada(c, 0.2)} strokeWidth={3} opacity={0.7} />
+        </g>
       );
     }
     case 'helm-proyek': {
@@ -401,6 +542,29 @@ function Kacamata({warna}: {warna: string}) {
   );
 }
 
+function Jenggot({jenis, warna, mulut, t, g}: {jenis: string; warna: string; mulut: number; t: number; g: number}) {
+  const m = mulut * 18;
+  const ayun = Math.sin(t * 2) * 4;
+  if (jenis === 'runcing')
+    return <path d={`M -14 ${70 + m} Q 16 ${82 + m} 48 ${68 + m} Q 42 ${112 + m} ${20 + ayun} ${158 + m} Q 0 ${112 + m} -14 ${70 + m} Z`} fill={warna} stroke={GARIS} strokeWidth={g * 0.8} strokeLinejoin="round" />;
+  if (jenis === 'lebat')
+    return (
+      <g>
+        <path d={`M -82 6 Q -86 128 ${18 + ayun} ${160 + m} Q 100 126 94 16 Q 84 70 64 ${70 + m} Q 16 ${86 + m} -30 ${70 + m} Q -62 64 -82 6 Z`} fill={warna} stroke={GARIS} strokeWidth={g} strokeLinejoin="round" />
+        <path d={`M -40 ${100 + m} q 10 20 0 34 M 10 ${110 + m} q 10 20 0 34 M 56 ${96 + m} q 8 18 0 30`} stroke={nada(warna, 0.18)} strokeWidth={4} fill="none" />
+      </g>
+    );
+  // pendek: jenggot rapi menutup rahang
+  return <path d={`M -72 28 Q -64 104 16 ${116 + m * 0.6} Q 84 104 90 28 Q 76 68 50 ${72 + m} Q 16 ${82 + m} -20 ${72 + m} Q -56 64 -72 28 Z`} fill={warna} stroke={GARIS} strokeWidth={g * 0.8} strokeLinejoin="round" />;
+}
+
+function Kumis({jenis, warna}: {jenis: string; warna: string}) {
+  if (jenis === 'tipis') return <path d="M -6 44 Q 16 36 40 44" fill="none" stroke={warna} strokeWidth={7} strokeLinecap="round" />;
+  if (jenis === 'melintang')
+    return <path d="M -30 34 Q -20 52 0 46 Q 16 38 32 46 Q 52 52 62 34 Q 58 62 32 56 Q 16 50 0 56 Q -26 62 -30 34 Z" fill={warna} stroke={GARIS} strokeWidth={3} strokeLinejoin="round" />;
+  return <path d="M -14 50 Q -4 30 16 38 Q 36 30 48 50 Q 32 56 16 48 Q 0 56 -14 50 Z" fill={warna} stroke={GARIS} strokeWidth={3} strokeLinejoin="round" />;
+}
+
 function Kepala({d, ekspresi, mulut, kedip, g, t}: {d: DesainKarakter; ekspresi: Ekspresi; mulut: number; kedip: number; g: number; t: number}) {
   const [ai, ao] = ALIS[ekspresi];
   const ryMata = ekspresi === 'terkejut' || ekspresi === 'takut' ? 22 : ekspresi === 'marah' || ekspresi === 'licik' ? 16 : 19;
@@ -410,11 +574,22 @@ function Kepala({d, ekspresi, mulut, kedip, g, t}: {d: DesainKarakter; ekspresi:
   const kibar = Math.sin(t * 6) * 8;
   return (
     <g>
-      {d.tutupKepala === 'kerudung' ? (
-        <path d="M -104 -20 Q -130 120 -90 200 L 100 200 Q 128 120 104 -20 Z" fill={nada(d.warnaTutup ?? d.bajuAksen, -0.1)} stroke={GARIS} strokeWidth={g} />
+      {d.tutupKepala === 'kerudung' || d.tutupKepala === 'cadar' ? (
+        <path d="M -104 -20 Q -130 120 -90 200 L 100 200 Q 128 120 104 -20 Z" fill={nada(d.warnaTutup ?? (d.tutupKepala === 'cadar' ? '#1e1e22' : d.bajuAksen), -0.1)} stroke={GARIS} strokeWidth={g} />
+      ) : d.tutupKepala === 'keffiyeh' ? (
+        <path
+          d={`M -106 -10 Q -138 110 ${-104 + kibar * 0.4} 196 L 10 196 Q 36 150 66 108 Q 96 60 100 0 Z`}
+          fill={nada(d.warnaTutup ?? '#f3efe4', -0.08)}
+          stroke={GARIS}
+          strokeWidth={g}
+          strokeLinejoin="round"
+        />
       ) : (
         <RambutBelakang d={d} />
       )}
+      {d.tutupKepala === 'imamah' || d.tutupKepala === 'sorban-raja' ? (
+        <path d={`M -96 -50 Q -124 40 ${-112 + kibar * 0.5} 150 L ${-80 + kibar * 0.5} 154 Q -90 40 -74 -40 Z`} fill={nada(d.warnaTutup ?? '#f3efe4', -0.1)} stroke={GARIS} strokeWidth={g} strokeLinejoin="round" />
+      ) : null}
       {/* telinga (sisi belakang) */}
       <ellipse cx={-84} cy={8} rx={14} ry={20} fill={d.kulit} stroke={GARIS} strokeWidth={g} />
       <circle cx={0} cy={0} r={90} fill={d.kulit} stroke={GARIS} strokeWidth={g} />
@@ -452,6 +627,8 @@ function Kepala({d, ekspresi, mulut, kedip, g, t}: {d: DesainKarakter; ekspresi:
         </g>
       ) : null}
       {d.jenggot === 'tipis' ? <path d="M -50 60 Q 16 110 80 56" fill="none" stroke={nada(d.rambut, -0.1)} strokeWidth={10} strokeLinecap="round" opacity={0.85} /> : null}
+      {d.jenggot && ['pendek', 'lebat', 'runcing'].includes(d.jenggot) ? <Jenggot jenis={d.jenggot} warna={nada(d.rambut, -0.05)} mulut={mulut} t={t} g={g} /> : null}
+      {d.kumis && d.kumis !== 'tidak' && d.jenggot !== 'panjang' && !d.topeng ? <Kumis jenis={d.kumis} warna={nada(d.rambut, -0.08)} /> : null}
       {tutupRapat(d) ? <RambutSamping d={d} /> : <RambutDepan d={d} t={t} />}
       <TutupKepalaSvg d={d} g={g} />
       {d.ikatKepala && !tutupRapat(d) ? (
@@ -478,10 +655,28 @@ function Bawahan({d, g, t, gerak, duduk}: {d: DesainKarakter; g: number; t: numb
       </g>
     );
   }
-  if (d.pakaian !== 'jubah' && d.pakaian !== 'kain') return null;
+  const arab = d.pakaian === 'gamis' || d.pakaian === 'abaya' || d.pakaian === 'bisht';
+  if (d.pakaian !== 'jubah' && d.pakaian !== 'kain' && !arab) return null;
   const ayun = Math.sin(t * 6) * 10 * gerak;
-  const warna = d.pakaian === 'jubah' ? d.baju : d.celana;
-  const panjang = d.pakaian === 'jubah' ? 128 : 118;
+  const warna = d.pakaian === 'jubah' || d.pakaian === 'gamis' || d.pakaian === 'abaya' ? d.baju : d.celana;
+  const panjang = d.pakaian === 'jubah' ? 128 : arab ? 142 : 118;
+  if (arab && !duduk) {
+    const lebar = d.pakaian === 'abaya' ? 106 : 92;
+    return (
+      <g>
+        <path d={`M -74 -10 L ${-lebar + ayun} ${panjang} Q 0 ${panjang + 12} ${lebar + ayun} ${panjang} L 74 -10 Z`} fill={warna} stroke={GARIS} strokeWidth={g} strokeLinejoin="round" />
+        <path d={`M 10 -10 L ${12 + ayun * 0.5} ${panjang + 6}`} stroke={nada(warna, -0.2)} strokeWidth={4} />
+        {d.pakaian === 'abaya' ? <path d={`M ${-lebar + ayun + 4} ${panjang - 4} Q 0 ${panjang + 8} ${lebar + ayun - 4} ${panjang - 4}`} fill="none" stroke={d.bajuAksen} strokeWidth={7} /> : null}
+        {d.pakaian === 'bisht' ? (
+          <g>
+            <path d={`M -76 -10 L ${-104 + ayun} ${panjang - 6} L ${-30 + ayun} ${panjang - 2} L -24 -10 Z`} fill={d.baju} stroke={GARIS} strokeWidth={g} strokeLinejoin="round" />
+            <path d={`M 76 -10 L ${104 + ayun} ${panjang - 6} L ${44 + ayun} ${panjang - 2} L 34 -10 Z`} fill={nada(d.baju, -0.08)} stroke={GARIS} strokeWidth={g} strokeLinejoin="round" />
+            <path d={`M -24 -10 L ${-30 + ayun} ${panjang - 2} M 34 -10 L ${44 + ayun} ${panjang - 2}`} stroke={d.bajuAksen} strokeWidth={8} />
+          </g>
+        ) : null}
+      </g>
+    );
+  }
   if (duduk) {
     // kain menutup pangkuan lalu jatuh di depan lutut
     return (
@@ -708,14 +903,70 @@ function PakaianModern({d, g}: {d: DesainKarakter; g: number}) {
   );
 }
 
-function Badan({d, g, napas}: {d: DesainKarakter; g: number; napas: number}) {
+/** Gamis, abaya & bisht (jubah luar berlis emas) — busana Arab. */
+function PakaianArab({d, g}: {d: DesainKarakter; g: number}) {
+  const p = d.pakaian;
+  const gelap = nada(p === 'bisht' ? d.celana : d.baju, -0.3);
+  return (
+    <g>
+      <path d="M -24 -180 Q 0 -160 24 -180" fill={d.kulit} stroke={gelap} strokeWidth={5} />
+      {p === 'abaya' ? (
+        <path d="M 4 -166 L 6 14" stroke={d.bajuAksen} strokeWidth={7} />
+      ) : (
+        <g>
+          <path d="M 2 -166 L 2 -104" stroke={gelap} strokeWidth={3.5} />
+          {[-150, -134, -118].map((y) => <circle key={y} cx={2} cy={y} r={3.5} fill={gelap} />)}
+        </g>
+      )}
+      {p === 'bisht' ? (
+        <g>
+          <path d="M -54 -172 Q -70 -90 -76 14 L -24 14 Q -22 -90 -20 -178 Z" fill={d.baju} stroke={GARIS} strokeWidth={g} strokeLinejoin="round" />
+          <path d="M 54 -172 Q 70 -90 76 14 L 34 14 Q 30 -90 24 -178 Z" fill={nada(d.baju, -0.08)} stroke={GARIS} strokeWidth={g} strokeLinejoin="round" />
+          <path d="M -20 -178 Q -22 -90 -24 14 M 24 -178 Q 30 -90 34 14" fill="none" stroke={d.bajuAksen} strokeWidth={8} />
+          <path d="M -40 -186 Q 0 -200 40 -186" fill="none" stroke={d.bajuAksen} strokeWidth={8} strokeLinecap="round" />
+        </g>
+      ) : null}
+    </g>
+  );
+}
+
+/** Senjata bersarung yang tersandang di pinggang (pedang Arab, keris, golok, …). */
+function SenjataPinggang({id, dihunus, sabuk, g}: {id: string; dihunus: boolean; sabuk: string; g: number}) {
+  const s = SENJATA_PER_ID[id];
+  if (!s || ['tombak', 'trisula', 'busur', 'sumpit', 'perisai', 'kapak'].includes(s.bentuk)) return null;
+  const pendek = ['keris', 'badik', 'rencong', 'kerambit', 'piso'].includes(s.bentuk);
+  const lengkung = ['saif', 'klewang', 'golok', 'mandau', 'celurit'].includes(s.bentuk);
+  const kulit = '#4a2a18';
+  const emas = s.warna?.hiasan ?? '#e0b245';
+  const ujung = pendek ? 'M 22 -72 Q -6 -20 -30 20' : lengkung ? 'M 22 -72 Q -24 10 -70 92 Q -80 108 -94 102' : 'M 22 -72 L -66 104';
+  return (
+    <g>
+      <rect x={-72} y={-80} width={144} height={14} rx={6} fill={sabuk} stroke={GARIS} strokeWidth={3} />
+      <path d={ujung} fill="none" stroke={GARIS} strokeWidth={24} strokeLinecap="round" />
+      <path d={ujung} fill="none" stroke={kulit} strokeWidth={16} strokeLinecap="round" />
+      <path d={ujung} fill="none" stroke={emas} strokeWidth={16} strokeDasharray={pendek ? '10 60 10 400' : '10 70 10 50 12 400'} />
+      {!dihunus ? (
+        <g transform="translate(26 -76) rotate(-128)">
+          <rect x={-22} y={-8} width={44} height={14} rx={5} fill={emas} stroke={GARIS} strokeWidth={3} />
+          <path d="M -8 -6 L -8 -54 Q 0 -64 8 -54 L 8 -6 Z" fill={s.warna?.gagang ?? '#3a2418'} stroke={GARIS} strokeWidth={3} />
+          <circle cx={0} cy={-58} r={8} fill={emas} stroke={GARIS} strokeWidth={2.5} />
+        </g>
+      ) : null}
+    </g>
+  );
+}
+
+function Badan({d, g, napas, dipegang}: {d: DesainKarakter; g: number; napas: number; dipegang?: string}) {
   const modern = MODERN.includes(d.pakaian ?? 'baju');
+  const arab = d.pakaian === 'gamis' || d.pakaian === 'abaya' || d.pakaian === 'bisht';
   return (
     <g transform={`scale(1 ${napas})`}>
       <rect x={-15} y={-196} width={30} height={30} fill={d.kulit} stroke={GARIS} strokeWidth={g} />
-      <path d={TORSO} fill={d.baju} stroke={GARIS} strokeWidth={g} strokeLinejoin="round" />
+      <path d={TORSO} fill={d.pakaian === 'bisht' ? d.celana : d.baju} stroke={GARIS} strokeWidth={g} strokeLinejoin="round" />
       <path d="M -54 -172 Q -70 -90 -76 14 L -30 14 Q -40 -90 -30 -178 Z" fill="#000" opacity={0.12} />
-      {modern ? (
+      {arab ? (
+        <PakaianArab d={d} g={g} />
+      ) : modern ? (
         <PakaianModern d={d} g={g} />
       ) : (
         <g>
@@ -745,6 +996,7 @@ function Badan({d, g, napas}: {d: DesainKarakter; g: number; napas: number}) {
           <circle cx={0} cy={-136} r={9} fill={d.kalung} stroke={GARIS} strokeWidth={3} />
         </g>
       ) : null}
+      {d.pinggang ? <SenjataPinggang id={d.pinggang} dihunus={dipegang === d.pinggang} sabuk={d.sabuk} g={g} /> : null}
       {d.lencana ? <path d="M -40 -150 l 10 -6 l 10 6 l 0 12 l -10 8 l -10 -8 Z" fill={d.lencana} stroke={GARIS} strokeWidth={2.5} strokeLinejoin="round" /> : null}
       {d.gantungan && d.gantungan !== 'tidak' ? <Gantungan jenis={d.gantungan} /> : null}
       {d.tambalan ? (
@@ -772,6 +1024,31 @@ function Aura({kuat, warna, t}: {kuat: number; warna: string; t: number}) {
         </radialGradient>
       </defs>
       <ellipse cx={0} cy={-280} rx={260 + Math.sin(t * 5) * 14} ry={360 + Math.sin(t * 4) * 16} fill={`url(#${id})`} />
+    </g>
+  );
+}
+
+/**
+ * Nabi, rasul & malaikat tidak digambar wujudnya: hadir sebagai cahaya (nur) yang lembut.
+ * Ucapannya tetap terdengar; cahaya berdenyut pelan saat ia berbicara.
+ */
+function Nur({t, seed, bicara}: {t: number; seed: number; bicara: number}) {
+  const denyut = 1 + Math.sin(t * 1.6 + seed) * 0.05 + bicara * 0.12;
+  return (
+    <g>
+      <ellipse cx={0} cy={0} rx={150} ry={22} fill="#fff6c8" opacity={0.35} />
+      <path d="M -70 -900 L 70 -900 L 130 0 L -130 0 Z" fill="#fff8d8" opacity={0.12} />
+      <Pendar cx={0} cy={-260} rx={300 * denyut} ry={420 * denyut} warna="#ffe9a0" op={0.55} />
+      <Pendar cx={0} cy={-280} rx={150 * denyut} ry={220 * denyut} warna="#fffbea" op={0.8} />
+      {Array.from({length: 12}).map((_, i) => {
+        const a = (i / 12) * Math.PI * 2 + t * 0.25;
+        const r1 = 120;
+        const r2 = 260 + 30 * Math.sin(t * 2 + i);
+        return <line key={i} x1={Math.cos(a) * r1} y1={-280 + Math.sin(a) * r1 * 1.3} x2={Math.cos(a) * r2} y2={-280 + Math.sin(a) * r2 * 1.3} stroke="#fff4c0" strokeWidth={8} strokeLinecap="round" opacity={0.35 + 0.2 * Math.sin(t * 3 + i)} />;
+      })}
+      {Array.from({length: 10}).map((_, i) => (
+        <circle key={i} cx={Math.sin(t * 0.8 + i * 2.1) * 140} cy={-120 - ((t * 50 + i * 47) % 380)} r={5 + (i % 3) * 2} fill="#fffbe0" opacity={0.7} />
+      ))}
     </g>
   );
 }
@@ -826,7 +1103,7 @@ export const Karakter: React.FC<PropsKarakter> = ({desain: d, ekspresi, aksi, t,
         </g>
       ) : null}
       <g transform={`translate(0 ${hipY}) rotate(${p.badan})`}>
-        <Badan d={d} g={g} napas={p.napas} />
+        <Badan d={d} g={g} napas={p.napas} dipegang={dipegang} />
         <g transform={`translate(4 ${-180 * p.napas}) rotate(${p.kepala}) translate(6 -86)`}>
           <Kepala d={d} ekspresi={ekspresi} mulut={mulut} kedip={kedip} g={g} t={t} />
         </g>
@@ -838,6 +1115,7 @@ export const Karakter: React.FC<PropsKarakter> = ({desain: d, ekspresi, aksi, t,
     </g>
   );
 
+  if (d.cahaya) return <Nur t={t} seed={seed} bicara={mulut} />;
   const skalaBayangan = Math.max(0.4, 1 + Math.min(0, p.naik) / 220);
   return (
     <g>

@@ -31,7 +31,7 @@ export type Transisi = (typeof TRANSISI)[number];
 export const PARTIKEL = ['tidak-ada', 'debu', 'api', 'salju', 'cahaya', 'daun', 'hujan', 'kunang', 'energi'] as const;
 export type Partikel = (typeof PARTIKEL)[number];
 
-export const LATAR = ['desa', 'gua', 'hutan-bambu', 'puncak', 'istana', 'pantai', 'padang', 'candi', 'hutan-tropis', 'pegunungan', 'kota', 'sawah', 'sungai', 'pasar', 'rumah', 'kuburan', 'gurun', 'salju'] as const;
+export const LATAR = ['desa', 'gua', 'hutan-bambu', 'puncak', 'istana', 'pantai', 'padang', 'candi', 'hutan-tropis', 'pegunungan', 'kota', 'sawah', 'sungai', 'pasar', 'rumah', 'kuburan', 'gurun', 'salju', 'kota-arab', 'kabah', 'istana-arab'] as const;
 export type JenisLatar = (typeof LATAR)[number];
 
 export const WAKTU = ['pagi', 'siang', 'sore', 'senja', 'malam'] as const;
@@ -52,20 +52,25 @@ export const KENDARAAN_ID = [
 ] as const;
 export type JenisKendaraan = (typeof KENDARAAN_ID)[number];
 
-export const PROPERTI = ['pedang-batu', 'pedang-tergeletak', 'api-unggun', 'gubuk-terbakar', 'cahaya-ilahi', 'singgasana', 'payung-kebesaran', 'lapak', ...KENDARAAN_ID] as const;
+export const PROPERTI = ['pedang-batu', 'pedang-tergeletak', 'api-unggun', 'gubuk-terbakar', 'cahaya-ilahi', 'singgasana', 'payung-kebesaran', 'lapak', 'berhala-batu', 'berhala-emas', 'berhala-kayu', 'deretan-berhala', 'pohon-kurma', ...KENDARAAN_ID] as const;
 export type JenisProperti = (typeof PROPERTI)[number];
 
 export const TUTUP_KEPALA = [
   'tidak', 'mahkota', 'blangkon', 'caping', 'peci', 'sorban', 'helm', 'kerudung',
   // profesi modern & dongeng
   'helm-proyek', 'topi', 'baret', 'topi-dinas', 'topi-koki', 'helm-motor', 'topi-penyihir', 'topi-perawat', 'topi-lebar', 'helm-astronot', 'topi-toga',
+  // Arab kuno / Timur Tengah
+  'imamah', 'keffiyeh', 'cadar', 'sorban-raja',
 ] as const;
 export type TutupKepala = (typeof TUTUP_KEPALA)[number];
-export const PAKAIAN = ['baju', 'jubah', 'kain', 'zirah', 'kemeja', 'batik', 'jas', 'seragam', 'loreng', 'kaos', 'jaket', 'rompi', 'jas-lab', 'celemek'] as const;
+export const PAKAIAN = ['baju', 'jubah', 'kain', 'zirah', 'kemeja', 'batik', 'jas', 'seragam', 'loreng', 'kaos', 'jaket', 'rompi', 'jas-lab', 'celemek', 'gamis', 'bisht', 'abaya'] as const;
 /** Benda yang tergantung di leher/dada. */
 export const GANTUNGAN = ['tidak', 'stetoskop', 'kamera', 'peluit', 'kartu'] as const;
 export type JenisPakaian = (typeof PAKAIAN)[number];
-export const GAYA_RAMBUT = ['acak', 'ikat', 'panjang', 'botak', 'kepang', 'sanggul', 'pendek'] as const;
+export const GAYA_RAMBUT = ['acak', 'ikat', 'panjang', 'botak', 'kepang', 'sanggul', 'pendek', 'gondrong', 'keriting', 'kuncir', 'ikal', 'kepang-dua', 'cepak'] as const;
+export type GayaRambut = (typeof GAYA_RAMBUT)[number];
+export const JENGGOT = ['tidak', 'tipis', 'pendek', 'lebat', 'runcing', 'panjang'] as const;
+export const KUMIS = ['tidak', 'tipis', 'tebal', 'melintang'] as const;
 
 /** Desain karakter bersendi (disimpan di pustaka/karakter/*.json). */
 export interface DesainKarakter {
@@ -74,8 +79,9 @@ export interface DesainKarakter {
   deskripsi?: string;
   kulit: string;
   rambut: string;
-  gayaRambut: 'acak' | 'ikat' | 'panjang' | 'botak' | 'kepang' | 'sanggul' | 'pendek';
-  jenggot?: 'tidak' | 'panjang' | 'tipis';
+  gayaRambut: GayaRambut;
+  jenggot?: (typeof JENGGOT)[number];
+  kumis?: (typeof KUMIS)[number];
   baju: string;
   bajuAksen: string;
   celana: string;
@@ -88,6 +94,9 @@ export interface DesainKarakter {
   kalung?: string; // warna kalung/perhiasan, kosong = tidak ada
   selendang?: string; // warna selendang/sampur, kosong = tidak ada
   senjata?: string; // senjata adat bawaan tokoh (id di shared/senjata.ts)
+  pinggang?: string; // senjata bersarung yang tersandang di pinggang (id di shared/senjata.ts)
+  /** Tokoh yang tidak boleh digambar wujudnya (nabi, rasul, malaikat): tampil sebagai cahaya. */
+  cahaya?: boolean;
   adat?: string; // suku/budaya tokoh (id di shared/senjata.ts)
   topeng?: boolean; // penutup wajah bawah (bandit)
   tambalan?: boolean; // baju bertambal (miskin)

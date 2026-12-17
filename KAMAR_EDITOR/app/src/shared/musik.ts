@@ -57,6 +57,8 @@ export const GAYA_MUSIK: GayaMusik[] = [
   {id: 'saronen-madura', nama: 'Saronen Madura', kelompok: 'suku', adat: 'madura', deskripsi: 'Tiupan saronen nyaring & kendang semangat.', skala: 'pelog', tempo: 116, instrumen: ['sarune', 'gamelan'], drum: 'kendang', padat: 0.7},
   {id: 'talempong-minang', nama: 'Talempong Minang', kelompok: 'suku', adat: 'minangkabau', deskripsi: 'Gong kecil talempong bersahutan & saluang.', skala: 'pentatonik', tempo: 104, instrumen: ['talempong', 'suling'], drum: 'gondang', padat: 0.75, ostinato: true},
   {id: 'gondang-batak', nama: 'Gondang Batak', kelompok: 'suku', adat: 'batak', deskripsi: 'Taganing bertalu & sarune Batak yang melengking.', skala: 'mayor', tempo: 110, instrumen: ['sarune', 'gong'], drum: 'gondang', padat: 0.6},
+  {id: 'gurun-arab', nama: 'Gurun Arab (Hijaz)', kelompok: 'suku', adat: 'arab', deskripsi: 'Petikan gambus/oud bertangga nada hijaz, tiupan ney & tepukan rebana — kisah para nabi, negeri Arab kuno.', skala: 'hijaz', tempo: 88, instrumen: ['gambus', 'suling', 'pad'], drum: 'marwas', padat: 0.55},
+  {id: 'renungan-arab', nama: 'Renungan Hijaz', kelompok: 'suku', adat: 'arab', deskripsi: 'Oud pelan & dengung lembut bertangga hijaz, tanpa gendang — hikmah, doa, wahyu.', skala: 'hijaz', tempo: 62, instrumen: ['gambus', 'pad'], drum: 'tidak', padat: 0.32},
   {id: 'zapin-melayu', nama: 'Zapin Melayu', kelompok: 'suku', adat: 'melayu', deskripsi: 'Petikan gambus & tepukan marwas bernuansa Melayu.', skala: 'hijaz', tempo: 100, instrumen: ['gambus', 'pad'], drum: 'marwas', padat: 0.6},
   {id: 'rapai-aceh', nama: 'Rapai Aceh', kelompok: 'suku', adat: 'aceh', deskripsi: 'Rebana rapai menghentak & serune kalee.', skala: 'hijaz', tempo: 112, instrumen: ['sarune', 'dengung'], drum: 'rapai', padat: 0.5},
   {id: 'sape-dayak', nama: 'Sape Dayak', kelompok: 'suku', adat: 'dayak', deskripsi: 'Petikan sape berulang yang menghipnotis, alam Kalimantan.', skala: 'pentatonik', tempo: 92, instrumen: ['sape', 'dengung'], drum: 'tidak', padat: 0.7, ostinato: true},
@@ -102,7 +104,7 @@ export function pilihMusikOtomatis(teks: string, gayaVisual: string, adat?: stri
   for (const [k, v] of Object.entries(skor)) if (v > maks) [suasana, maks] = [k, v];
   // Cerita bernuansa budaya kuat (bukan horor/perang/menegangkan) → alunan musik sukunya.
   if (adat && !['horor', 'perang', 'menegangkan'].includes(suasana)) {
-    const suku = GAYA_MUSIK.find((m) => m.adat === adat);
+    const suku = adat === 'arab' && ['sedih', 'hangat', 'misteri'].includes(suasana) ? MUSIK_PER_ID['renungan-arab'] : GAYA_MUSIK.find((m) => m.adat === adat);
     if (suku) return suku;
   }
   return MUSIK_PER_ID[suasana] ?? MUSIK_PER_ID.santai;

@@ -8,6 +8,8 @@ import {Pendar} from './Pendar';
 import {Singgasana, PayungKebesaran, LapakDagang} from './Singgasana';
 import {Kendaraan} from './Kendaraan';
 import {KENDARAAN_PER_ID} from '../../shared/kendaraan';
+import {Berhala, DeretanBerhala} from './Berhala';
+import {Kurma, PALET} from '../latar/Latar';
 
 function Api({t, s = 1, seed = 0}: {t: number; s?: number; seed?: number}) {
   const f = (k: number) => Math.sin(t * (9 + k) + seed + k) * 0.12 + 1;
@@ -88,6 +90,16 @@ export const Properti: React.FC<{jenis: JenisProperti; t: number}> = ({jenis, t}
           <PayungKebesaran t={t} />
         </g>
       );
+    case 'berhala-batu':
+      return <Berhala jenis="batu" t={t} />;
+    case 'berhala-emas':
+      return <Berhala jenis="emas" t={t} />;
+    case 'berhala-kayu':
+      return <Berhala jenis="kayu" t={t} />;
+    case 'deretan-berhala':
+      return <DeretanBerhala t={t} />;
+    case 'pohon-kurma':
+      return <Kurma x={0} y={0} s={1} p={PALET.siang} t={t} seed={11} />;
     case 'lapak':
       return (
         <g transform="scale(1.4)">

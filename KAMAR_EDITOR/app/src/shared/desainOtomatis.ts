@@ -5,6 +5,7 @@ import type {DesainKarakter, JenisLatar} from './tipe';
 import {PAKAIAN, TUTUP_KEPALA} from './tipe';
 import {tebakProfesi, profesiDariKonteks, terapkanProfesi, PROFESI} from './profesi';
 import {ALAT} from './alat';
+import {nada} from '../remotion/warna';
 import {ADAT_PER_ID, SENJATA_PER_ID, senjataDisebut, senjataTokoh, tebakAdat, type Adat} from './senjata';
 
 function hash(s: string): number {
@@ -44,7 +45,7 @@ export type Arketipe =
 
 const R = (re: string) => new RegExp(`\\b(${re})`, 'gi');
 export const POLA: Array<[Arketipe, RegExp]> = [
-  ['roh', R('roh|hantu|arwah|siluman|jin|genderuwo|kuntilanak|penunggu|makhluk gaib|dewa|dewi|bidadari|peri\\b')],
+  ['roh', R('roh|hantu|arwah|siluman|jin\\b|genderuwo|kuntilanak|penunggu|makhluk gaib|dewa\\b|dewi\\b|bidadari|peri\\b')],
   ['penjahat', R('penjahat|perampok|bandit|begal|pencuri|penyamun|bajak laut|perompak|pembunuh|preman|musuh|antagonis|jahat')],
   ['ratu', R('ratu|permaisuri|maharani|baginda ratu')],
   ['raja', R('raja|prabu|sultan|baginda|maharaja|sri baginda|sunan amangkurat|kaisar')],
@@ -231,9 +232,119 @@ export function rancangKarakter(nama: string, petunjuk = '', id?: string, kontek
     d.deskripsi = d.deskripsi?.replace(/\)\.$/, `, ${profesi.nama}).`);
   }
   if (perempuan) d.jenggot = 'tidak';
-  terapkanAdat(d, arketipe, adatCerita ?? tebakAdat(`${nama} ${petunjuk}`), `${petunjuk} ${konteks}`, Boolean(profesi && profesi.kelompok !== 'dongeng'));
+  const modern = Boolean(profesi && profesi.kelompok !== 'dongeng');
+  const adat = adatCerita ?? tebakAdat(`${nama} ${petunjuk}`);
+  terapkanAdat(d, arketipe, adat, `${petunjuk} ${konteks}`, modern);
+  const kunoArab = !profesi || ['dongeng', 'tani, laut & pasar', 'jasa & seni', 'pendidikan'].includes(profesi.kelompok);
+  if (adat?.id === 'arab' && kunoArab) terapkanArab(d, arketipe, {perempuan, tua, anak}, acak(hash(`${d.id}|arab`)), `${petunjuk} ${konteks}`);
+  if (tokohCahaya(nama, petunjukAsli, adat?.id === 'arab')) {
+    d.cahaya = true;
+    d.deskripsi = 'Nabi/rasul/malaikat: tidak digambar wujudnya, tampil sebagai cahaya.';
+  }
   if (d.tutupKepala === 'tidak') delete d.tutupKepala;
   return d;
+}
+
+/** Nabi, rasul & malaikat tidak digambar wujudnya (tampil sebagai cahaya). */
+const NAMA_CAHAYA = /\b(nabi|rasul|rasulullah|rasullullah|malaikat|jibril|jibrail|mikail|mikal|israfil|izrail|izroil|ruhul qudus|ar-?ruh)\b/i;
+const PERAN_CAHAYA = /^\s*(seorang |sang |para |utusan |ia |dia )?(nabi|rasul|rasulullah|malaikat)\b|\b(adalah|sebagai|menjadi) (seorang |sang )?(nabi|rasul|malaikat)\b/i;
+const BUKAN_CAHAYA = /\b(sahabat|pengikut|umat|istri|isteri|paman|bibi|putri|putra|anak|cucu|keluarga|musuh|penentang|pembenci|kaum|pendusta|nabi palsu|mengaku nabi)\b/i;
+export function tokohCahaya(nama: string, peran = '', zamanArab = false): boolean {
+  if (/nabi palsu|mengaku (sebagai )?nabi/i.test(`${nama} ${peran}`)) return false;
+  if (NAMA_CAHAYA.test(nama) && !BUKAN_CAHAYA.test(nama)) return true;
+  if (zamanArab && /^(nabi |rasulullah |sayyidina )?muhammad( saw| s\.a\.w\.?| shallallahu.*)?$/i.test(nama.trim())) return true;
+  return PERAN_CAHAYA.test(peran) && !BUKAN_CAHAYA.test(peran.split(/[,.;]/)[0]);
+}
+
+const WARNA_GAMIS = ['#efe6d2', '#e2d4b4', '#cbb48a', '#a8885e', '#7a6248', '#f3efe4', '#8a7a62', '#5f6e7a', '#6b4e36'];
+const WARNA_ABAYA = ['#1e1e24', '#2e2a3a', '#4a3a2e', '#3a2a3e', '#24323e', '#5a3a2a'];
+const WARNA_KAIN_KEPALA = ['#f3efe4', '#f3efe4', '#e8dcc0', '#2a2a2e', '#6b4e36', '#1f3a2e'];
+
+/** Busana Arab kuno (zaman para nabi): gamis, imamah/keffiyeh, abaya & cadar, bisht raja, pedang di pinggang. */
+function terapkanArab(d: DesainKarakter, arketipe: Arketipe, o: {perempuan: boolean; tua: boolean; anak: boolean}, r: () => number, teks: string) {
+  if (d.tembus) return; // roh/jin tetap transparan bercahaya
+  const pria = !o.perempuan;
+  delete d.ikatKepala;
+  delete d.selendang;
+  d.sepatu = pilih(['#6b4a2e', '#5a3a22', '#8a6a44'], r);
+  if (pria) {
+    d.pakaian = 'gamis';
+    d.baju = pilih(WARNA_GAMIS, r);
+    d.bajuAksen = nada(d.baju, -0.3);
+    d.celana = nada(d.baju, -0.12);
+    d.tutupKepala = pilih(['imamah', 'imamah', 'keffiyeh', 'sorban'] as const, r);
+    d.warnaTutup = pilih(WARNA_KAIN_KEPALA, r);
+    d.gayaRambut = pilih(['pendek', 'gondrong', 'keriting', 'ikal', 'cepak'] as const, r);
+    if (!o.anak) {
+      d.jenggot = o.tua ? pilih(['panjang', 'lebat'] as const, r) : pilih(['pendek', 'lebat', 'runcing', 'tipis', 'pendek'] as const, r);
+      d.kumis = pilih(['tipis', 'tebal', 'tebal', 'melintang'] as const, r);
+      if (d.jenggot === 'panjang') delete d.kumis;
+    }
+  } else {
+    d.pakaian = 'abaya';
+    d.baju = pilih(WARNA_ABAYA, r);
+    d.bajuAksen = pilih(['#c9a441', '#8a1f2b', '#3a5a7a', '#e8dcc0'], r);
+    d.celana = d.baju;
+    d.gayaRambut = pilih(['panjang', 'ikal', 'kepang-dua', 'sanggul'] as const, r);
+    if (!o.anak) {
+      d.tutupKepala = r() < 0.3 ? 'cadar' : 'kerudung';
+      d.warnaTutup = d.tutupKepala === 'cadar' ? '#1e1e22' : pilih(['#1e1e24', '#e8dcc0', '#4a3a5a', '#6b4a3a', '#f3efe4'], r);
+    } else d.tutupKepala = 'tidak';
+  }
+  switch (arketipe) {
+    case 'raja':
+    case 'pangeran':
+      // raja/pembesar Quraisy penyembah berhala: bisht berlis emas, sorban bertahta permata, kalung emas
+      Object.assign(d, {
+        pakaian: 'bisht',
+        baju: pilih(['#3a1a4a', '#5a1424', '#1a2a4a', '#2a1a12', '#14324a'], r),
+        bajuAksen: '#f2c14e',
+        celana: pilih(['#f3efe4', '#efe6d2'], r),
+        tutupKepala: 'sorban-raja',
+        warnaTutup: pilih(['#f3efe4', '#7a1f3d', '#1f3a5a', '#2a2a2e'], r),
+        kalung: '#f2c14e',
+        sabuk: '#c9a441',
+        jubahBesar: '',
+        pinggang: arketipe === 'raja' ? 'pedang-raja-arab' : 'pedang-arab',
+      });
+      if (!o.tua) Object.assign(d, {jenggot: 'lebat', kumis: 'tebal'});
+      break;
+    case 'ratu':
+    case 'putri':
+      Object.assign(d, {pakaian: 'abaya', baju: pilih(['#5a1424', '#3a1a4a', '#14324a', '#2a4a3a'], r), bajuAksen: '#f2c14e', kalung: '#f2c14e', tutupKepala: 'kerudung', warnaTutup: pilih(['#e8dcc0', '#7a1f3d', '#2a2a2e'], r)});
+      break;
+    case 'patih':
+    case 'saudagar':
+      Object.assign(d, {pakaian: r() < 0.5 ? 'bisht' : 'gamis', bajuAksen: '#d9a441', kalung: arketipe === 'saudagar' ? '#f2c14e' : d.kalung, sabuk: '#6b4a2e'});
+      if ((d.pakaian as string) === 'bisht') Object.assign(d, {baju: pilih(['#4a3020', '#2a2a2e', '#5a4a2a', '#3a2a40'], r), celana: '#efe6d2'});
+      if (pria) d.pinggang = 'pedang-arab';
+      break;
+    case 'prajurit':
+      Object.assign(d, {tutupKepala: pilih(['keffiyeh', 'imamah', 'helm'] as const, r), sabuk: '#5a3a22', pinggang: 'pedang-arab'});
+      if ((d.tutupKepala as string) === 'helm') d.warnaTutup = '#9aa3ad';
+      d.pakaian = /zirah|baju besi|perang|pertempuran|badar|uhud|khandaq/i.test(teks) || r() < 0.4 ? 'zirah' : 'gamis';
+      if (d.pakaian === 'zirah') d.bajuAksen = '#a8a08a';
+      break;
+    case 'pendekar':
+      Object.assign(d, {tutupKepala: pilih(['keffiyeh', 'imamah'] as const, r), sabuk: '#5a3a22', pinggang: 'pedang-arab'});
+      break;
+    case 'penjahat':
+      Object.assign(d, {baju: pilih(['#2a2a2e', '#3a2a22', '#22302a'], r), tutupKepala: 'keffiyeh', warnaTutup: '#2a2a2e', sabuk: '#3a2418', pinggang: 'khanjar'});
+      d.celana = nada(d.baju, -0.1);
+      break;
+    case 'ulama':
+    case 'pertapa':
+      if (pria) Object.assign(d, {baju: pilih(['#f3efe4', '#efe6d2', '#e2d4b4'], r), tutupKepala: 'imamah', warnaTutup: pilih(['#f3efe4', '#1e1e22', '#2d6a4f'], r)});
+      if (pria && arketipe === 'pertapa') d.jenggot = 'panjang';
+      break;
+    case 'petani':
+    case 'nelayan':
+      d.tambalan = true;
+      if (pria && r() < 0.5) d.tutupKepala = 'keffiyeh';
+      break;
+  }
+  if (d.pakaian === 'zirah' || d.pakaian === 'gamis') d.celana = d.pakaian === 'zirah' ? '#3a2a1a' : d.celana;
+  if (d.senjata && !['pedang-arab', 'pedang-raja-arab', 'tombak-arab', 'khanjar', 'perisai-arab', 'busur-panah'].includes(d.senjata)) d.senjata = SENJATA_PER_ID[d.senjata]?.bentuk === 'tombak' ? 'tombak-arab' : 'pedang-arab';
 }
 
 /** Sesuaikan busana & senjata dengan suku/budaya cerita (iket Sunda, udeng Bali, peci Melayu, dst.). */
@@ -270,6 +381,9 @@ export function senjataVarianAdat(id: string, adat: Adat | undefined): string {
 
 // ───────── Latar dari teks ─────────
 export const POLA_LATAR: Array<[JenisLatar, RegExp]> = [
+  ['kabah', /(ka'?bah|kakbah|baitullah|masjidil haram|\bthawaf|\btawaf)/i],
+  ['istana-arab', /(istana|balairung|singgasana) (raja |penguasa |kaisar )?(arab|quraisy|namrud|namrudz|firaun|fir'aun|abrahah|yaman|persia|romawi)|istana (namrud|firaun|fir'aun|abrahah)/i],
+  ['kota-arab', /\b(mekah|makkah|madinah|yatsrib|thaif|taif|quraisy|jahiliyah|jahiliah|kota arab|kampung arab|badui|kabilah|bani hasyim|abu jahal|abu lahab)\b/i],
   ['gua', /\b(gua|goa|terowongan|liang)\b/i],
   ['kuburan', /\b(kuburan|makam|pemakaman|nisan|kubur|dikubur|liang lahat|pocong|kuntilanak)\b/i],
   ['candi', /\b(candi|kuil|pura|petilasan|prasasti|arca|pertapaan|biara|vihara|keramat|altar|pemujaan)\b/i],
@@ -277,7 +391,7 @@ export const POLA_LATAR: Array<[JenisLatar, RegExp]> = [
   ['rumah', /\b(kamar|dapur|ranjang|tempat tidur|ruang tamu|ruangan|bilik|lemari|di dalam rumah|dalam rumah|masuk rumah|jendela|pintu kamar|lantai)\b/i],
   ['pasar', /\b(pasar|pedagang|berdagang|lapak|warung|dagangan|berjualan|pembeli)\b/i],
   ['kota', /\b(kota|perkotaan|jalan raya|gedung|apartemen|kantor|mobil|motor|lampu jalan|metropolitan|jakarta|surabaya|bandung|batavia|stasiun|sekolah|kampus|toko|trotoar)\b/i],
-  ['gurun', /\b(gurun|padang pasir|unta|oase|sahara|jazirah arab|mekah|makkah|madinah)\b/i],
+  ['gurun', /\b(gurun|padang pasir|unta|oase|sahara|jazirah arab)\b/i],
   ['salju', /\b(salju|bersalju|musim dingin|membeku|beku|kutub|badai salju)\b/i],
   ['pantai', /\b(pantai|laut|lautan|samudra|samudera|kapal|perahu|berlayar|pelabuhan|ombak|dermaga|teluk|nelayan|selat|bahtera|armada)\b/i],
   ['sungai', /\b(sungai|air terjun|curug|danau|telaga|sendang|jeram|rakit|tepi sungai|hulu|hilir)\b/i],

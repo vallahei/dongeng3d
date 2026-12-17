@@ -74,21 +74,22 @@ export function pilihFiguran(a: Pick<Adegan, 'narasi' | 'latar' | 'waktu' | 'kar
     if (/pengawal|penjaga|dikawal/.test(s)) tambah('pengawal');
     return [...hasil].map(([peran, jumlah]) => ({peran, jumlah}));
   }
-  if (perang && !['istana', 'rumah'].includes(a.latar)) tambah('pasukan', /ribuan|besar|seluruh|bala ?tentara|armada/.test(s) ? 8 : 6);
-  if (a.latar === 'istana') {
+  const istana = a.latar === 'istana' || a.latar === 'istana-arab';
+  if (perang && !istana && a.latar !== 'rumah') tambah('pasukan', /ribuan|besar|seluruh|bala ?tentara|armada/.test(s) ? 8 : 6);
+  if (istana) {
     tambah('pengawal');
     if (bangsawan || RE.takhta.test(s)) tambah('dayang');
     if (RE.sidang.test(s)) tambah('pejabat');
   } else if (RE.kerajaan.test(s) && bangsawan && a.latar !== 'rumah') tambah('pengawal');
   if (RE.pengawal.test(s) && !hasil.has('pasukan')) tambah('pengawal');
   if (RE.dayang.test(s)) tambah('dayang');
-  if (bangsawan && a.latar !== 'istana' && a.latar !== 'rumah' && !perang) tambah('pengawal');
-  if (a.latar === 'pasar') {
+  if (bangsawan && !istana && a.latar !== 'rumah' && !perang) tambah('pengawal');
+  if (a.latar === 'pasar' || (a.latar === 'kota-arab' && !malam && !perang)) {
     tambah('pedagang');
     tambah('warga', 3);
   }
   if (a.latar === 'kota' && !malam) tambah('warga', 3);
-  if (RE.warga.test(s) && a.latar !== 'istana') tambah('warga', malam ? 3 : 4);
+  if (RE.warga.test(s) && !istana) tambah('warga', malam ? 3 : 4);
   if ((a.latar === 'sawah' && !malam) || RE.petani.test(s)) tambah('petani');
   if (RE.santri.test(s)) tambah('santri');
   if (RE.penonton.test(s)) tambah('penonton');
@@ -115,7 +116,7 @@ function dudukOtomatisMentah(a: Pick<Adegan, 'narasi' | 'latar' | 'karakter'>, d
   const bergerak = RE.bergerak.test(s);
   // singgasana
   const takhtaDisebut = RE.takhta.test(s);
-  if ((a.latar === 'istana' && !bergerak) || takhtaDisebut) {
+  if (((a.latar === 'istana' || a.latar === 'istana-arab') && !bergerak) || takhtaDisebut) {
     let terbaik = -1;
     let pangkat = 0;
     a.karakter.forEach((k, i) => {
@@ -130,7 +131,7 @@ function dudukOtomatisMentah(a: Pick<Adegan, 'narasi' | 'latar' | 'karakter'>, d
     }
   }
   if (RE.bersila.test(s) && a.karakter[0] && diam(a.karakter[0])) hasil[0] = 'lantai';
-  else if (RE.duduk.test(s) && a.karakter[0] && diam(a.karakter[0])) hasil[0] = ['rumah', 'istana', 'kota'].includes(a.latar) ? 'kursi' : 'lantai';
+  else if (RE.duduk.test(s) && a.karakter[0] && diam(a.karakter[0])) hasil[0] = ['rumah', 'istana', 'istana-arab', 'kota'].includes(a.latar) ? 'kursi' : 'lantai';
   return hasil;
 }
 
@@ -186,6 +187,13 @@ export function desainFiguran(peran: PeranFiguran, i: number, adat?: string, mod
   if (peran === 'santri') Object.assign(d, {tutupKepala: 'peci', warnaTutup: '#1c1c22', jenggot: 'tidak', rambut: '#1a1210', pakaian: 'baju', baju: ['#f3efe4', '#e8e2d0', '#d9e4d0', '#cfe0ef', '#f3efe4'][v]});
   if (peran === 'pejabat') Object.assign(d, {pakaian: 'kain', senjata: undefined});
   if (peran === 'warga' || peran === 'penonton' || peran === 'pedagang') d.senjata = undefined;
+  if (adat === 'arab' && !modern) {
+    // figuran zaman para nabi: gamis, abaya, imamah/keffiyeh
+    if (peran === 'dayang') Object.assign(d, {pakaian: 'abaya', baju: ['#5a1424', '#3a1a4a', '#14324a', '#2a4a3a', '#4a3a2e'][v], bajuAksen: '#f2c14e', celana: '#2a2a2e', tutupKepala: v % 2 ? 'cadar' : 'kerudung', warnaTutup: ['#e8dcc0', '#1e1e22', '#7a1f3d', '#1e1e22', '#f3efe4'][v], selendang: undefined});
+    if (peran === 'petani') Object.assign(d, {tutupKepala: 'keffiyeh', warnaTutup: '#e8dcc0'});
+    if (peran === 'santri') Object.assign(d, {pakaian: 'gamis', baju: ['#f3efe4', '#efe6d2', '#e2d4b4', '#f3efe4', '#d8c8a8'][v], celana: '#d8c8a8', tutupKepala: 'imamah', warnaTutup: ['#f3efe4', '#1e1e22', '#2d6a4f', '#f3efe4', '#6b4e36'][v]});
+    if (peran === 'pejabat') Object.assign(d, {pakaian: 'bisht', baju: ['#2a1a12', '#3a2a40', '#14324a', '#4a3020', '#2a2a2e'][v], bajuAksen: '#d9a441', celana: '#efe6d2'});
+  }
   if (modern && (peran === 'warga' || peran === 'penonton')) {
     // warga zaman sekarang: kaos / kemeja / jaket, tanpa atribut kerajaan
     for (const k of ['kalung', 'selendang', 'ikatKepala', 'tambalan', 'topeng', 'senjata'] as const) delete d[k];
@@ -214,11 +222,12 @@ export function tataFiguran(
   duduk: CaraDuduk[] = [],
 ): FiguranTampil[] {
   const hasil: FiguranTampil[] = [];
-  const adat = a.karakter.map((k) => desain[k.id]?.adat).find(Boolean);
-  const modern = a.latar === 'kota' || a.karakter.some((k) => {
+  const latarArab = ['kota-arab', 'kabah', 'istana-arab'].includes(a.latar ?? '');
+  const adat = a.karakter.map((k) => desain[k.id]?.adat).find(Boolean) ?? (latarArab ? 'arab' : undefined);
+  const modern = a.latar === 'kota' || (!latarArab && adat !== 'arab' && a.karakter.some((k) => {
     const p = desain[k.id]?.profesi;
     return Boolean(p && PROFESI_PER_ID[p] && PROFESI_PER_ID[p].kelompok !== 'dongeng' && !['petani', 'nelayan', 'peternak'].includes(p));
-  });
+  }));
   const iTakhta = duduk.indexOf('singgasana');
   const cx = iTakhta >= 0 ? a.karakter[iTakhta].x : 0.5;
   const arahUtama = a.karakter[0]?.menghadap ?? 'kanan';

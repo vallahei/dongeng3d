@@ -208,7 +208,7 @@ export const AdeganView: React.FC<{
               <g key={`${k.id}-${i}`} transform={`translate(${x} ${(k.y ?? 0.86) * H}) scale(${s * balik} ${s})`}>
                 {k.duduk === 'singgasana' ? (
                   <g transform="scale(0.82 1)">
-                    <Singgasana t={t} />
+                    <Singgasana t={t} arab={d.adat === 'arab' || ['kota-arab', 'kabah', 'istana-arab'].includes(a.latar)} />
                   </g>
                 ) : k.duduk === 'kursi' ? (
                   <Kursi />

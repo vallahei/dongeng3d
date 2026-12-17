@@ -1,6 +1,6 @@
 import React, {useEffect, useRef, useState} from 'react';
 import type {DesainKarakter, Storyboard} from '../shared/tipe';
-import {GAYA_RAMBUT, GANTUNGAN, PAKAIAN, TUTUP_KEPALA} from '../shared/tipe';
+import {GAYA_RAMBUT, GANTUNGAN, JENGGOT, KUMIS, PAKAIAN, TUTUP_KEPALA} from '../shared/tipe';
 import {ALAT} from '../shared/alat';
 import {PROFESI, PROFESI_PER_ID, terapkanProfesi} from '../shared/profesi';
 import {api, type DataProyek, type Meta, type Status, type Voice} from './api';
@@ -339,7 +339,8 @@ export const PanelPustaka: React.FC<{meta: Meta}> = ({meta}) => {
           </div>
           <div className="dua">
             <Pilih label="Gaya rambut" nilai={edit.gayaRambut} opsi={[...GAYA_RAMBUT]} ubah={(v) => setEdit({...edit, gayaRambut: v as DesainKarakter['gayaRambut']})} />
-            <Pilih label="Jenggot" nilai={edit.jenggot ?? 'tidak'} opsi={['tidak', 'tipis', 'panjang']} ubah={(v) => setEdit({...edit, jenggot: v as DesainKarakter['jenggot']})} />
+            <Pilih label="Jenggot" nilai={edit.jenggot ?? 'tidak'} opsi={[...JENGGOT]} ubah={(v) => setEdit({...edit, jenggot: v as DesainKarakter['jenggot']})} />
+            <Pilih label="Kumis" nilai={edit.kumis ?? 'tidak'} opsi={[...KUMIS]} ubah={(v) => setEdit({...edit, kumis: v === 'tidak' ? undefined : (v as DesainKarakter['kumis'])})} />
           </div>
           <div className="dua">
             <Pilih label="Tutup kepala" nilai={edit.tutupKepala ?? 'tidak'} opsi={[...TUTUP_KEPALA]} ubah={(v) => setEdit({...edit, tutupKepala: v === 'tidak' ? undefined : (v as DesainKarakter['tutupKepala'])})} />
@@ -356,7 +357,7 @@ export const PanelPustaka: React.FC<{meta: Meta}> = ({meta}) => {
                   const d = {...edit};
                   let n = 7;
                   const r = () => ((n = (n * 48271) % 2147483647) % 1000) / 1000;
-                  terapkanProfesi(d, p, {perempuan: ['panjang', 'sanggul', 'kepang'].includes(d.gayaRambut) || d.tutupKepala === 'kerudung', tua: d.jenggot === 'panjang', anak: (d.tinggi ?? 1) < 0.85, r, teks: p.nama});
+                  terapkanProfesi(d, p, {perempuan: ['panjang', 'sanggul', 'kepang', 'kepang-dua', 'ikal'].includes(d.gayaRambut) || d.tutupKepala === 'kerudung' || d.tutupKepala === 'cadar', tua: d.jenggot === 'panjang', anak: (d.tinggi ?? 1) < 0.85, r, teks: p.nama});
                   setEdit(d);
                 }}
               >
@@ -399,6 +400,7 @@ export const PanelPustaka: React.FC<{meta: Meta}> = ({meta}) => {
             </label>
           </div>
           <PilihSenjata meta={meta} label="Senjata bawaan tokoh" kosong="Tanpa senjata" nilai={edit.senjata ?? 'tidak'} ubah={(v) => setEdit({...edit, senjata: v === 'tidak' ? undefined : v})} />
+          <PilihSenjata meta={meta} label="Senjata di pinggang (bersarung)" kosong="Tidak ada" nilai={edit.pinggang ?? 'tidak'} ubah={(v) => setEdit({...edit, pinggang: v === 'tidak' ? undefined : v})} />
           <div className="empat">
             {WARNA_KARAKTER.map(([k, l]) => (
               <label key={k}>
@@ -419,6 +421,9 @@ export const PanelPustaka: React.FC<{meta: Meta}> = ({meta}) => {
             </label>
             <label className="centang">
               <input type="checkbox" checked={Boolean(edit.tembus)} onChange={(e) => setEdit({...edit, tembus: e.target.checked})} /> Roh
+            </label>
+            <label className="centang" title="Untuk nabi, rasul & malaikat: wujudnya tidak digambar, tampil sebagai cahaya (suaranya tetap terdengar)">
+              <input type="checkbox" checked={Boolean(edit.cahaya)} onChange={(e) => setEdit({...edit, cahaya: e.target.checked || undefined})} /> Tampil sebagai cahaya
             </label>
             <label className="centang">
               <input type="checkbox" checked={Boolean(edit.kalung)} onChange={(e) => setEdit({...edit, kalung: e.target.checked ? '#f2c14e' : undefined})} /> Kalung emas

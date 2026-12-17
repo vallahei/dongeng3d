@@ -165,6 +165,18 @@ function bentuk(s: DataSenjata, t: number): React.ReactNode {
           <path d="M -4 160 l 10 8 M -4 196 l 10 8" stroke="#c9b07a" strokeWidth={5} />
         </g>
       );
+    case 'saif':
+      // pedang Arab melengkung (saif/scimitar): pelindung tangan lurus, bilah melebar ke ujung
+      return (
+        <g>
+          <Gagang warna={gagang} hiasan={hiasan} panjang={62} />
+          <path d="M -40 24 L 40 24 L 36 38 L -36 38 Z" fill={hiasan} stroke={GARIS} strokeWidth={g} strokeLinejoin="round" />
+          <circle cx={-40} cy={31} r={7} fill={hiasan} stroke={GARIS} strokeWidth={3} />
+          <circle cx={40} cy={31} r={7} fill={hiasan} stroke={GARIS} strokeWidth={3} />
+          <path d="M -10 40 L 10 40 Q 22 150 56 236 Q 72 270 66 290 Q 34 274 18 240 Q -6 160 -10 40 Z" fill={bilah} stroke={GARIS} strokeWidth={g} strokeLinejoin="round" />
+          <path d="M -2 50 Q 8 150 40 236" stroke={nada(bilah, -0.22)} strokeWidth={3} fill="none" />
+        </g>
+      );
     case 'perisai':
       return (
         <g transform="rotate(-90) translate(-40 -40)">

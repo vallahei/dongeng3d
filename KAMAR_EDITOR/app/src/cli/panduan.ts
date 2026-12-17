@@ -5,14 +5,14 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import {ROOT as AKAR} from '../lib/jalur';
-import {svgLatar, svgSenjata, svgTokohKerja, svgAlat, svgKendaraan} from '../lib/aset';
+import {svgLatar, svgSenjata, svgTokohKerja, svgAlat, svgKendaraan, svgKarakter} from '../lib/aset';
 import {PROFESI, terapkanProfesi} from '../shared/profesi';
 import {ALAT} from '../shared/alat';
 import {KENDARAAN} from '../shared/kendaraan';
 import {LATAR, CUACA, EKSPRESI, AKSI, GERAK_KAMERA, TRANSISI, PARTIKEL, PROPERTI, type JenisLatar} from '../shared/tipe';
 import {POLA_LATAR, POLA} from '../shared/desainOtomatis';
 import {POLA_WAKTU, POLA_CUACA} from '../shared/suasana';
-import {ADAT, SENJATA, SENJATA_PER_ID} from '../shared/senjata';
+import {ADAT, ADAT_PER_ID, SENJATA, SENJATA_PER_ID} from '../shared/senjata';
 import {GAYA_MUSIK, KATA_MUSIK} from '../shared/musik';
 import {PRESET} from '../shared/preset';
 import {EMOSI} from '../shared/emosi';
@@ -87,6 +87,9 @@ const NAMA_LATAR: Record<JenisLatar, string> = {
   kuburan: 'Kuburan (nisan, pohon kamboja, kabut)',
   gurun: 'Gurun pasir (bukit pasir, kurma, tenda)',
   salju: 'Salju (gunung putih, pinus bersalju, butiran salju)',
+  'kota-arab': 'Kota Arab kuno (rumah tanah liat, kurma, sumur, gentong)',
+  kabah: "Ka'bah di lembah Makkah (dikelilingi rumah tanah & bukit cadas)",
+  'istana-arab': 'Balairung raja Arab kuno (pilar batu, tirai, anglo api, berhala)',
 };
 const NAMA_WAKTU: Record<string, string> = {pagi: '🌅 Pagi', siang: '☀️ Siang', sore: '🌇 Sore', senja: '🌆 Senja (matahari terbenam)', malam: '🌙 Malam'};
 const NAMA_CUACA: Record<string, string> = {cerah: '☀️ Cerah', terik: '🔥 Terik / panas menyengat', berawan: '⛅ Berawan', mendung: '☁️ Mendung', gerimis: '🌦 Gerimis', hujan: '🌧 Hujan', badai: '⛈ Badai petir', kabut: '🌫 Berkabut'};
@@ -194,6 +197,35 @@ const profesiKartu = PROFESI.map((pr, i) => {
   return `<div class="kartu cari"><img loading="lazy" src="${dataUri(svgTokohKerja(d))}" alt=""><div><h4>${esc(pr.nama)} <small>${esc(pr.kelompok)}</small></h4><p>${esc(pr.busana)}</p>${chip(kata(pr.kunci).slice(0, 10))}</div></div>`;
 }).join('\n');
 const contohTukang = rancangKarakter('Andi', 'lelaki muda', 'contoh-alat');
+
+// ── Kisah para nabi & Arab kuno ──
+const tokohArab: Array<[string, string, string]> = [
+  ['Raja Namrud', 'raja penyembah berhala', 'Raja penyembah berhala: bisht berlis emas, sorban raja bertahta permata, kalung emas, pedang di pinggang'],
+  ['Abu Lahab', 'pembesar Quraisy, saudagar kaya', 'Pembesar Quraisy: bisht di atas gamis, sorban, jenggot lebat'],
+  ['Prajurit Quraisy', 'prajurit', 'Prajurit: keffiyeh/imamah, zirah atau gamis, pedang Arab di pinggang, tombak'],
+  ['Pemuda Quraisy', 'pemuda', 'Warga lelaki: gamis, keffiyeh dengan igal'],
+  ['Kakek Badui', 'kakek tua', 'Orang tua: gamis, imamah berekor, jenggot panjang'],
+  ['Gadis Makkah', 'gadis', 'Perempuan: abaya & cadar'],
+  ['Hindun', 'istri pembesar Quraisy, ratu', 'Bangsawan perempuan: abaya berlis emas, kerudung, kalung'],
+  ['Perampok Gurun', 'perampok', 'Penjahat: keffiyeh gelap menutup wajah, khanjar di pinggang'],
+];
+const kartuArab = tokohArab
+  .map(([n, p, ket]) => {
+    const d = rancangKarakter(n, p, `contoh-arab-${n}`, '', ADAT_PER_ID.arab);
+    return `<div class="kartu cari"><img loading="lazy" src="${dataUri(svgKarakter(d))}" alt=""><div><h4>${esc(n)}</h4><p>${esc(ket)}</p></div></div>`;
+  })
+  .join('\n');
+const nurContoh = rancangKarakter('Nabi Ibrahim', 'nabi', 'contoh-nabi');
+const latarArabKartu = (['kota-arab', 'kabah', 'istana-arab'] as const)
+  .map((j) => `<div class="kartu cari"><img loading="lazy" src="${dataUri(svgLatar(j, j === 'istana-arab' ? 'malam' : 'sore'))}" alt=""><div><h4>${esc(NAMA_LATAR[j])}</h4><code>${j}</code></div></div>`)
+  .join('\n');
+const rambutKartu = ([['gondrong', 'tipis', 'tebal'], ['keriting', 'lebat', 'tebal'], ['kuncir', 'runcing', 'melintang'], ['ikal', 'tidak', 'tidak'], ['kepang-dua', 'tidak', 'tidak'], ['cepak', 'pendek', 'tipis']] as const)
+  .map(([g, j, k], i) => {
+    const d = rancangKarakter(i >= 3 && i < 5 ? 'Sari' : 'Andi', i >= 3 && i < 5 ? 'perempuan muda' : 'lelaki dewasa', `contoh-rambut-${g}`);
+    Object.assign(d, {gayaRambut: g, jenggot: j, kumis: k, tutupKepala: undefined, ikatKepala: undefined});
+    return `<div class="kartu cari"><img loading="lazy" src="${dataUri(svgKarakter(d))}" alt=""><div><h4>Rambut ${g}</h4><p>jenggot ${j} · kumis ${k}</p></div></div>`;
+  })
+  .join('\n');
 const alatBaris = ALAT.map((a) => `<tr class="cari"><td><img loading="lazy" style="width:96px;height:92px" src="${dataUri(svgAlat(contohTukang, a.id))}" alt=""></td><td><b>${esc(a.nama)}</b><br><code>${a.id}</code><br><small>${esc(a.kelompok)}</small></td><td>${chip(kata(a.kunci))}</td><td>${a.kerja ? chip(kata(a.kerja)) : '—'}</td></tr>`).join('\n');
 const NAMA_JENIS = {darat: '🚗 Darat', air: '⛵ Air', udara: '✈️ Udara', hewan: '🐎 Tunggangan hewan', dongeng: '🐉 Dongeng'} as const;
 const contohPenumpang = rancangKarakter('Raka', 'pemuda desa', 'contoh-penumpang');
@@ -244,7 +276,7 @@ footer{color:var(--redup);text-align:center;font-size:13px;padding:20px}
 <nav>
 <a href="#mulai">🚀 Mulai cepat</a><a href="#update">🔄 Update tanpa kehilangan proyek</a><a href="#naskah">✍️ Menulis naskah yang "dimengerti"</a>
 <a href="#gemini">✨ Naskah dari Gemini</a><a href="#emosi">🎭 Emosi & suara tokoh</a><a href="#hapus">🗑 Pindah & hapus video</a>
-<a href="#latar">🏞 Latar (${LATAR.length})</a><a href="#waktu">🌦 Waktu & cuaca</a><a href="#tokoh">🎭 Tokoh & pakaian</a><a href="#panggung">👑 Panggung: figuran & singgasana</a><a href="#profesi">👷 Profesi & seragam (${PROFESI.length})</a><a href="#alat">🛠 Alat kerja (${ALAT.length})</a><a href="#kendaraan">🚗 Kendaraan & tunggangan (${KENDARAAN.length})</a><a href="#adat">⚔️ Budaya & senjata adat</a>
+<a href="#latar">🏞 Latar (${LATAR.length})</a><a href="#waktu">🌦 Waktu & cuaca</a><a href="#tokoh">🎭 Tokoh & pakaian</a><a href="#panggung">👑 Panggung: figuran & singgasana</a><a href="#profesi">👷 Profesi & seragam (${PROFESI.length})</a><a href="#alat">🛠 Alat kerja (${ALAT.length})</a><a href="#kendaraan">🚗 Kendaraan & tunggangan (${KENDARAAN.length})</a><a href="#nabi">🕌 Kisah nabi & Arab kuno</a><a href="#adat">⚔️ Budaya & senjata adat</a>
 <a href="#senjata">🗡 Semua senjata (${SENJATA.length})</a><a href="#musik">🎵 Musik (${GAYA_MUSIK.length})</a><a href="#gaya">🎨 Gaya video</a><a href="#dashboard">🖥 Tombol di dashboard</a>
 <a href="#pilihan">🎬 Pilihan adegan</a><a href="#masalah">🛠 Masalah & solusi</a><a href="#folder">📁 Letak file</a>
 </nav>
@@ -394,6 +426,27 @@ Putri naik kereta kencana menuju istana.
 Sebuah kapal besar berlayar di kejauhan.</div>
 ${kendaraanKartu}
 <div class="tip">✋ Pilih manual di tab <b>Adegan → Naik kendaraan / tunggangan</b> per tokoh. Kendaraan juga ada di daftar <b>Properti</b>.</div>
+</section>
+
+<section id="nabi"><h2>🕌 Kisah para nabi & Arab kuno</h2>
+<p>Cerita zaman para nabi dikenali dari kata seperti <i>Makkah, Madinah, Quraisy, jahiliyah, Ka'bah, berhala, Hubal, Namrud, Abrahah, unta, gurun, nabi, rasul</i>. Semua otomatis ikut: latar <b>kota Arab kuno</b> (rumah tanah liat, kurma, sumur), <b>Ka'bah</b> di lembah Makkah, <b>balairung raja Arab</b> (pilar batu, tirai, anglo api, deretan berhala); busana <b>gamis, bisht berlis emas, abaya, cadar, imamah, keffiyeh + igal, sorban raja</b>; <b>pedang Arab (saif) di pinggang</b>, khanjar & tombak; figuran ikut berbusana Arab; musik <b>Gurun Arab (hijaz)</b> atau <b>Renungan Hijaz</b>. Desa → kota Arab, istana → balairung raja Arab, sawah/hutan → gurun.</p>
+<div class="awas">🤲 <b>Nabi, rasul & malaikat tidak digambar wujudnya.</b> Tokoh bernama <i>Nabi …, Rasul …, Rasulullah, Malaikat …, Jibril, Mikail</i> (atau berperan "nabi"/"malaikat", atau deskripsinya "tampil sebagai cahaya") muncul sebagai <b>cahaya (nur)</b> yang berdenyut saat berbicara — suaranya tetap terdengar. Sahabat, raja penyembah berhala, dan warga digambar biasa. Bisa juga dicentang manual: Pustaka → karakter → <b>Tampil sebagai cahaya</b>.</div>
+<div class="grid"><div class="kartu cari"><img loading="lazy" src="${dataUri(svgKarakter(nurContoh))}" alt="" style="background:#c9b08a"><div><h4>Nabi / rasul / malaikat</h4><p>Tampil sebagai cahaya</p></div></div>${kartuArab}</div>
+<div class="grid">${latarArabKartu}</div>
+<p><b>Berhala</b> muncul otomatis bila narasi menyebut <i>berhala, patung sesembahan, Hubal, Lata, Uzza, Manat</i>: Hubal/emas → berhala emas, kayu → berhala kayu, "menghancurkan berhala" → berhala batu, selain itu deretan berhala. Pilih manual di tab Adegan → Properti: <code>berhala-batu</code>, <code>berhala-emas</code>, <code>berhala-kayu</code>, <code>deretan-berhala</code>, <code>pohon-kurma</code>.</p>
+<div class="contoh">## Tokoh
+- **Nabi Ibrahim** — nabi. Tampil sebagai cahaya. Suara: tenang & berwibawa.
+- **Raja Namrud** — raja penyembah berhala. Pakaian: jubah luar hitam berlis emas, gamis putih. Aksesoris: sorban raja merah, pedang di pinggang, kalung emas. Ciri: jenggot lebat, kumis melintang, rambut keriting.
+- **Sarah** — perempuan beriman. Pakaian: abaya biru tua, kerudung krem.
+
+## Naskah
+1. [kota Arab · pagi] (tegang) Siapa yang berani menghancurkan berhala sang raja?
+2. [istana raja Arab · siang] Raja Namrud duduk di singgasana, dikelilingi berhala emas.
+3. [Ka'bah · senja] Cahaya wahyu turun di lembah Makkah.</div>
+<h3>Rambut, jenggot & kumis</h3>
+<p>Tulis di deskripsi tokoh: rambut <i>pendek, cepak, gondrong/sebahu, keriting/kribo, ikal/bergelombang, kuncir/ekor kuda, kepang, kepang dua, sanggul, panjang, botak</i>; jenggot <i>tipis, pendek/rapi, lebat/brewok, runcing/kambing, panjang/putih</i>; kumis <i>tipis, tebal, melintang/baplang</i>. Senjata di pinggang: <i>"pedang di pinggang", "keris terselip di pinggang", "menyandang golok"</i>.</p>
+<div class="grid">${rambutKartu}</div>
+<div class="tip">✋ Atur manual di tab <b>Pustaka</b> → karakter: Gaya rambut, Jenggot, Kumis, Tutup kepala (imamah, keffiyeh, cadar, sorban-raja), Pakaian (gamis, bisht, abaya), <b>Senjata di pinggang</b>, dan <b>Tampil sebagai cahaya</b>.</div>
 </section>
 
 <section id="adat"><h2>⚔️ Budaya & senjata adat (${ADAT.length} budaya)</h2>

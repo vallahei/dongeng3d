@@ -287,6 +287,15 @@ Ada 33 gaya musik. Semuanya disusun oleh kode, jadi orisinal dan bebas royalti.
 
 Klik dua kali **`PERBARUI.bat`**. Aplikasi akan mengunduh versi terbaru dan hanya mengganti file aplikasi. Yang **tidak** disentuh: `.env`, `proyek\`, `naskah\`, karakter buatan Anda, `cache\`, dan `alat\`.
 
+### 🕌 Kisah para nabi & Arab kuno
+Cerita yang menyebut Makkah, Madinah, Quraisy, Ka'bah, berhala, Namrud, nabi, rasul, unta, gurun, dll. otomatis memakai:
+- **Latar**: kota Arab kuno (rumah tanah liat, kurma, sumur), Ka'bah di lembah Makkah, balairung raja Arab (pilar, tirai, anglo, berhala).
+- **Busana**: gamis, bisht berlis emas, abaya, cadar, imamah, keffiyeh + igal, sorban raja; pedang Arab (saif) di pinggang, khanjar, tombak. Figuran ikut berbusana Arab.
+- **Berhala**: batu, emas, kayu, deretan berhala — muncul bila narasi menyebut berhala/Hubal/Lata/Uzza/Manat.
+- **Rambut, jenggot, kumis**: gondrong, keriting, kuncir, ikal, kepang dua, cepak; jenggot pendek/lebat/runcing/panjang; kumis tipis/tebal/melintang.
+- **Musik**: Gurun Arab (hijaz) & Renungan Hijaz.
+- **Nabi, rasul & malaikat tidak digambar wujudnya** — tampil sebagai cahaya, suaranya tetap terdengar. Bisa juga dicentang di Pustaka → "Tampil sebagai cahaya".
+
 ## 3. Dashboard studio
 
 ```bash

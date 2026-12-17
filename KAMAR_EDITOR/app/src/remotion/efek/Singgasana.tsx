@@ -60,7 +60,7 @@ export function KipasBulu({x, t = 0, balik = 1}: {x: number; t?: number; balik?:
 }
 
 /** Singgasana. megah = lengkap dengan payung kebesaran, kipas bulu & karpet merah. */
-export function Singgasana({t = 0, megah = true, warna = '#8e1f2f'}: {t?: number; megah?: boolean; warna?: string}) {
+export function Singgasana({t = 0, megah = true, warna = '#8e1f2f', arab = false}: {t?: number; megah?: boolean; warna?: string; arab?: boolean}) {
   const kilau = 0.35 + 0.25 * Math.sin(t * 2.2);
   return (
     <g>
@@ -69,9 +69,16 @@ export function Singgasana({t = 0, megah = true, warna = '#8e1f2f'}: {t?: number
           {/* karpet merah menjulur ke depan */}
           <path d="M -170 46 L 170 46 L 330 900 L -330 900 Z" fill="#9b1c24" stroke={GARIS} strokeWidth={5} />
           <path d="M -140 46 L -280 900 M 140 46 L 280 900" stroke={EMAS} strokeWidth={10} />
-          <PayungKebesaran x={-40} tinggi={660} t={t} />
-          <KipasBulu x={-250} t={t} balik={-1} />
-          <KipasBulu x={250} t={t} />
+          {arab ? (
+            // singgasana raja Arab: tirai beludru di belakang, tanpa payung & kipas Nusantara
+            <path d={`M -230 -640 Q 0 -700 230 -640 L 250 0 L -250 0 Z`} fill="#5a1424" stroke={GARIS} strokeWidth={5} />
+          ) : (
+            <g>
+              <PayungKebesaran x={-40} tinggi={660} t={t} />
+              <KipasBulu x={-250} t={t} balik={-1} />
+              <KipasBulu x={250} t={t} />
+            </g>
+          )}
         </g>
       ) : null}
       {/* undakan */}

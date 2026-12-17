@@ -13,7 +13,7 @@ import {daftarDesainPustaka} from './proyek';
 import {PRESET} from '../shared/preset';
 import {GAYA_MUSIK, MUSIK_PER_ID} from '../shared/musik';
 import {SKEMA_DESAIN, latarDariTeks, rancangKarakter, senjataVarianAdat} from '../shared/desainOtomatis';
-import {keadaanBerikut, latarAwal} from '../shared/suasana';
+import {keadaanBerikut, latarAwal, latarZaman} from '../shared/suasana';
 import {dudukOtomatis, pilihFiguran} from '../shared/figuran';
 import {terapkanDeskripsi} from '../shared/busana';
 import {EMOSI, bacaEmosi, infoEmosi, tebakEmosiBaris} from '../shared/emosi';
@@ -219,8 +219,9 @@ export async function tanyaClaude(system: string, messages: Anthropic.MessagePar
 export const teksBalasan = (m: Anthropic.Message) => m.content.map((b) => (b.type === 'text' ? b.text : '')).join('');
 
 export const DUNIA_VISUAL = `Dunia visual Kamar Editor (animasi 2D, karakter bersendi) TERBATAS pada:
-- Latar: desa, gua, hutan-bambu, hutan-tropis, puncak (di atas awan), pegunungan (lembah/gunung berapi), istana, pantai, sungai (air terjun), sawah, padang (medan perang), candi, kota, pasar, rumah (dalam ruangan), kuburan, gurun, salju. Waktu: pagi, siang, sore, senja, malam. Cuaca: cerah, terik, berawan, mendung, gerimis, hujan, badai (petir), kabut — sebutkan di catatan bila penting.
-- Properti: pedang tertancap di batu, pedang tergeletak, api unggun, gubuk terbakar, cahaya ilahi/ajaib, singgasana, lapak.
+- Latar: desa, gua, hutan-bambu, hutan-tropis, puncak (di atas awan), pegunungan (lembah/gunung berapi), istana, pantai, sungai (air terjun), sawah, padang (medan perang), candi, kota, pasar, rumah (dalam ruangan), kuburan, gurun, salju, kota-arab (Makkah/Madinah kuno: rumah tanah liat, kurma, sumur), kabah (Ka'bah di lembah Makkah), istana-arab (balairung raja Arab penyembah berhala). Waktu: pagi, siang, sore, senja, malam. Cuaca: cerah, terik, berawan, mendung, gerimis, hujan, badai (petir), kabut — sebutkan di catatan bila penting.
+- Properti: pedang tertancap di batu, pedang tergeletak, api unggun, gubuk terbakar, cahaya ilahi/ajaib, singgasana, lapak, berhala (batu/emas/kayu/deretan berhala), pohon kurma.
+- Kisah para nabi (zaman Arab kuno): busana gamis, bisht (jubah luar berlis emas), abaya, imamah/sorban, keffiyeh dengan igal, cadar, sorban raja bertahta permata; pedang Arab (saif) di pinggang, khanjar, tombak. NABI, RASUL & MALAIKAT TIDAK DIGAMBAR WUJUDNYA — mereka tampil sebagai cahaya (deskripsi: "tampil sebagai cahaya"), suaranya tetap terdengar. Tokoh lain (raja penyembah berhala, pembesar Quraisy, sahabat, warga) digambar biasa.
 - Zaman bebas: kerajaan, dongeng, maupun modern. Profesi modern punya seragam sendiri (polisi, TNI, satpam, pemadam, dokter, perawat, guru, murid, PNS, karyawan kantoran, direktur, kuli bangunan, montir, petani, nelayan, pedagang, koki, ojol, sopir, pilot, astronot, wartawan, programmer, dll.).
 - Kendaraan yang bisa dinaiki: ${KENDARAAN_ID.join(', ')}. Tulis "naik/mengendarai/menunggangi …" agar tokoh tampak menaikinya.
 - Alat kerja yang bisa dipegang: ${ALAT.map((a) => a.id).join(', ')}.
@@ -258,7 +259,7 @@ function bentukJson(): string {
   "gaya": salah satu ${JSON.stringify(Object.keys(PRESET))},
   "hook": teks layar besar di 3 detik pertama, maks 7 kata, memancing penasaran (boleh berbeda dari baris 1, mis. "DIA TIDAK PERNAH PULANG LAGI"),
   "musik": salah satu id musik pengiring yang paling cocok dengan suasana & budaya cerita: ${GAYA_MUSIK.map((g) => g.id).join(', ')},
-  "tokoh": [{"id": kebab-case, "nama": string, "peran": string singkat yang menyebut profesi/kedudukan (mis. "polisi lalu lintas", "dokter puskesmas", "raja Majapahit", "nelayan tua"), "deskripsi": "Pakaian: … WAJIB sesuai peran & zaman cerita (warna & jenis: seragam polisi/loreng TNI/jas putih dokter/kemeja & dasi/rompi oranye & helm proyek/kaos/jaket/batik/jubah/kebaya/beskap/zirah/sarung…). Aksesoris: … (topi dinas/baret/helm/caping/kacamata/stetoskop/kalung/mahkota/blangkon/peci/selendang/senjata adat/alat kerja…). Ciri: usia, rambut, jenggot.", "suara": "gambaran suara: berat/lembut/serak/tegas/ceria, muda/tua, laki-laki/perempuan"}],
+  "tokoh": [{"id": kebab-case, "nama": string, "peran": string singkat yang menyebut profesi/kedudukan (mis. "polisi lalu lintas", "dokter puskesmas", "raja Majapahit", "nelayan tua"), "deskripsi": "Pakaian: … WAJIB sesuai peran & zaman cerita (warna & jenis: seragam polisi/loreng TNI/jas putih dokter/kemeja & dasi/rompi oranye & helm proyek/kaos/jaket/batik/jubah/kebaya/beskap/zirah/sarung…). Aksesoris: … (topi dinas/baret/helm/caping/kacamata/stetoskop/kalung/mahkota/blangkon/peci/sorban/imamah/keffiyeh/cadar/selendang/senjata adat/pedang di pinggang/alat kerja…). Ciri: usia, rambut (pendek/cepak/gondrong/keriting/ikal/kuncir/kepang dua/sanggul), jenggot (tipis/pendek/lebat/runcing/panjang), kumis (tipis/tebal/melintang). Nabi/rasul/malaikat: tulis \"tampil sebagai cahaya\".", "suara": "gambaran suara: berat/lembut/serak/tegas/ceria, muda/tua, laki-laki/perempuan"}],
   "baris": [{"pembicara": "narator" | id tokoh, "teks": string, "catatan": string, "emosi": salah satu ${JSON.stringify(Object.keys(EMOSI))} atau "" bila biasa}]
 }
 Isi "emosi" pada SETIAP baris yang punya rasa (dialog marah, bisikan, tangisan, ketakutan, tawa, narasi mencekam/misterius) — termasuk baris hook. Emosi mengatur nada suara ElevenLabs & ekspresi wajah tokoh.`;
@@ -691,11 +692,11 @@ function arahLokal(n: Naskah, pustaka: DesainKarakter[], log: Log, desainDariLua
   if (desainBaru.length) log(`Karakter baru dirancang dari naskah: ${desainBaru.map((d) => `${d.nama} (${d.deskripsi?.replace(/^Dirancang otomatis \(|\)\.$/g, '') ?? ''})`).join(', ')}.`, 'ok');
 
   const semuaTeks = [n.judul, n.ide, ...n.baris.map((b) => `${b.teks} ${b.catatan ?? ''}`)];
-  let latar: JenisLatar = latarAwal(`${n.judul} ${n.ide}`, semuaTeks);
+  const adatCerita = tebakAdat(semuaTeks.join(' '));
+  let latar: JenisLatar = latarAwal(`${n.judul} ${n.ide}`, semuaTeks, adatCerita?.id);
   let waktu: Waktu = horor ? 'malam' : 'pagi';
   let cuaca: Cuaca = 'cerah';
   let pegangPedang = false;
-  const adatCerita = tebakAdat(semuaTeks.join(' '));
   if (adatCerita) log(`Budaya cerita terdeteksi: ${adatCerita.nama} → senjata adat: ${adatCerita.senjata.map((x) => SENJATA.find((y) => y.id === x)?.nama ?? x).join(', ')}.`);
   const senjataDipegang: Record<string, string> = {}; // senjata yang sudah disebut/dicabut tokoh
   const senjataDari = (id: string) => senjataDipegang[id] ?? semuaDesain.find((d) => d.id === id)?.senjata ?? (pegangPedang ? 'pedang' : undefined);
@@ -711,15 +712,15 @@ function arahLokal(n: Naskah, pustaka: DesainKarakter[], log: Log, desainDariLua
     // Arahan visual yang sudah ada (penulis lokal / video asal) dipakai apa adanya bila masih cocok.
     // Latar/waktu/cuaca yang disebut teks tetap menang atas arahan kerangka.
     if (b.visual && (!dialog || b.visual.karakter?.some((k) => k.id === idTampil))) {
-      const v = keadaanBerikut(`${b.teks} ${b.catatan ?? ''}`, {latar, waktu, cuaca});
-      latar = v.dariTeks.latar ? v.latar : (b.visual.latar as JenisLatar) ?? v.latar;
+      const v = keadaanBerikut(`${b.teks} ${b.catatan ?? ''}`, {latar, waktu, cuaca}, adatCerita?.id);
+      latar = v.dariTeks.latar ? v.latar : latarZaman((b.visual.latar as JenisLatar) ?? v.latar, adatCerita?.id);
       waktu = v.dariTeks.waktu ? v.waktu : (b.visual.waktu as Waktu) ?? v.waktu;
       cuaca = v.dariTeks.cuaca ? v.cuaca : (b.visual.cuaca as Cuaca) ?? v.cuaca;
       return {...b.visual, latar, waktu, cuaca: cuaca === 'cerah' ? undefined : cuaca, narasi, pembicara: dialog ? idTampil : 'narator'};
     }
     const s = `${b.teks} ${b.catatan ?? ''}`.toLowerCase();
     const latarLama = latar;
-    ({latar, waktu, cuaca} = keadaanBerikut(s, {latar, waktu, cuaca}));
+    ({latar, waktu, cuaca} = keadaanBerikut(s, {latar, waktu, cuaca}, adatCerita?.id));
 
     let ekspresi: Ekspresi = horor ? 'takut' : 'netral';
     if (ada(s, /\b(takut|ketakutan|ngeri|gemetar|seram|merinding|panik)\b/)) ekspresi = 'takut';
@@ -807,7 +808,9 @@ function arahLokal(n: Naskah, pustaka: DesainKarakter[], log: Log, desainDariLua
     if (ada(s, /pedang.*(tertancap|batu)|(tertancap|batu).*pedang/)) properti.push({jenis: 'pedang-batu', x: tampil.length ? 0.72 : 0.5, y: 0.84});
     else if (ada(s, /terbakar|kebakaran|membakar/)) properti.push({jenis: 'gubuk-terbakar', x: 0.2, y: 0.8});
     else if (ada(s, /api unggun|perapian/)) properti.push({jenis: 'api-unggun', x: 0.22, y: 0.86});
-    else if (!dialog && ada(s, /cahaya (ilahi|suci|ajaib|terang)|dari (dalam )?cahaya|pintu cahaya/)) properti.push({jenis: 'cahaya-ilahi', x: 0.7, y: 0.88});
+    else if (ada(s, /berhala|patung (sesembahan|dewa|batu|emas|kayu)|sesembahan|menyembah patung|\bhubal\b|\bal-?lata?\b|\buzza\b|\bmanat\b|\bwadd\b|\bsuwa'?\b|\byaghuts\b|\bnasr\b/) && latar !== 'istana-arab')
+      properti.push({jenis: /hubal|emas/.test(s) ? 'berhala-emas' : /kayu/.test(s) ? 'berhala-kayu' : /(menghancurkan|memecahkan|merobohkan|kapak|hancur).*(berhala|patung)|patung batu/.test(s) ? 'berhala-batu' : 'deretan-berhala', x: tampil.length ? 0.74 : 0.5, y: 0.84});
+    else if (!dialog && ada(s, /cahaya (ilahi|suci|ajaib|terang)|dari (dalam )?cahaya|pintu cahaya|wahyu|turunlah (malaikat|jibril)/)) properti.push({jenis: 'cahaya-ilahi', x: 0.7, y: 0.88});
     if (properti.length && karakter[0] && tampil.length === 1) karakter[0].x = 0.32;
 
     const sfx: SfxAdegan[] = [];

@@ -90,8 +90,9 @@ interface Barang {
 }
 
 const tutup = (jenis: TutupKepala, bawaan?: string) => (d: DesainKarakter, w: string | undefined) => {
+  const sama = d.tutupKepala === jenis && d.warnaTutup;
   d.tutupKepala = jenis;
-  const c = w ?? bawaan;
+  const c = w ?? (sama ? undefined : bawaan);
   if (c) d.warnaTutup = c;
 };
 
@@ -143,6 +144,27 @@ const BARANG: Barang[] = [
   {re: /topi perawat|topi suster/, terap: tutup('topi-perawat', '#fbfbf8')},
   {re: /topi (toga|wisuda)/, terap: tutup('topi-toga', '#1e1e22')},
   {re: /topi (koboi|cowboy|lebar|laken|fedora|bajak laut|petualang)/, terap: tutup('topi-lebar', '#8a5a32')},
+  // ── busana Arab / Timur Tengah ──
+  {re: /\bbisht\b|\bmisylah\b|jubah luar|jubah (berlis|bersulam|bertepi) emas|jubah (pembesar|bangsawan|kebesaran) arab/, terap: (d, w, k) => {
+    d.pakaian = 'bisht';
+    if (w) d.baju = w;
+    const aksen = /(berlis|bersulam|bertepi|berhias|lis|bordir)\s+([a-z -]+)/.exec(k);
+    d.bajuAksen = (aksen ? warnaDi(aksen[2]) : undefined) ?? '#f2c14e';
+    if (!/^#(e|f|d)/i.test(d.celana)) d.celana = '#efe6d2';
+  }},
+  {re: /\babaya\b|\babaaya\b|\bburqa\b|\bburka\b/, terap: (d, w, k) => {
+    pakaianJenis('abaya')(d, w ?? '#1e1e24', k);
+    if (/\bburqa\b|\bburka\b/.test(k)) Object.assign(d, {tutupKepala: 'cadar', warnaTutup: w ?? '#1e1e22'});
+  }},
+  {re: /\bgamis\b|\bthawb\b|\bthobe\b|\bdishdasha\b|\bqamis\b|\bkamis\b/, terap: (d, w, k) => {
+    // gamis di bawah bisht = baju dalam
+    if (d.pakaian === 'bisht') { if (w) d.celana = w; }
+    else pakaianJenis('gamis')(d, w, k);
+  }},
+  {re: /\bcadar\b|\bniqab\b|\bnikab\b|bercadar/, terap: tutup('cadar', '#1e1e22')},
+  {re: /keffiyeh|kafiyeh|kaffiyeh|kufiyah|ghutrah|ghutra|shemagh|syimagh|sorban kain|kain kepala|\bigal\b|\bagal\b/, terap: tutup('keffiyeh', '#f3efe4')},
+  {re: /sorban (raja|bertahta|berpermata|besar|kebesaran)|serban (raja|besar)/, terap: tutup('sorban-raja', '#f3efe4')},
+  {re: /\bimamah\b|\bimamah\b|sorban (lilit|berekor|berjuntai|melilit)|\bammamah\b/, terap: tutup('imamah', '#f3efe4')},
   // ── busana tradisional / kerajaan ──
   {re: /jubah kebesaran|jubah raja|jubah panjang di punggung|mantel|jubah berekor|\bcape\b|\bcloak\b/, terap: (d, w) => (d.jubahBesar = w ?? d.jubahBesar ?? '#5a1424')},
   {re: /ikat kepala|\biket\b|\budeng\b|destar|totopong|bandana/, terap: (d, w) => (d.ikatKepala = w ?? '#c0392b')},
@@ -151,7 +173,7 @@ const BARANG: Barang[] = [
   {re: /\bcaping\b|topi bambu|topi petani|topi nelayan/, terap: tutup('caping', '#c9a45a')},
   {re: /\btopi\b|\bcap\b|\bpet\b|\bkupluk\b|\bbeanie\b/, terap: tutup('topi', '#c0392b')},
   {re: /\bpeci\b|\bkopiah\b|\bsongkok\b/, terap: tutup('peci', '#1e1e22')},
-  {re: /\bsorban\b|\bsurban\b|\bturban\b/, terap: tutup('sorban', '#f2f2ee')},
+  {re: /\bsorban\b|\bsurban\b|\bturban\b|\bserban\b/, terap: tutup('sorban', '#f2f2ee')},
   {re: /\bhelm\b|topi baja|ketopong|\bhelmet\b/, terap: tutup('helm', '#9aa3ad')},
   {re: /kerudung|jilbab|\bhijab\b|tudung kepala/, terap: tutup('kerudung', '#f2f2ee')},
   {re: /selendang|sampur|\bsyal\b|\bscarf\b/, terap: (d, w) => (d.selendang = w ?? '#f2c14e')},
@@ -159,7 +181,7 @@ const BARANG: Barang[] = [
   {re: /ikat pinggang|\bsabuk\b|\bstagen\b|\bbelt\b/, terap: (d, w) => w && (d.sabuk = w)},
   {re: /\bsepatu\b|\bsandal\b|terompah|selop|\bboots?\b/, terap: (d, w) => w && (d.sepatu = w)},
   {re: /\bzirah\b|baju besi|baju perang|\barmor\b/, terap: pakaianJenis('zirah')},
-  {re: /\bjubah\b|\bgamis\b|\brobe\b/, terap: pakaianJenis('jubah')},
+  {re: /\bjubah\b|\brobe\b/, terap: pakaianJenis('jubah')},
   {re: /\bkebaya\b|\bkemben\b|\bjarik\b|\bjarit\b|\bkain panjang\b|\bbatik\b|\bsarung\b|\bdodot\b|\bbeskap\b|\bsurjan\b/, terap: (d, w, k) => {
     // kebaya/beskap = atasan; jarik/sarung = bawahan bila disebut bersama atasan lain
     if (/\b(jarik|jarit|sarung|kain panjang)\b/.test(k) && !/\b(kebaya|beskap|surjan|kemben)\b/.test(k)) {
@@ -196,7 +218,7 @@ export function terapkanDeskripsi(asal: DesainKarakter, deskripsi?: string): Has
     let n = 7;
     for (const c of d.id) n = (n * 31 + c.charCodeAt(0)) % 9973;
     const r = () => ((n = (n * 48271) % 2147483647) % 1000) / 1000;
-    const perempuan = ['panjang', 'sanggul', 'kepang'].includes(d.gayaRambut) || d.tutupKepala === 'kerudung';
+    const perempuan = ['panjang', 'sanggul', 'kepang', 'kepang-dua', 'ikal'].includes(d.gayaRambut) || d.tutupKepala === 'kerudung' || d.tutupKepala === 'cadar';
     terapkanProfesi(d, profesi, {perempuan, tua: d.jenggot === 'panjang', anak: (d.tinggi ?? 1) < 0.85, r, teks});
   }
   // Bagian "Suara: …" bukan penampilan.
@@ -216,20 +238,36 @@ export function terapkanDeskripsi(asal: DesainKarakter, deskripsi?: string): Has
     if (rambut) {
       const r = rambut[1];
       if (/botak|gundul/.test(r)) d.gayaRambut = 'botak';
+      else if (/kepang dua|dikepang dua|dua kepang/.test(r)) d.gayaRambut = 'kepang-dua';
+      else if (/keriting|kribo|kriting/.test(r)) d.gayaRambut = 'keriting';
+      else if (/ikal|bergelombang|berombak/.test(r)) d.gayaRambut = 'ikal';
+      else if (/kuncir|ekor kuda/.test(r)) d.gayaRambut = 'kuncir';
+      else if (/gondrong|sebahu/.test(r)) d.gayaRambut = 'gondrong';
+      else if (/cepak|plontos|tipis sekali/.test(r)) d.gayaRambut = 'cepak';
       else if (/sanggul|konde/.test(r)) d.gayaRambut = 'sanggul';
       else if (/kepang/.test(r)) d.gayaRambut = 'kepang';
-      else if (/diikat|ikat|kuncir|ekor kuda/.test(r)) d.gayaRambut = 'ikat';
-      else if (/panjang|terurai|gondrong/.test(r)) d.gayaRambut = 'panjang';
-      else if (/pendek|cepak|rapi/.test(r)) d.gayaRambut = 'pendek';
+      else if (/diikat|ikat/.test(r)) d.gayaRambut = 'ikat';
+      else if (/panjang|terurai/.test(r)) d.gayaRambut = 'panjang';
+      else if (/pendek|rapi/.test(r)) d.gayaRambut = 'pendek';
       else if (/acak|berantakan|kusut|liar/.test(r)) d.gayaRambut = 'acak';
       const w = /uban|beruban/.test(r) ? '#d8d8d4' : warnaDi(r);
       if (w) d.rambut = w === '#f2f2ee' ? '#e8e6e0' : w;
     } else if (/\b(botak|gundul|kepala plontos)\b/.test(isi)) d.gayaRambut = 'botak';
     else if (/\b(sanggul|konde)\b/.test(isi)) d.gayaRambut = 'sanggul';
     // jenggot / kumis
-    if (/tanpa (jenggot|janggut|kumis)|klimis|dicukur bersih/.test(isi)) d.jenggot = 'tidak';
-    else if (/(jenggot|janggut)\s*(panjang|lebat|putih)|berjenggot panjang/.test(isi)) d.jenggot = 'panjang';
-    else if (/jenggot|janggut|kumis|brewok|berewok|cambang/.test(isi)) d.jenggot = 'tipis';
+    if (/klimis|dicukur bersih/.test(isi)) Object.assign(d, {jenggot: 'tidak', kumis: 'tidak'});
+    else {
+      if (/tanpa (jenggot|janggut)/.test(isi)) d.jenggot = 'tidak';
+      else if (/(jenggot|janggut)\s*(panjang|putih|menjuntai)|berjenggot panjang/.test(isi)) d.jenggot = 'panjang';
+      else if (/(jenggot|janggut)\s*(lebat|tebal|hitam lebat)|brewok|berewok|cambang/.test(isi)) d.jenggot = 'lebat';
+      else if (/(jenggot|janggut)\s*(runcing|lancip|kambing|tajam)|jenggot kambing/.test(isi)) d.jenggot = 'runcing';
+      else if (/(jenggot|janggut)\s*(pendek|rapi|tipis rapi)/.test(isi)) d.jenggot = 'pendek';
+      else if (/jenggot|janggut/.test(isi)) d.jenggot = d.jenggot && d.jenggot !== 'tidak' ? d.jenggot : 'tipis';
+      if (/tanpa kumis/.test(isi)) d.kumis = 'tidak';
+      else if (/kumis\s*(melintang|baplang|panjang|melengkung|lancip)/.test(isi)) d.kumis = 'melintang';
+      else if (/kumis\s*(tipis|kecil)/.test(isi)) d.kumis = 'tipis';
+      else if (/kumis|berkumis/.test(isi)) d.kumis = 'tebal';
+    }
     // kulit
     const kulit = /kulit\s*([a-z ]+)/.exec(isi);
     if (kulit) {
@@ -237,7 +275,7 @@ export function terapkanDeskripsi(asal: DesainKarakter, deskripsi?: string): Has
       const w = /sawo matang/.test(kk) ? '#c68a5a' : /gelap|hitam|legam|cokelat|coklat/.test(kk) ? '#9a6640' : /pucat/.test(kk) ? '#ead8c8' : /putih|langsat|terang/.test(kk) ? '#f1c79e' : undefined;
       if (w) d.kulit = w;
     }
-    if (/\b(topeng|cadar|penutup wajah|masker|bercadar|bertopeng)\b/.test(isi)) d.topeng = true;
+    if (/\b(topeng|penutup wajah|masker|bertopeng)\b/.test(isi) && d.tutupKepala !== 'cadar') d.topeng = true;
     if (/\b(lusuh|compang|bertambal|tambalan|robek|sobek|kumal)\b/.test(isi)) d.tambalan = true;
     if (/\b(mewah|megah|indah|baru|bersih)\b/.test(isi) && /\b(baju|pakaian|busana|jubah|kebaya)\b/.test(isi)) d.tambalan = false;
     if (/bertubuh (tinggi|besar|kekar)|tinggi besar|badan besar|raksasa/.test(isi)) d.tinggi = 1.08;
@@ -257,8 +295,13 @@ export function terapkanDeskripsi(asal: DesainKarakter, deskripsi?: string): Has
   else if (/id card|kartu (nama|identitas|pegawai|pers)|tanda pengenal|name ?tag|tali lanyard|lanyard/.test(tampil)) d.gantungan = 'kartu';
   const lencana = /\b(lencana|emblem|tanda pangkat|bintang di dada|badge)\b\s*([a-z -]*)/.exec(tampil);
   if (lencana) d.lencana = warnaDi(lencana[2]) ?? '#f2c14e';
+  if (/tampil sebagai cahaya|berwujud cahaya|wujudnya tidak digambar|hanya (berupa )?cahaya/.test(tampil)) d.cahaya = true;
   if (/pemantul|reflektor|reflektif|scotlight|scotchlite/.test(tampil)) d.reflektif = true;
-  const senjata = senjataDisebut(tampil);
+  // senjata di pinggang ("pedang di pinggang", "menyandang pedang", "khanjar terselip di ikat pinggang")
+  const pinggang = /([a-z' -]{0,40}?)\s*(di pinggang|terselip di (ikat )?pinggang|tersandang di pinggang|bersarung di pinggang)|menyandang ([a-z' -]{0,30})|menyelipkan ([a-z' -]{0,30})/.exec(tampil);
+  const idPinggang = pinggang ? senjataDisebut(pinggang[1] || pinggang[4] || pinggang[5] || '') : undefined;
+  if (idPinggang) d.pinggang = d.adat === 'arab' && idPinggang === 'pedang' ? 'pedang-arab' : idPinggang;
+  const senjata = senjataDisebut(tampil.replace(pinggang?.[0] ?? '#', ' '));
   if (senjata) d.senjata = senjata;
   const alat = alatDisebut(tampil);
   if (alat && !senjata) d.alat = alat;
