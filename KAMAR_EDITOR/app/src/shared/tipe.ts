@@ -31,7 +31,7 @@ export type Transisi = (typeof TRANSISI)[number];
 export const PARTIKEL = ['tidak-ada', 'debu', 'api', 'salju', 'cahaya', 'daun', 'hujan', 'kunang', 'energi'] as const;
 export type Partikel = (typeof PARTIKEL)[number];
 
-export const LATAR = ['desa', 'gua', 'hutan-bambu', 'puncak', 'istana', 'pantai', 'padang', 'candi', 'hutan-tropis', 'pegunungan', 'kota', 'sawah', 'sungai', 'pasar', 'rumah', 'kuburan', 'gurun', 'salju', 'kota-arab', 'kabah', 'istana-arab'] as const;
+export const LATAR = ['desa', 'gua', 'hutan-bambu', 'puncak', 'istana', 'pantai', 'padang', 'candi', 'hutan-tropis', 'pegunungan', 'kota', 'sawah', 'sungai', 'pasar', 'rumah', 'kuburan', 'gurun', 'salju', 'kota-arab', 'kabah', 'istana-arab', 'perkemahan', 'kemah-gurun'] as const;
 export type JenisLatar = (typeof LATAR)[number];
 
 export const WAKTU = ['pagi', 'siang', 'sore', 'senja', 'malam'] as const;
@@ -52,7 +52,7 @@ export const KENDARAAN_ID = [
 ] as const;
 export type JenisKendaraan = (typeof KENDARAAN_ID)[number];
 
-export const PROPERTI = ['pedang-batu', 'pedang-tergeletak', 'api-unggun', 'gubuk-terbakar', 'cahaya-ilahi', 'singgasana', 'payung-kebesaran', 'lapak', 'berhala-batu', 'berhala-emas', 'berhala-kayu', 'deretan-berhala', 'pohon-kurma', ...KENDARAAN_ID] as const;
+export const PROPERTI = ['pedang-batu', 'pedang-tergeletak', 'api-unggun', 'gubuk-terbakar', 'cahaya-ilahi', 'singgasana', 'payung-kebesaran', 'lapak', 'berhala-batu', 'berhala-emas', 'berhala-kayu', 'deretan-berhala', 'pohon-kurma', 'kemah', 'kemah-badui', 'batang-duduk', ...KENDARAAN_ID] as const;
 export type JenisProperti = (typeof PROPERTI)[number];
 
 export const TUTUP_KEPALA = [
@@ -133,7 +133,7 @@ export interface KarakterDiAdegan {
 }
 
 /** Peran figuran (pemeran latar): digambar otomatis lebih kecil di belakang tokoh utama. */
-export const PERAN_FIGURAN = ['pengawal', 'dayang', 'pasukan', 'pejabat', 'warga', 'pedagang', 'petani', 'santri', 'penonton'] as const;
+export const PERAN_FIGURAN = ['pengawal', 'dayang', 'pasukan', 'pejabat', 'warga', 'pedagang', 'petani', 'santri', 'penonton', 'perkemah'] as const;
 export type PeranFiguran = (typeof PERAN_FIGURAN)[number];
 
 export interface FiguranDiAdegan {

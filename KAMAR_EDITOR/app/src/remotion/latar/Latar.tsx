@@ -5,6 +5,9 @@ import type {Cuaca, JenisLatar, Waktu} from '../../shared/tipe';
 import {campur, nada, GARIS} from '../warna';
 import {Pendar} from '../efek/Pendar';
 import {DeretanBerhala} from '../efek/Berhala';
+import {KemahKanvas, KemahBadui, LingkarBatu} from '../efek/Kemah';
+import {Api} from '../efek/Api';
+import {Unta} from '../efek/Kendaraan';
 
 export const W = 1080;
 export const H = 1920;
@@ -1570,6 +1573,151 @@ function IstanaArab({p, t, k}: {p: Palet; t: number; k: Kamera; id: string}) {
   );
 }
 
+// ───────────────────────── PERKEMAHAN ─────────────────────────
+/** Api unggun lengkap: lingkar batu + kayu + nyala + pendar di tanah. */
+function ApiUnggun({x, y, s, t, malam, poci = false}: {x: number; y: number; s: number; t: number; malam: boolean; poci?: boolean}) {
+  return (
+    <g transform={`translate(${x} ${y}) scale(${s})`}>
+      {malam ? <Pendar cx={0} cy={-20} rx={620} ry={300} warna="#ff9d3b" op={0.55} /> : null}
+      <LingkarBatu />
+      <path d="M -80 6 L 80 -18 M -80 -18 L 80 6" stroke="#5a3a24" strokeWidth={20} strokeLinecap="round" />
+      <Api t={t} s={0.75} />
+      {poci ? (
+        <g transform="translate(92 -18)">
+          <path d="M -22 0 Q -30 -40 -10 -56 L 10 -56 Q 30 -40 22 0 Z" fill="#c9a24a" stroke={GARIS} strokeWidth={4} />
+          <path d="M -8 -56 L 0 -78 L 8 -56 M 22 -36 Q 44 -50 40 -70" stroke={GARIS} strokeWidth={4} fill="none" />
+        </g>
+      ) : null}
+    </g>
+  );
+}
+
+function Perkemahan({p, t, k, id}: {p: Palet; t: number; k: Kamera; id: string}) {
+  const malam = p.bulan || p.cahaya < 0.6;
+  const rumput = sesuai('#6a9a48', p);
+  return (
+    <g>
+      <Lapisan d={0.05} k={k}>
+        <Langit p={p} t={t} id={id} />
+      </Lapisan>
+      <Lapisan d={0.12} k={k}>
+        <Pegunungan y={1150} tinggi={460} warna={sesuai('#7088a0', p, 0.5)} seed={301} puncak={4} />
+      </Lapisan>
+      <Lapisan d={0.28} k={k}>
+        <path d={`M -700 1230 Q 100 1150 600 1220 Q 1000 1170 ${W + 700} 1230 L ${W + 700} 1500 L -700 1500 Z`} fill={sesuai('#4f7a44', p, 0.25)} />
+        {Array.from({length: 16}).map((_, i) => (
+          <Pinus key={i} x={-420 + i * 130 + (i % 3) * 20} y={1250 + (i % 2) * 18} s={0.5 + (i % 3) * 0.08} warna={sesuai('#2f5a3a', p, 0.2)} />
+        ))}
+      </Lapisan>
+      <Lapisan d={0.55} k={k}>
+        <path d={`M -700 1330 Q 540 1290 ${W + 700} 1335 L ${W + 700} 1600 L -700 1600 Z`} fill={sesuai('#76a253', p, 0.1)} />
+        <g transform="translate(330 1372)">
+          <KemahKanvas warna={sesuai('#3f7fb0', p)} malam={malam} s={0.75} />
+        </g>
+        <g transform="translate(560 1352)">
+          <KemahKanvas warna={sesuai('#c9a24a', p)} malam={malam} s={0.55} />
+        </g>
+        <g transform="translate(790 1368)">
+          <KemahKanvas warna={sesuai('#5f8a3a', p)} malam={malam} s={0.7} />
+        </g>
+        {/* tiang bendera segitiga */}
+        <path d="M 980 1372 L 980 1180" stroke="#5a3a24" strokeWidth={6} />
+        <path d={`M 980 1184 L ${1050 + Math.sin(t * 3) * 6} 1204 L 980 1224 Z`} fill={sesuai('#c0392b', p)} stroke={GARIS} strokeWidth={3} />
+      </Lapisan>
+      <Lapisan d={1} k={k}>
+        <path d={`M -700 1440 Q 540 1400 ${W + 700} 1450 L ${W + 700} ${H + 600} L -700 ${H + 600} Z`} fill={rumput} />
+        <path d={`M -700 1700 Q 540 1660 ${W + 700} 1710 L ${W + 700} ${H + 600} L -700 ${H + 600} Z`} fill={nada(rumput, -0.08)} />
+        {/* tanah lapang di tengah */}
+        <ellipse cx={540} cy={1585} rx={460} ry={110} fill={sesuai('#a8875a', p)} opacity={0.85} />
+        <Rumput y={1460} warna={sesuai('#5a8a3a', p)} seed={303} t={t} padat={50} tinggi={40} />
+        {/* tali jemuran antara dua tiang */}
+        <path d="M 400 1460 L 400 1250 M 690 1456 L 690 1250" stroke="#6b4a2e" strokeWidth={9} />
+        <path d="M 400 1262 Q 545 1300 690 1262" stroke="#d8d0c0" strokeWidth={3} fill="none" />
+        <path d={`M 450 1278 l 0 56 l 54 4 l 2 -54 Z`} fill={sesuai('#c0392b', p)} stroke={GARIS} strokeWidth={3} />
+        <path d={`M 580 1284 l 2 50 l 50 -2 l -2 -50 Z`} fill={sesuai('#e8e0d0', p)} stroke={GARIS} strokeWidth={3} />
+        {/* lentera di tiang */}
+        <g transform="translate(690 1272)">
+          {malam ? <Pendar cx={0} cy={20} rx={90} warna="#ffd27a" op={0.8} /> : null}
+          <rect x={-14} y={4} width={28} height={36} rx={6} fill={malam ? '#ffd27a' : '#e8c070'} stroke={GARIS} strokeWidth={3} />
+          <path d="M -16 4 L 0 -10 L 16 4" stroke={GARIS} strokeWidth={3} fill="#3a2a1e" />
+        </g>
+        {/* tenda besar di kiri & kanan depan */}
+        {/* tenda besar (setinggi orang dewasa lebih) di kiri & kanan */}
+        <g transform="translate(20 1440)">
+          <KemahKanvas warna={sesuai('#d9822b', p)} malam={malam} s={1.6} />
+        </g>
+        <g transform="translate(1065 1432)">
+          <g transform="scale(-1 1)">
+            <KemahKanvas warna={sesuai('#4f8a5a', p)} malam={malam} s={1.5} />
+          </g>
+        </g>
+        {/* tumpukan kayu bakar */}
+        <g transform="translate(330 1560)">
+          {[0, 1, 2].map((i) => (
+            <rect key={i} x={-50 + i * 14} y={-14 - i * 14} width={90 - i * 20} height={16} rx={8} fill="#7a5232" stroke={GARIS} strokeWidth={3} />
+          ))}
+        </g>
+        <ApiUnggun x={540} y={1545} s={0.85} t={t} malam={malam} />
+      </Lapisan>
+    </g>
+  );
+}
+
+function KemahGurun({p, t, k, id}: {p: Palet; t: number; k: Kamera; id: string}) {
+  const malam = p.bulan || p.cahaya < 0.6;
+  const pasir = '#e8c080';
+  return (
+    <g>
+      <Lapisan d={0.05} k={k}>
+        <Langit p={p} t={t} id={id} />
+      </Lapisan>
+      <Lapisan d={0.13} k={k}>
+        <BukitCadas y={1170} tinggi={300} warna={sesuai('#b8885a', p, 0.45)} seed={311} />
+      </Lapisan>
+      <Lapisan d={0.3} k={k}>
+        <path d={`M -700 1270 Q -100 1170 400 1260 Q 900 1170 ${W + 700} 1270 L ${W + 700} 1600 L -700 1600 Z`} fill={sesuai('#dcae72', p, 0.18)} />
+        <g transform="translate(80 1290)">
+          <KemahBadui malam={malam} s={0.3} t={t} />
+        </g>
+        <g transform="translate(760 1282)">
+          <KemahBadui malam={malam} s={0.34} t={t} />
+        </g>
+        <Kurma x={1010} y={1290} s={0.55} p={p} t={t} seed={312} />
+        <Kurma x={300} y={1300} s={0.42} p={p} t={t} seed={313} buah={false} />
+        {/* unta-unta ditambat di belakang kemah */}
+        <g transform="translate(900 1336) scale(-0.42 0.42)">
+          <Unta t={0} gerak={0} />
+        </g>
+        <g transform="translate(760 1318) scale(0.32 0.32)">
+          <Unta t={0} gerak={0} />
+        </g>
+      </Lapisan>
+      <Lapisan d={1} k={k}>
+        <path d={`M -700 1430 Q 200 1380 700 1440 T ${W + 700} 1430 L ${W + 700} ${H + 600} L -700 ${H + 600} Z`} fill={sesuai(pasir, p)} />
+        <path d={`M -700 1690 Q 300 1640 800 1700 T ${W + 700} 1690 L ${W + 700} ${H + 600} L -700 ${H + 600} Z`} fill={sesuai('#d8ac68', p)} />
+        {Array.from({length: 5}).map((_, i) => (
+          <path key={i} d={`M ${-200 + i * 320} ${1640 + (i % 2) * 50} q 60 -14 120 0`} stroke={nada(sesuai(pasir, p), -0.15)} strokeWidth={4} fill="none" />
+        ))}
+        {/* kemah Badui besar di kiri (lebih tinggi dari orang dewasa) */}
+        <g transform="translate(90 1450)">
+          <KemahBadui malam={malam} s={1.8} t={t} />
+        </g>
+        {/* pelana & gentong air di kanan */}
+        <g transform="translate(900 1470)">
+          <ellipse cx={0} cy={0} rx={90} ry={18} fill="#2a2018" opacity={0.3} />
+          <path d="M -70 0 Q -80 -70 -30 -80 L 30 -80 Q 80 -70 70 0 Z" fill={sesuai('#a0522d', p)} stroke={GARIS} strokeWidth={4} />
+          <path d="M -60 -40 L 60 -40" stroke={sesuai('#e0b048', p)} strokeWidth={5} strokeDasharray="10 8" />
+          <path d="M 100 0 Q 80 -60 110 -90 L 150 -90 Q 180 -60 160 0 Z" fill={sesuai('#b86a3a', p)} stroke={GARIS} strokeWidth={4} />
+        </g>
+        {/* permadani di depan kemah */}
+        <path d="M 280 1600 L 340 1530 L 760 1530 L 810 1600 Z" fill={sesuai('#8a1f24', p)} stroke={GARIS} strokeWidth={4} strokeLinejoin="round" />
+        <path d="M 310 1588 L 785 1588 M 345 1544 L 755 1544" stroke={sesuai('#e0b048', p)} strokeWidth={4} strokeDasharray="14 10" />
+        <ApiUnggun x={545} y={1610} s={0.8} t={t} malam={malam} poci />
+      </Lapisan>
+    </g>
+  );
+}
+
 export const Latar: React.FC<{jenis: JenisLatar; waktu: Waktu; cuaca?: Cuaca; t: number; kamera: Kamera; id: string}> = ({jenis, waktu, cuaca, t, kamera, id}) => {
   const p = paletCuaca(waktu, cuaca);
   switch (jenis) {
@@ -1613,6 +1761,10 @@ export const Latar: React.FC<{jenis: JenisLatar; waktu: Waktu; cuaca?: Cuaca; t:
       return <Kabah p={p} t={t} k={kamera} id={id} />;
     case 'istana-arab':
       return <IstanaArab p={p} t={t} k={kamera} id={id} />;
+    case 'perkemahan':
+      return <Perkemahan p={p} t={t} k={kamera} id={id} />;
+    case 'kemah-gurun':
+      return <KemahGurun p={p} t={t} k={kamera} id={id} />;
     case 'desa':
     default:
       return <Desa p={p} t={t} k={kamera} id={id} />;
@@ -1622,7 +1774,7 @@ export const Latar: React.FC<{jenis: JenisLatar; waktu: Waktu; cuaca?: Cuaca; t:
 /** Lapisan depan opsional (dipanggil setelah karakter) — untuk efek kedalaman. */
 export const LatarDepan: React.FC<{jenis: JenisLatar; waktu: Waktu; cuaca?: Cuaca; t: number; kamera: Kamera}> = ({jenis, waktu, cuaca, t, kamera}) => {
   const p = paletCuaca(waktu, cuaca);
-  if (jenis === 'desa' || jenis === 'hutan-bambu' || jenis === 'padang' || jenis === 'hutan-tropis' || jenis === 'sawah' || jenis === 'pegunungan' || jenis === 'kuburan')
+  if (jenis === 'desa' || jenis === 'hutan-bambu' || jenis === 'padang' || jenis === 'hutan-tropis' || jenis === 'sawah' || jenis === 'pegunungan' || jenis === 'kuburan' || jenis === 'perkemahan')
     return (
       <Lapisan d={1.25} k={kamera}>
         <Rumput y={H + 40} warna={nada(sesuai('#3f6b2a', p), -0.25)} seed={99} t={t} padat={36} tinggi={110} />

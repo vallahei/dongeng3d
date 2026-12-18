@@ -151,3 +151,11 @@ Keputusan yang diambil selama membangun aplikasi (tanpa bertanya ke user). Entri
 - Panggung per adegan: `skalaFiguran`, `skalaSinggasana` (singgasana & kursi), `skalaLatar`. Latar diperbesar/diperkecil berporos di garis tanah (y 0.84) agar lantai tetap di bawah kaki tokoh; saat diperkecil, tepi kosong diisi salinan latar yang buram dengan tepi masker lembut (tanpa garis sambungan).
 - `normalisasi` menyimpan kolom baru (sebelumnya kolom tak dikenal dibuang), dengan batas aman.
 - Pustaka: bagian baru "🕌 Kisah para nabi & Arab kuno" berisi 12 tokoh siap pakai (`pustaka/karakter/arab-*`, termasuk Nabi & Malaikat sebagai cahaya), latar Arab, properti berhala & kurma. Galeri **Properti panggung** baru (endpoint `/api/pustaka/properti/:jenis.svg`). `pustaka/galeri.html` & SVG latar diekspor ulang (latar Arab ikut).
+
+## 2026-12-18 — Latar perkemahan & kemah gurun
+- Permintaan: latar perkemahan lengkap dengan orang yang duduk di depan kemah.
+- Latar baru `perkemahan` (tenda kanvas besar kiri-kanan, tenda kecil di belakang, hutan pinus, tali jemuran, lentera, kayu bakar, api unggun berlingkar batu; malam: tenda & api berpendar) dan `kemah-gurun` (kemah bulu hitam Badui berpermadani, unta ditambat, kurma, pelana & gentong, api unggun dengan poci).
+- Ukuran tenda disetarakan dengan tokoh (tenda depan lebih tinggi dari orang dewasa) agar tampak realistis.
+- Figuran baru `perkemah`: duduk bersila di depan kemah & mengelilingi api unggun, menghadap ke tengah; otomatis muncul di kedua latar (3 siang / 4 malam) atau bila narasi menyebut berkemah/di depan tenda/mengelilingi api unggun. Cerita Arab → berpakaian Arab; cerita modern → kaos/jaket.
+- Deteksi kata: kemah/tenda/berkemah/pramuka/jambore → `perkemahan`; kemah/tenda + gurun/Badui/kafilah/unta → `kemah-gurun`. Di kisah Arab, perkemahan otomatis menjadi kemah gurun.
+- Properti baru: `kemah`, `kemah-badui`, `batang-duduk`. Komponen api dipindah ke `efek/Api.tsx` agar bisa dipakai latar tanpa impor melingkar.

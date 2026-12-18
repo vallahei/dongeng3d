@@ -44,6 +44,7 @@ export function latarZaman(latar: JenisLatar, adat?: string): JenisLatar {
     'hutan-tropis': 'gurun',
     'hutan-bambu': 'gurun',
     pegunungan: 'gurun',
+    perkemahan: 'kemah-gurun',
   };
   return peta[latar] ?? latar;
 }

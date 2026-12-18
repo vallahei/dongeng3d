@@ -138,7 +138,7 @@ function Gajah({t, gerak}: {t: number; gerak: number}) {
   );
 }
 
-function Unta({t, gerak}: {t: number; gerak: number}) {
+export function Unta({t, gerak}: {t: number; gerak: number}) {
   const a = Math.sin(t * 7) * 18 * gerak;
   const w = '#c9a06a';
   return (

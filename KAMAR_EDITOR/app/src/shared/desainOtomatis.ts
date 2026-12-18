@@ -381,6 +381,7 @@ export function senjataVarianAdat(id: string, adat: Adat | undefined): string {
 
 // ───────── Latar dari teks ─────────
 export const POLA_LATAR: Array<[JenisLatar, RegExp]> = [
+  ['kemah-gurun', /\b(kemah|tenda|berkemah|perkemahan)\b[^.]{0,50}\b(gurun|badui|kafilah|padang pasir|arab|unta)|\b(gurun|badui|kafilah|padang pasir)\b[^.]{0,50}\b(kemah|tenda|berkemah|perkemahan)\b/i],
   ['kabah', /(ka'?bah|kakbah|baitullah|masjidil haram|\bthawaf|\btawaf)/i],
   ['istana-arab', /(istana|balairung|singgasana) (raja |penguasa |kaisar )?(arab|quraisy|namrud|namrudz|firaun|fir'aun|abrahah|yaman|persia|romawi)|istana (namrud|firaun|fir'aun|abrahah)/i],
   ['kota-arab', /\b(mekah|makkah|madinah|yatsrib|thaif|taif|quraisy|jahiliyah|jahiliah|kota arab|kampung arab|badui|kabilah|bani hasyim|abu jahal|abu lahab)\b/i],
@@ -389,6 +390,7 @@ export const POLA_LATAR: Array<[JenisLatar, RegExp]> = [
   ['candi', /\b(candi|kuil|pura|petilasan|prasasti|arca|pertapaan|biara|vihara|keramat|altar|pemujaan)\b/i],
   ['istana', /\b(istana|keraton|kraton|kedaton|singgasana|takhta|tahta|balairung|pendopo|paseban|ibu ?kota kerajaan|di hadapan (sang |para )?(raja|ratu|prabu|menteri|pembesar|bangsawan)|menteri|mahapatih|diangkat menjadi (patih|raja|ratu|senapati|panglima)|dinobatkan|penobatan|naik takhta|baginda|abdi dalem|sumpah palapa|permaisuri|selir)\b/i],
   ['rumah', /\b(kamar|dapur|ranjang|tempat tidur|ruang tamu|ruangan|bilik|lemari|di dalam rumah|dalam rumah|masuk rumah|jendela|pintu kamar|lantai)\b/i],
+  ['perkemahan', /\b(berkemah|perkemahan|kemah|tenda|bumi perkemahan|pramuka|jambore|mendirikan tenda)\b/i],
   ['pasar', /\b(pasar|pedagang|berdagang|lapak|warung|dagangan|berjualan|pembeli)\b/i],
   ['kota', /\b(kota|perkotaan|jalan raya|gedung|apartemen|kantor|mobil|motor|lampu jalan|metropolitan|jakarta|surabaya|bandung|batavia|stasiun|sekolah|kampus|toko|trotoar)\b/i],
   ['gurun', /\b(gurun|padang pasir|unta|oase|sahara|jazirah arab)\b/i],

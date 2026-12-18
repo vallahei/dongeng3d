@@ -16,9 +16,10 @@ export const NAMA_FIGURAN: Record<PeranFiguran, string> = {
   petani: 'Petani',
   santri: 'Santri / murid (bersila)',
   penonton: 'Kerumunan penonton',
+  perkemah: 'Perkemah (duduk di depan kemah)',
 };
 
-export const JUMLAH_BAWAAN: Record<PeranFiguran, number> = {pengawal: 2, dayang: 2, pasukan: 6, pejabat: 3, warga: 4, pedagang: 2, petani: 3, santri: 4, penonton: 5};
+export const JUMLAH_BAWAAN: Record<PeranFiguran, number> = {pengawal: 2, dayang: 2, pasukan: 6, pejabat: 3, warga: 4, pedagang: 2, petani: 3, santri: 4, penonton: 5, perkemah: 4};
 
 const ARKETIPE_DIKENAL = new Set(['raja', 'ratu', 'pangeran', 'putri', 'patih', 'prajurit', 'pendekar', 'ulama', 'pertapa', 'petani', 'nelayan', 'saudagar', 'penjahat', 'roh', 'rakyat']);
 
@@ -54,6 +55,7 @@ const RE = {
   takhta: /singgasana|takhta|tahta|bertahta|bersemayam|duduk di atas/,
   bersila: /bersila|bersimpuh|duduk di (lantai|tikar|tanah)|lesehan/,
   duduk: /\bduduk\b|terduduk/,
+  perkemah: /berkemah|perkemahan|di depan (kemah|tenda)|(mengelilingi|sekeliling|di sekitar|mengitari) api unggun|duduk (di dekat|di depan|dekat) api unggun/,
 };
 
 /** Figuran yang dipilih otomatis dari isi adegan. [] bila adegannya sepi/mencekam. */
@@ -92,6 +94,7 @@ export function pilihFiguran(a: Pick<Adegan, 'narasi' | 'latar' | 'waktu' | 'kar
   if (RE.warga.test(s) && !istana) tambah('warga', malam ? 3 : 4);
   if ((a.latar === 'sawah' && !malam) || RE.petani.test(s)) tambah('petani');
   if (RE.santri.test(s)) tambah('santri');
+  if (((a.latar === 'perkemahan' || a.latar === 'kemah-gurun') && !perang) || RE.perkemah.test(s)) tambah('perkemah', malam ? 4 : 3);
   if (RE.penonton.test(s)) tambah('penonton');
   if (RE.pedagang.test(s)) tambah('pedagang');
   return [...hasil].map(([peran, jumlah]) => ({peran, jumlah}));
@@ -162,6 +165,7 @@ const PETUNJUK: Record<PeranFiguran, (i: number) => [string, string]> = {
   pedagang: (i) => ['Pedagang', i % 2 ? 'pedagang perempuan' : 'pedagang'],
   petani: (i) => ['Petani', i % 3 === 1 ? 'petani perempuan' : 'petani'],
   santri: () => ['Santri', 'santri'],
+  perkemah: (i) => (i % 2 ? ['Pengembara', 'perempuan pengembara'] : ['Pengembara', i % 4 === 2 ? 'kakek pengembara' : 'pemuda pengembara']),
 };
 
 /** Figuran untuk cerita zaman sekarang (kota, kantor, tokoh berprofesi modern). */
@@ -170,6 +174,7 @@ const PETUNJUK_MODERN: Partial<Record<PeranFiguran, (i: number) => [string, stri
   pasukan: () => ['Tentara', 'tni tentara'],
   pejabat: (i) => ['Pejabat', i % 2 ? 'direktur perempuan' : 'direktur'],
   pedagang: (i) => ['Pedagang', i % 2 ? 'penjual perempuan' : 'pedagang kaki lima'],
+  perkemah: (i) => ['Pramuka', i % 2 ? 'pramuka perempuan' : 'pramuka'],
   dayang: (i) => ['Staf', i % 2 ? 'staf karyawan perempuan' : 'sekretaris perempuan'],
 };
 
@@ -186,7 +191,7 @@ export function desainFiguran(peran: PeranFiguran, i: number, adat?: string, mod
   if (peran === 'petani') Object.assign(d, {tutupKepala: 'caping', warnaTutup: '#c9a45a'});
   if (peran === 'santri') Object.assign(d, {tutupKepala: 'peci', warnaTutup: '#1c1c22', jenggot: 'tidak', rambut: '#1a1210', pakaian: 'baju', baju: ['#f3efe4', '#e8e2d0', '#d9e4d0', '#cfe0ef', '#f3efe4'][v]});
   if (peran === 'pejabat') Object.assign(d, {pakaian: 'kain', senjata: undefined});
-  if (peran === 'warga' || peran === 'penonton' || peran === 'pedagang') d.senjata = undefined;
+  if (peran === 'warga' || peran === 'penonton' || peran === 'pedagang' || peran === 'perkemah') d.senjata = undefined;
   if (adat === 'arab' && !modern) {
     // figuran zaman para nabi: gamis, abaya, imamah/keffiyeh
     if (peran === 'dayang') Object.assign(d, {pakaian: 'abaya', baju: ['#5a1424', '#3a1a4a', '#14324a', '#2a4a3a', '#4a3a2e'][v], bajuAksen: '#f2c14e', celana: '#2a2a2e', tutupKepala: v % 2 ? 'cadar' : 'kerudung', warnaTutup: ['#e8dcc0', '#1e1e22', '#7a1f3d', '#1e1e22', '#f3efe4'][v], selendang: undefined});
@@ -194,7 +199,7 @@ export function desainFiguran(peran: PeranFiguran, i: number, adat?: string, mod
     if (peran === 'santri') Object.assign(d, {pakaian: 'gamis', baju: ['#f3efe4', '#efe6d2', '#e2d4b4', '#f3efe4', '#d8c8a8'][v], celana: '#d8c8a8', tutupKepala: 'imamah', warnaTutup: ['#f3efe4', '#1e1e22', '#2d6a4f', '#f3efe4', '#6b4e36'][v]});
     if (peran === 'pejabat') Object.assign(d, {pakaian: 'bisht', baju: ['#2a1a12', '#3a2a40', '#14324a', '#4a3020', '#2a2a2e'][v], bajuAksen: '#d9a441', celana: '#efe6d2'});
   }
-  if (modern && (peran === 'warga' || peran === 'penonton')) {
+  if (modern && (peran === 'warga' || peran === 'penonton' || peran === 'perkemah')) {
     // warga zaman sekarang: kaos / kemeja / jaket, tanpa atribut kerajaan
     for (const k of ['kalung', 'selendang', 'ikatKepala', 'tambalan', 'topeng', 'senjata'] as const) delete d[k];
     const perempuan = v % 2 === 1;
@@ -222,7 +227,7 @@ export function tataFiguran(
   duduk: CaraDuduk[] = [],
 ): FiguranTampil[] {
   const hasil: FiguranTampil[] = [];
-  const latarArab = ['kota-arab', 'kabah', 'istana-arab'].includes(a.latar ?? '');
+  const latarArab = ['kota-arab', 'kabah', 'istana-arab', 'kemah-gurun'].includes(a.latar ?? '');
   const adat = a.karakter.map((k) => desain[k.id]?.adat).find(Boolean) ?? (latarArab ? 'arab' : undefined);
   const modern = a.latar === 'kota' || (!latarArab && adat !== 'arab' && a.karakter.some((k) => {
     const p = desain[k.id]?.profesi;
@@ -322,6 +327,27 @@ export function tataFiguran(
         sebar(jumlah, 0.08, 0.92, 0.14).forEach((x, i) => {
           push('petani', i, {x, y: 0.75 + (i % 2) * 0.02, skala: 0.62, aksi: i % 2 ? 'menunduk' : 'diam', ekspresi: 'netral', menghadap: i % 2 ? 'kiri' : 'kanan'});
         });
+        break;
+      }
+      case 'perkemah': {
+        // duduk bersila di depan kemah & mengelilingi api unggun (latar perkemahan: kemah di kiri-kanan, api di tengah)
+        const titik: Array<[number, number, 'kanan' | 'kiri']> = [
+          [0.15, 0.79, 'kanan'],
+          [0.86, 0.79, 'kiri'],
+          [0.33, 0.81, 'kanan'],
+          [0.68, 0.81, 'kiri'],
+          [0.04, 0.83, 'kanan'],
+          [0.96, 0.83, 'kiri'],
+          [0.24, 0.88, 'kanan'],
+          [0.77, 0.88, 'kiri'],
+        ];
+        let i = 0;
+        for (const [x, y, hadap] of titik) {
+          if (i >= jumlah) break;
+          if (xUtama.some((u) => Math.abs(u - x) < 0.08)) continue;
+          push('perkemah', i, {x, y, skala: y > 0.86 ? 0.66 : 0.56, aksi: i % 3 === 1 ? 'bicara' : 'diam', ekspresi: i % 2 ? 'senang' : 'netral', menghadap: hadap, duduk: 'lantai'});
+          i++;
+        }
         break;
       }
       case 'santri': {

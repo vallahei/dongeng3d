@@ -90,6 +90,8 @@ const NAMA_LATAR: Record<JenisLatar, string> = {
   'kota-arab': 'Kota Arab kuno (rumah tanah liat, kurma, sumur, gentong)',
   kabah: "Ka'bah di lembah Makkah (dikelilingi rumah tanah & bukit cadas)",
   'istana-arab': 'Balairung raja Arab kuno (pilar batu, tirai, anglo api, berhala)',
+  perkemahan: 'Perkemahan (tenda kanvas, api unggun, tali jemuran, hutan pinus)',
+  'kemah-gurun': 'Kemah gurun / Badui (kemah bulu hitam, permadani, unta, api unggun)',
 };
 const NAMA_WAKTU: Record<string, string> = {pagi: '🌅 Pagi', siang: '☀️ Siang', sore: '🌇 Sore', senja: '🌆 Senja (matahari terbenam)', malam: '🌙 Malam'};
 const NAMA_CUACA: Record<string, string> = {cerah: '☀️ Cerah', terik: '🔥 Terik / panas menyengat', berawan: '⛅ Berawan', mendung: '☁️ Mendung', gerimis: '🌦 Gerimis', hujan: '🌧 Hujan', badai: '⛈ Badai petir', kabut: '🌫 Berkabut'};
@@ -185,6 +187,7 @@ const KATA_FIGURAN: Record<string, string> = {
   petani: 'otomatis di sawah (siang); atau kata: petani, menanam, panen, membajak, ladang',
   santri: 'santri, para murid, jamaah, pengajian, pesantren, mengaji, berguru',
   penonton: 'penonton, bersorak, menyaksikan, sayembara, pertunjukan, arena, gelanggang',
+  perkemah: 'otomatis di latar perkemahan & kemah gurun (duduk bersila di depan kemah / mengelilingi api unggun); atau kata: berkemah, di depan tenda, mengelilingi api unggun',
 };
 const figuranBaris = PERAN_FIGURAN.map((p) => `<tr class="cari"><td><b>${esc(NAMA_FIGURAN[p])}</b><br><code>${p}</code> · ${JUMLAH_BAWAAN[p]} orang</td><td>${esc(KATA_FIGURAN[p])}</td></tr>`).join('\n');
 
