@@ -108,25 +108,34 @@ export function kisahOtomatis(a: Adegan, desain: Record<string, DesainKarakter>)
     if (!prop.some((p) => p.jenis === 'berhala-hancur')) prop.push({jenis: 'berhala-hancur', x: target, y: 0.86});
     const sasaran = prop.find((p) => p.jenis === 'berhala-hancur')!;
     Object.assign(n, {aksi: 'menyerang', memegang: 'kapak-kayu', menghadap: sasaran.x >= n.x ? 'kanan' : 'kiri', ekspresi: 'tekad'});
-    // berhala yang dihancurkan cukup besar (setinggi orang dewasa atau lebih)
-    for (const p of prop) if (p.jenis === 'berhala-hancur') p.skala = Math.max(p.skala ?? 1, p === sasaran ? 2 : 1.6);
-    if (Math.abs(sasaran.x - n.x) < 0.4) {
-      if (Math.abs(sasaran.x - 0.5) < 0.15) sasaran.x = n.x <= 0.5 ? 0.68 : 0.32;
-      n.x = batas(sasaran.x + (sasaran.x > 0.5 ? -0.42 : 0.42));
-    }
+    // berhala yang dihancurkan jauh lebih besar dari tokoh (sekitar 1,5x tinggi orang)
+    for (const p of prop) if (p.jenis === 'berhala-hancur') p.skala = p === sasaran ? Math.max(p.skala ?? 1, 3) : Math.min(p.skala ?? 1, 1.4);
+    // beri ruang: berhala di satu sisi, nabi di sisi lain
+    sasaran.x = n.x <= 0.5 ? 0.7 : 0.3;
+    n.x = sasaran.x > 0.5 ? Math.min(n.x, 0.2) : Math.max(n.x, 0.8);
+    n.menghadap = sasaran.x >= n.x ? 'kanan' : 'kiri';
     b.figuran = []; // di kuil berhala yang sepi
     b.partikel = 'debu';
   }
 
   if (cocok.kapakLeher) {
     // berhala terbesar dengan kapak tergantung di lehernya
-    const besar = prop.find((p) => p.jenis === 'berhala-emas') ?? prop.find((p) => p.jenis === 'deretan-berhala') ?? prop.find((p) => BERHALA.includes(p.jenis));
-    if (besar) Object.assign(besar, {jenis: 'berhala-kapak', skala: Math.max(besar.skala ?? 1, 1.9)});
-    else prop.push({jenis: 'berhala-kapak', x: (n?.x ?? 0.5) < 0.5 ? 0.7 : 0.3, y: 0.86, skala: 1.9});
+    // kapak tergantung di leher berhala PALING BESAR; berhala lain lebih kecil di sekitarnya
+    const calon = prop.filter((p) => BERHALA.includes(p.jenis));
+    const besar = calon.find((p) => p.jenis === 'berhala-emas') ?? calon.sort((a, b) => (b.skala ?? 1) - (a.skala ?? 1))[0];
+    if (besar) Object.assign(besar, {jenis: 'berhala-kapak'});
+    else prop.push({jenis: 'berhala-kapak', x: (n?.x ?? 0.5) < 0.5 ? 0.68 : 0.32, y: 0.86});
+    const raksasa = prop.find((p) => p.jenis === 'berhala-kapak')!;
+    raksasa.skala = Math.max(raksasa.skala ?? 1, 3);
+    raksasa.x = (n?.x ?? 0.3) <= 0.5 ? 0.64 : 0.36;
+    for (const p of prop) if (p !== raksasa && (BERHALA.includes(p.jenis) || p.jenis === 'berhala-hancur' || p.jenis === 'puing-berhala')) p.skala = Math.min(p.skala ?? 1, 1.1);
+    if (n) n.x = raksasa.x > 0.5 ? 0.2 : 0.8;
     b.figuran = [];
     if (!cocok.hancur && !prop.some((p) => p.jenis === 'puing-berhala')) {
       const kx = prop.find((p) => p.jenis === 'berhala-kapak')!.x;
-      prop.push({jenis: 'puing-berhala', x: batas(kx < 0.5 ? kx + 0.38 : kx - 0.38), y: 0.88, skala: 0.8});
+      // patung-patung kecil yang sudah hancur di sekitar berhala raksasa
+      prop.push({jenis: 'puing-berhala', x: batas(kx < 0.5 ? kx + 0.36 : kx - 0.3), y: 0.9, skala: 1.1});
+      prop.push({jenis: 'puing-berhala', x: batas(kx < 0.5 ? kx - 0.3 : kx + 0.36), y: 0.92, skala: 0.9});
     }
     if (n && !cocok.hancur && ['diam', 'bicara'].includes(n.aksi)) n.memegang = 'tidak';
   }
