@@ -23,6 +23,8 @@ export interface PropsKarakter {
   garis?: number;
   seed?: number;
   duduk?: CaraDuduk;
+  /** Tokoh menghadap kiri (dicerminkan): tulisan di wajah bercahaya dibalik lagi agar tetap terbaca. */
+  balik?: boolean;
 }
 
 // ───────── Anggota tubuh (lengan / kaki) ─────────
@@ -1088,8 +1090,77 @@ function Nur({t, seed, bicara}: {t: number; seed: number; bicara: number}) {
   );
 }
 
+/**
+ * Wajah nabi ditutup sinar (seperti lukisan miniatur Islam): api cahaya di belakang kepala,
+ * wajah tertutup cakram cahaya bertuliskan nama/gelar dalam huruf Arab (bawaan "نبي").
+ * Koordinat lokal kepala: pusat (0,0), jari-jari 90, wajah menghadap +x.
+ */
+function ApiCahayaKepala({t, bicara}: {t: number; bicara: number}) {
+  const k = 1 + Math.sin(t * 2.2) * 0.04 + bicara * 0.06;
+  const id = 'api-cahaya-kepala';
+  return (
+    <g>
+      <defs>
+        <radialGradient id={id} cx="50%" cy="62%" r="60%">
+          <stop offset="0%" stopColor="#fffbe6" />
+          <stop offset="45%" stopColor="#ffe48a" />
+          <stop offset="100%" stopColor="#f2a93b" stopOpacity={0} />
+        </radialGradient>
+      </defs>
+      <Pendar cx={4} cy={0} rx={190 * k} ry={190 * k} warna="#ffe9a0" op={0.55} />
+      <path
+        transform={`translate(4 30) scale(${k})`}
+        d={`M -150 0 Q -170 -120 -90 -190 Q -60 -230 ${-20 + Math.sin(t * 3) * 10} -300 Q 0 -340 ${10 + Math.sin(t * 2.6) * 12} -300 Q 60 -230 90 -190 Q 170 -120 150 0 Q 120 100 0 110 Q -120 100 -150 0 Z`}
+        fill={`url(#${id})`}
+        opacity={0.95}
+      />
+    </g>
+  );
+}
+
+function CadarCahaya({t, bicara, tulisan, balik}: {t: number; bicara: number; tulisan: string; balik: boolean}) {
+  const k = 1 + Math.sin(t * 1.7) * 0.03 + bicara * 0.05;
+  const id = 'cadar-cahaya';
+  return (
+    <g>
+      <defs>
+        <radialGradient id={id} cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stopColor="#ffffff" />
+          <stop offset="62%" stopColor="#fff6d0" />
+          <stop offset="100%" stopColor="#ffd970" />
+        </radialGradient>
+      </defs>
+      {Array.from({length: 16}).map((_, i) => {
+        const a = (i / 16) * Math.PI * 2 + t * 0.3;
+        const r2 = 128 + 14 * Math.sin(t * 2.4 + i);
+        return <line key={i} x1={8 + Math.cos(a) * 70} y1={18 + Math.sin(a) * 64} x2={8 + Math.cos(a) * r2} y2={18 + Math.sin(a) * r2 * 0.9} stroke="#fff1b0" strokeWidth={7} strokeLinecap="round" opacity={0.45 + 0.25 * Math.sin(t * 3 + i)} />;
+      })}
+      <ellipse cx={8} cy={18} rx={90 * k} ry={80 * k} fill={`url(#${id})`} stroke="#f0c75a" strokeWidth={4} />
+      <g transform={`translate(8 22) scale(${balik ? -1 : 1} 1)`}>
+        <text
+          x={0}
+          y={0}
+          textAnchor="middle"
+          dominantBaseline="central"
+          direction="rtl"
+          fontSize={tulisan.length > 4 ? 44 : 64}
+          fontWeight={700}
+          fontFamily="'Amiri', 'Scheherazade New', 'Noto Naskh Arabic', 'Traditional Arabic', 'Arabic Typesetting', 'Segoe UI', Tahoma, Arial, 'DejaVu Sans', sans-serif"
+          fill="#9a6a12"
+          stroke="#fff8dc"
+          strokeWidth={2}
+          paintOrder="stroke"
+        >
+          {tulisan}
+        </text>
+      </g>
+    </g>
+  );
+}
+
 // ───────── Karakter lengkap ─────────
-export const Karakter: React.FC<PropsKarakter> = ({desain: d, ekspresi, aksi, t, mulut, memegangPedang, senjata, garis = 5, seed = 1, duduk}) => {
+export const Karakter: React.FC<PropsKarakter> = ({desain: d, ekspresi, aksi, t, mulut, memegangPedang, senjata, garis = 5, seed = 1, duduk, balik = false}) => {
+  const tulisanWajah = d.wajahCahaya?.trim();
   const dipegang = senjata && senjata !== 'tidak' ? senjata : memegangPedang ? 'pedang' : undefined;
   const p = hitungPose(aksi, t, seed, duduk);
   const sedangDuduk = Boolean(duduk || aksi === 'duduk') && !['berjalan', 'berlari', 'melompat', 'jatuh', 'meditasi'].includes(aksi);
@@ -1140,7 +1211,9 @@ export const Karakter: React.FC<PropsKarakter> = ({desain: d, ekspresi, aksi, t,
       <g transform={`translate(0 ${hipY}) rotate(${p.badan})`}>
         <Badan d={d} g={g} napas={p.napas} dipegang={dipegang} />
         <g transform={`translate(4 ${-180 * p.napas}) rotate(${p.kepala}) translate(6 -86)`}>
-          <Kepala d={d} ekspresi={ekspresi} mulut={mulut} kedip={kedip} g={g} t={t} />
+          {tulisanWajah ? <ApiCahayaKepala t={t} bicara={mulut} /> : null}
+          <Kepala d={tulisanWajah ? {...d, jenggot: 'tidak', kumis: 'tidak'} : d} ekspresi={ekspresi} mulut={mulut} kedip={kedip} g={g} t={t} />
+          {tulisanWajah ? <CadarCahaya t={t} bicara={mulut} tulisan={tulisanWajah} balik={balik} /> : null}
         </g>
       </g>
       {/* lengan depan */}

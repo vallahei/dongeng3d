@@ -295,6 +295,7 @@ Cerita yang menyebut Makkah, Madinah, Quraisy, Ka'bah, berhala, Namrud, nabi, ra
 - **Rambut, jenggot, kumis**: gondrong, keriting, kuncir, ikal, kepang dua, cepak; jenggot pendek/lebat/runcing/panjang; kumis tipis/tebal/melintang.
 - **Musik**: Gurun Arab (hijaz) & Renungan Hijaz.
 - **Nabi, rasul & malaikat tidak digambar wujudnya** — tampil sebagai cahaya, suaranya tetap terdengar. Bisa juga dicentang di Pustaka → "Tampil sebagai cahaya".
+- **Nabi dengan wajah ditutup sinar**: tubuh dan busananya digambar (gamis, jubah hijau, imamah putih), tetapi wajahnya tertutup cakram cahaya bertuliskan **نبي** ("nabi"), dengan api cahaya di belakang kepala — seperti lukisan miniatur Islam. Pakai tokoh pustaka *Nabi (wajah bersinar)*, tulis di deskripsi tokoh "wajahnya ditutup sinar bertuliskan nabi", atau centang Pustaka → **Wajah ditutup sinar** (tulisannya bisa diganti, mis. رسول).
 
 ### 📜 Tokoh sejarah Islam (225 tokoh)
 Tulis saja namanya di naskah — penampilannya otomatis mengikuti zamannya, dan semuanya ada di **Pustaka → 📜 Tokoh sejarah Islam** (dikelompokkan, bisa dicari):

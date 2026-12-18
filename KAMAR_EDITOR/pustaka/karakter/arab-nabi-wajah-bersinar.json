@@ -1,0 +1,22 @@
+{
+  "id": "arab-nabi-wajah-bersinar",
+  "nama": "Nabi (wajah bersinar)",
+  "deskripsi": "Nabi: tubuh digambar, wajah ditutup sinar bertuliskan \"نبي\" (nabi).",
+  "kulit": "#e0a878",
+  "rambut": "#4a2c1a",
+  "gayaRambut": "pendek",
+  "jenggot": "lebat",
+  "baju": "#2d6a4f",
+  "bajuAksen": "#d9a441",
+  "celana": "#f3efe4",
+  "sepatu": "#8a6a44",
+  "sabuk": "#d9a441",
+  "mata": "#5a3a1e",
+  "tutupKepala": "imamah",
+  "pakaian": "bisht",
+  "adat": "arab",
+  "warnaTutup": "#f6f3ea",
+  "kumis": "tebal",
+  "wajahCahaya": "نبي",
+  "jubahBesar": "#1f4a35"
+}

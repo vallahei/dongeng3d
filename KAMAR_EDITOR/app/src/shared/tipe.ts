@@ -99,6 +99,8 @@ export interface DesainKarakter {
   pinggang?: string; // senjata bersarung yang tersandang di pinggang (id di shared/senjata.ts)
   /** Tokoh yang tidak boleh digambar wujudnya (nabi, rasul, malaikat): tampil sebagai cahaya. */
   cahaya?: boolean;
+  /** Tubuh digambar, tetapi wajah ditutup sinar bertuliskan teks Arab ini (mis. "نبي"); kosong = wajah biasa. */
+  wajahCahaya?: string;
   adat?: string; // suku/budaya tokoh (id di shared/senjata.ts)
   topeng?: boolean; // penutup wajah bawah (bandit)
   tambalan?: boolean; // baju bertambal (miskin)

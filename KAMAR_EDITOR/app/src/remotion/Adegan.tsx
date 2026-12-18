@@ -139,7 +139,7 @@ export const AdeganView: React.FC<{
     const balik = fg.menghadap === 'kiri' ? -1 : 1;
     return (
       <g key={fg.kunci} transform={`translate(${fg.x * W} ${fg.y * H}) scale(${s * balik} ${s})`} style={{filter: fg.y < 0.86 ? 'saturate(0.82) brightness(0.9)' : 'saturate(0.9) brightness(0.8)'}}>
-        <Karakter desain={fg.desain} ekspresi={fg.ekspresi} aksi={fg.aksi} t={t + fg.seed * 0.13} mulut={0} senjata={fg.memegang} garis={preset.garisTepi} seed={fg.seed} duduk={fg.duduk} />
+        <Karakter desain={fg.desain} ekspresi={fg.ekspresi} aksi={fg.aksi} t={t + fg.seed * 0.13} mulut={0} senjata={fg.memegang} garis={preset.garisTepi} seed={fg.seed} duduk={fg.duduk} balik={fg.menghadap === 'kiri'} />
       </g>
     );
   };
@@ -235,7 +235,7 @@ export const AdeganView: React.FC<{
                   <g transform={`translate(${x} ${(k.y ?? 0.86) * H}) scale(${sk * balik} ${sk}) translate(0 ${terbang})`}>
                     <Kendaraan id={kd.id} t={t} lapis="belakang" gerak={gerak} />
                     <g transform={`translate(${kd.kursi[0]} ${kd.kursi[1] - PINGGUL_DUDUK[kd.duduk] * p}) scale(${p})`}>
-                      <Karakter desain={d} ekspresi={ekspresi} aksi={aksiNaik} t={t} mulut={mulut} senjata={k.memegang && kd.id.includes(k.memegang) ? undefined : k.memegang} garis={preset.garisTepi} seed={seed} duduk={kd.duduk} />
+                      <Karakter desain={d} ekspresi={ekspresi} aksi={aksiNaik} t={t} mulut={mulut} senjata={k.memegang && kd.id.includes(k.memegang) ? undefined : k.memegang} garis={preset.garisTepi} seed={seed} duduk={kd.duduk} balik={balik < 0} />
                     </g>
                     <Kendaraan id={kd.id} t={t} lapis="depan" gerak={gerak} />
                   </g>
@@ -253,7 +253,7 @@ export const AdeganView: React.FC<{
                     <Kursi />
                   </g>
                 ) : null}
-                <Karakter desain={d} ekspresi={ekspresi} aksi={aksi} t={t} mulut={mulut} senjata={k.memegang} garis={preset.garisTepi} seed={seed} duduk={k.duduk} />
+                <Karakter desain={d} ekspresi={ekspresi} aksi={aksi} t={t} mulut={mulut} senjata={k.memegang} garis={preset.garisTepi} seed={seed} duduk={k.duduk} balik={balik < 0} />
               </g>
             );
           })}

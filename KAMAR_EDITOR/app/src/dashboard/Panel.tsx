@@ -507,6 +507,15 @@ export const PanelPustaka: React.FC<{meta: Meta}> = ({meta}) => {
             <label className="centang" title="Untuk nabi, rasul & malaikat: wujudnya tidak digambar, tampil sebagai cahaya (suaranya tetap terdengar)">
               <input type="checkbox" checked={Boolean(edit.cahaya)} onChange={(e) => setEdit({...edit, cahaya: e.target.checked || undefined})} /> Tampil sebagai cahaya
             </label>
+            <label className="centang" title="Tubuh digambar, tetapi wajahnya ditutup sinar bertuliskan huruf Arab (seperti lukisan miniatur Islam)">
+              <input type="checkbox" checked={Boolean(edit.wajahCahaya)} onChange={(e) => setEdit({...edit, wajahCahaya: e.target.checked ? 'نبي' : undefined, ...(e.target.checked ? {cahaya: undefined} : {})})} /> Wajah ditutup sinar
+            </label>
+            {edit.wajahCahaya ? (
+              <label title="Tulisan Arab di sinar wajah, mis. نبي (nabi), رسول (rasul)">
+                Tulisan di wajah
+                <input dir="rtl" value={edit.wajahCahaya} onChange={(e) => setEdit({...edit, wajahCahaya: e.target.value || 'نبي'})} />
+              </label>
+            ) : null}
             <label className="centang">
               <input type="checkbox" checked={Boolean(edit.kalung)} onChange={(e) => setEdit({...edit, kalung: e.target.checked ? '#f2c14e' : undefined})} /> Kalung emas
             </label>

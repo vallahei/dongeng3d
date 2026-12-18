@@ -241,8 +241,12 @@ export function rancangKarakter(nama: string, petunjuk = '', id?: string, kontek
   const sejarah = tokohIslamDisebut(nama, petunjukAsli, adat?.id === 'arab');
   if (sejarah) terapkanTokohIslam(d, sejarah);
   if (tokohCahaya(nama, petunjukAsli, adat?.id === 'arab')) {
-    d.cahaya = true;
-    d.deskripsi = 'Nabi/rasul/malaikat: tidak digambar wujudnya, tampil sebagai cahaya.';
+    // "wajahnya ditutup sinar / bertuliskan nabi": tubuh digambar, wajah tertutup cahaya bertulisan Arab
+    if (!/malaikat|jibril|jibrail|mikail|israfil|izrail/i.test(`${nama} ${petunjukAsli}`) && WAJAH_BERSINAR.test(`${petunjukAsli} ${konteks}`)) terapkanWajahCahaya(d);
+    else {
+      d.cahaya = true;
+      d.deskripsi = 'Nabi/rasul/malaikat: tidak digambar wujudnya, tampil sebagai cahaya.';
+    }
   }
   if (d.tutupKepala === 'tidak') delete d.tutupKepala;
   return d;
@@ -312,6 +316,14 @@ function terapkanTokohIslam(d: DesainKarakter, t: TokohIslam) {
   Object.assign(d, desain);
   for (const k of Object.keys(desain) as Array<keyof DesainKarakter>) if (desain[k] === undefined) delete d[k];
   d.deskripsi = `${t.ket} (${t.kelompok})`;
+}
+
+const WAJAH_BERSINAR = /wajah(nya)? (di ?tutup|tertutup|bersinar|bercahaya|bercadar)|(tutup|cadar) (sinar|cahaya)|bertulis(an|kan)? (arab )?["“']?(nabi|نبي)|tulisan (arab )?["“']?(nabi|نبي)/i;
+/** Nabi yang tubuhnya digambar tetapi wajahnya ditutup sinar bertuliskan "نبي" (gaya lukisan miniatur). */
+export function terapkanWajahCahaya(d: DesainKarakter) {
+  for (const k of ['cahaya', 'tembus', 'topeng', 'tambalan', 'ikatKepala', 'profesi', 'alat', 'senjata', 'pinggang', 'kacamata', 'kalung'] as const) delete d[k];
+  Object.assign(d, {wajahCahaya: 'نبي', adat: 'arab', pakaian: 'bisht', baju: '#2d6a4f', bajuAksen: '#d9a441', celana: '#f3efe4', sabuk: '#d9a441', sepatu: '#8a6a44', tutupKepala: 'imamah', warnaTutup: '#f6f3ea', jubahBesar: '#1f4a35', gayaRambut: 'pendek'});
+  d.deskripsi = 'Nabi: tubuh digambar, wajah ditutup sinar bertuliskan "نبي" (nabi).';
 }
 
 /** Nabi, rasul & malaikat tidak digambar wujudnya (tampil sebagai cahaya). */
