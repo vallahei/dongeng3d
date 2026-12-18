@@ -177,6 +177,16 @@ function bentuk(s: DataSenjata, t: number): React.ReactNode {
           <path d="M -2 50 Q 8 150 40 236" stroke={nada(bilah, -0.22)} strokeWidth={3} fill="none" />
         </g>
       );
+    case 'dzulfiqar':
+      // pedang lurus lebar dengan ujung bercabang dua
+      return (
+        <g>
+          <Gagang warna={gagang} hiasan={hiasan} panjang={62} />
+          <path d="M -44 24 Q 0 14 44 24 L 40 40 Q 0 32 -40 40 Z" fill={hiasan} stroke={GARIS} strokeWidth={g} strokeLinejoin="round" />
+          <path d="M -18 40 L 18 40 L 20 220 L 30 292 L 8 250 L 0 232 L -8 250 L -30 292 L -20 220 Z" fill={bilah} stroke={GARIS} strokeWidth={g} strokeLinejoin="round" />
+          <path d="M 0 50 L 0 222" stroke={nada(bilah, -0.22)} strokeWidth={4} />
+        </g>
+      );
     case 'perisai':
       return (
         <g transform="rotate(-90) translate(-40 -40)">

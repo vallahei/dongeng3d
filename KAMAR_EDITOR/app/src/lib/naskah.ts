@@ -10,6 +10,7 @@ import {logError} from './log';
 import {adaAI, mesinAI, namaAI, tanyaAI, type PesanAI} from './ai';
 import {ambilJson, tebakGenre, tulisLokal} from './penulis';
 import {daftarDesainPustaka} from './proyek';
+import {tokohIslamDalam, tokohIslamDisebut} from '../shared/tokohIslam';
 import {PRESET} from '../shared/preset';
 import {GAYA_MUSIK, MUSIK_PER_ID} from '../shared/musik';
 import {SKEMA_DESAIN, latarDariTeks, rancangKarakter, senjataVarianAdat} from '../shared/desainOtomatis';
@@ -265,8 +266,12 @@ function bentukJson(): string {
 Isi "emosi" pada SETIAP baris yang punya rasa (dialog marah, bisikan, tangisan, ketakutan, tawa, narasi mencekam/misterius) — termasuk baris hook. Emosi mengatur nada suara ElevenLabs & ekspresi wajah tokoh.`;
 }
 
-function daftarPustaka(pustaka: DesainKarakter[]): string {
-  return pustaka.map((d) => `- ${d.id}: ${d.nama} — ${d.deskripsi ?? ''}`).join('\n');
+/** Daftar pustaka untuk prompt AI. Ratusan tokoh sejarah Islam (islam-*) hanya dicantumkan bila disebut di cerita. */
+function daftarPustaka(pustaka: DesainKarakter[], teks = ''): string {
+  const disebut = new Set(tokohIslamDalam(teks).map((t) => t.id));
+  return pustaka
+    .filter((d) => !d.id.startsWith('islam-') || disebut.has(d.id))
+    .map((d) => `- ${d.id}: ${d.nama} — ${d.deskripsi ?? ''}`).join('\n');
 }
 
 export interface OpsiTulisNaskah {
@@ -335,7 +340,7 @@ ${ATURAN_TTS}
 ${DUNIA_VISUAL}
 
 Tokoh: maksimal 4. Pakai ulang tokoh pustaka bila cocok (pakai id-nya persis) supaya tampilannya konsisten antar video:
-${daftarPustaka(pustaka)}
+${daftarPustaka(pustaka, [o.ide, o.tokoh, o.catatan, o.bahan].join(' '))}
 Tokoh baru boleh dibuat (id kebab-case baru + deskripsi penampilan).
 
 ${bentukJson()}`;
@@ -630,7 +635,8 @@ function siapkanTokoh(n: Naskah, pustaka: DesainKarakter[], desainDariLuar: Desa
   const peta: Record<string, string> = {};
   for (const t of tokoh) {
     const id = slugTokoh(t.id || t.nama);
-    const cocok = semua.get(t.id) ?? semua.get(id) ?? pustaka.find((d) => d.nama.toLowerCase() === t.nama.toLowerCase());
+    const sejarah = tokohIslamDisebut(t.nama, t.peran ?? '', adat?.id === 'arab');
+    const cocok = semua.get(t.id) ?? semua.get(id) ?? pustaka.find((d) => d.nama.toLowerCase() === t.nama.toLowerCase()) ?? (sejarah ? semua.get(sejarah.id) : undefined);
     if (cocok) {
       peta[t.id] = cocok.id;
       // Naskah menyebut pakaian/aksesoris/suara khusus → salinan desain untuk proyek ini (pustaka tidak diubah).
@@ -897,7 +903,7 @@ ${SKEMA_DESAIN}
 WAJIB: setiap tokoh yang tampil (termasuk tokoh yang hanya disebut narator, mis. tokoh sejarah) harus punya desain — pakai id pustaka HANYA bila itu memang tokoh yang sama; selain itu buat desainBaru yang meniru penampilan tokoh dari naskah (pakaian, tutup kepala, aksesoris, usia, jenis kelamin). Jangan memakai karakter pustaka sebagai pengganti tokoh lain.
 
 Desain karakter di pustaka (pakai id-nya bila tokohnya sama):
-${daftarPustaka(pustaka)}`;
+${daftarPustaka(pustaka, [n.judul, n.ide, JSON.stringify(n.tokoh), ...n.baris.map((b) => b.teks)].join(' '))}`;
   const pesan = `Judul: ${n.judul}\nIde: ${n.ide}\nGaya diminta: ${n.gaya}\nTokoh: ${JSON.stringify(n.tokoh)}\n\nNaskah:\n${n.baris
     .map((b, i) => `${i + 1}. [${b.pembicara}]${b.emosi ? ` (${b.emosi})` : ''} ${b.teks}${b.catatan ? `  {catatan: ${b.catatan}}` : ''}`)
     .join('\n')}`;

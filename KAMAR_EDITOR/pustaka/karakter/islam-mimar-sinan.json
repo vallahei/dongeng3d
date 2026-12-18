@@ -1,0 +1,23 @@
+{
+  "id": "islam-mimar-sinan",
+  "nama": "Mimar Sinan",
+  "deskripsi": "Arsitek agung Utsmani. (Ilmuwan & penjelajah Muslim)",
+  "kulit": "#e0a878",
+  "rambut": "#4a2c1a",
+  "gayaRambut": "pendek",
+  "jenggot": "lebat",
+  "baju": "#2d6a4f",
+  "bajuAksen": "#e0b245",
+  "celana": "#2d6a4f",
+  "sepatu": "#c9a24a",
+  "sabuk": "#e0b245",
+  "mata": "#4a2c17",
+  "tutupKepala": "sorban-utsmani",
+  "pakaian": "jubah",
+  "adat": "arab",
+  "warnaTutup": "#f6f3ea",
+  "kumis": "tebal",
+  "senjata": "pedang-utsmani",
+  "jubahBesar": "#2d6a4f",
+  "alat": "map"
+}

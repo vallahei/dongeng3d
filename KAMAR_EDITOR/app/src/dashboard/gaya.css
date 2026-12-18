@@ -273,3 +273,8 @@ details.sampah summary { cursor: pointer; color: var(--redup); }
 .item-sampah .nama { font-size: 12px; }
 
 select.kb-emosi { font-size: 12px; max-width: 120px; }
+
+.saring-islam { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 12px; }
+.saring-islam input { flex: 1 1 100%; padding: 8px 10px; }
+.saring-islam button { font-size: 12px; padding: 5px 10px; border-radius: 999px; opacity: 0.75; }
+.saring-islam button.aktif { opacity: 1; outline: 2px solid currentColor; }

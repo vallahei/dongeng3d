@@ -2,6 +2,7 @@ import React, {useEffect, useRef, useState} from 'react';
 import type {DesainKarakter, Storyboard} from '../shared/tipe';
 import {GAYA_RAMBUT, GANTUNGAN, JENGGOT, KUMIS, PAKAIAN, TUTUP_KEPALA} from '../shared/tipe';
 import {ALAT} from '../shared/alat';
+import {KELOMPOK_ISLAM, TOKOH_ISLAM_PER_ID} from '../shared/tokohIslam';
 import {PROFESI, PROFESI_PER_ID, terapkanProfesi} from '../shared/profesi';
 import {api, type DataProyek, type Meta, type Status, type Voice} from './api';
 import {Geser, Pilih, PilihSenjata} from './EditorAdegan';
@@ -303,6 +304,17 @@ export const PanelPustaka: React.FC<{meta: Meta}> = ({meta}) => {
   const [karakter, setKarakter] = useState<DesainKarakter[]>([]);
   const [edit, setEdit] = useState<DesainKarakter | null>(null);
   const [versi, setVersi] = useState(0);
+  const [kelompok, setKelompok] = useState(KELOMPOK_ISLAM[0]);
+  const [cari, setCari] = useState('');
+  const formRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (edit) formRef.current?.scrollIntoView({behavior: 'smooth', block: 'start'});
+  }, [edit?.id]);
+  const islam = karakter.filter((k) => k.id.startsWith('islam-'));
+  const kataCari = cari.trim().toLowerCase();
+  const islamTampil = kataCari
+    ? islam.filter((k) => `${k.nama} ${k.deskripsi ?? ''}`.toLowerCase().includes(kataCari))
+    : islam.filter((k) => TOKOH_ISLAM_PER_ID[k.id]?.kelompok === kelompok);
   useEffect(() => {
     api.pustaka().then((p) => setKarakter(p.karakter));
   }, [versi]);
@@ -355,10 +367,36 @@ export const PanelPustaka: React.FC<{meta: Meta}> = ({meta}) => {
         pedang Arab, pedang raja, khanjar, tombak, perisai · Musik: Gurun Arab &amp; Renungan Hijaz.
       </p>
 
+      <h3>📜 Tokoh sejarah Islam ({islam.length})</h3>
+      <p className="kecil">
+        Tulis namanya di naskah (mis. "Umar bin Khattab", "Khalid bin Walid", "Salahuddin al-Ayyubi", "Muhammad al-Fatih", "Sunan Kalijaga") — penampilannya otomatis mengikuti zamannya: baju besi &amp; imamah zaman sahabat,
+        helm bersorban Ayyubiyah/Mamluk, sorban besar Utsmani, busana Wali Songo &amp; pahlawan Nusantara. Ejaan bebas ("Ummar bin Khatab", "Ali bin Abu Tholib", "Qutus", "Alfatih"). Istri, putri &amp; cucu Nabi tampil
+        sebagai cahaya (bisa diubah: klik tokohnya, hilangkan centang "Tampil sebagai cahaya").
+      </p>
+      <div className="saring-islam">
+        <input placeholder="🔍 Cari tokoh (mis. Khalid, Syafi'i, Diponegoro)…" value={cari} onChange={(e) => setCari(e.target.value)} />
+        {!kataCari &&
+          KELOMPOK_ISLAM.map((g) => (
+            <button key={g} className={g === kelompok ? 'aktif' : ''} onClick={() => setKelompok(g)}>
+              {g} ({islam.filter((k) => TOKOH_ISLAM_PER_ID[k.id]?.kelompok === g).length})
+            </button>
+          ))}
+      </div>
+      <div className="grid-pustaka">
+        {islamTampil.map((k) => (
+          <div key={k.id} className="kartu-pustaka" onClick={() => setEdit(structuredClone(k))} title={k.deskripsi}>
+            <img loading="lazy" src={`/api/pustaka/karakter/${k.id}.svg?v=${versi}`} alt={k.nama} />
+            <b>{k.nama}</b>
+            <span>{k.id}</span>
+          </div>
+        ))}
+        {islamTampil.length === 0 && <p className="kecil">Tidak ada tokoh yang cocok. Jalankan PERBARUI bila daftar ini kosong.</p>}
+      </div>
+
       <h3>Karakter</h3>
       <p className="kecil">Disimpan di pustaka/karakter/. Dipakai ulang antar video agar tokoh konsisten. Proyek menyimpan salinannya di aset/karakter/.</p>
       <div className="grid-pustaka">
-        {karakter.filter((k) => !k.id.startsWith('arab-')).map((k) => (
+        {karakter.filter((k) => !k.id.startsWith('arab-') && !k.id.startsWith('islam-')).map((k) => (
           <div key={k.id} className="kartu-pustaka" onClick={() => setEdit(structuredClone(k))}>
             <img src={`/api/pustaka/karakter/${k.id}.svg?v=${versi}`} alt={k.nama} />
             <b>{k.nama}</b>
@@ -370,7 +408,7 @@ export const PanelPustaka: React.FC<{meta: Meta}> = ({meta}) => {
         </div>
       </div>
       {edit ? (
-        <div className="kartu">
+        <div className="kartu" ref={formRef}>
           <div className="dua">
             <label>
               ID

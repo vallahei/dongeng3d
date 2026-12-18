@@ -1,0 +1,21 @@
+{
+  "id": "islam-ummu-salamah",
+  "nama": "Ummu Salamah",
+  "deskripsi": "Ummul mukminin yang bijaksana (tampil sebagai cahaya). (Ahlul Bait & Ummahatul Mukminin)",
+  "kulit": "#b07548",
+  "rambut": "#3b2417",
+  "gayaRambut": "panjang",
+  "jenggot": "tidak",
+  "baju": "#4a3a2e",
+  "bajuAksen": "#8a7450",
+  "celana": "#d8c8a8",
+  "sepatu": "#5a3a22",
+  "sabuk": "#5a3a22",
+  "mata": "#3a2412",
+  "tutupKepala": "kerudung",
+  "pakaian": "abaya",
+  "adat": "arab",
+  "warnaTutup": "#e8dcc0",
+  "kumis": "tidak",
+  "cahaya": true
+}

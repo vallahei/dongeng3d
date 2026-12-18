@@ -1,0 +1,22 @@
+{
+  "id": "islam-bilal-bin-rabah",
+  "nama": "Bilal bin Rabah",
+  "deskripsi": "Muadzin pertama, bekas budak dari Habasyah yang teguh: kulit gelap, suara merdu. (Sahabat Nabi)",
+  "kulit": "#5a3420",
+  "rambut": "#141210",
+  "gayaRambut": "keriting",
+  "jenggot": "pendek",
+  "baju": "#e2d4b4",
+  "bajuAksen": "#a8a08a",
+  "celana": "#d8c8a8",
+  "sepatu": "#5a3a22",
+  "sabuk": "#5a3a22",
+  "mata": "#5a3a1e",
+  "tutupKepala": "imamah",
+  "pakaian": "gamis",
+  "adat": "arab",
+  "warnaTutup": "#f3efe4",
+  "kumis": "tebal",
+  "pinggang": "pedang-arab",
+  "tinggi": 1.06
+}

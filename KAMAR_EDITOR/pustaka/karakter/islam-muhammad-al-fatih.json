@@ -1,0 +1,22 @@
+{
+  "id": "islam-muhammad-al-fatih",
+  "nama": "Muhammad al-Fatih",
+  "deskripsi": "Sultan Utsmani penakluk Konstantinopel: sorban besar putih berkopiah merah, kaftan bersulam emas, pedang kilij. (Turki Utsmani)",
+  "kulit": "#d8a47a",
+  "rambut": "#3a2418",
+  "gayaRambut": "pendek",
+  "jenggot": "pendek",
+  "baju": "#8a1f24",
+  "bajuAksen": "#e0b245",
+  "celana": "#2d6a4f",
+  "sepatu": "#c9a24a",
+  "sabuk": "#e0b245",
+  "mata": "#3a2412",
+  "tutupKepala": "sorban-utsmani",
+  "pakaian": "bisht",
+  "adat": "arab",
+  "warnaTutup": "#f6f3ea",
+  "kumis": "tebal",
+  "senjata": "pedang-utsmani",
+  "jubahBesar": "#2d6a4f"
+}

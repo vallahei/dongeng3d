@@ -6,6 +6,7 @@ import {PAKAIAN, TUTUP_KEPALA} from './tipe';
 import {tebakProfesi, profesiDariKonteks, terapkanProfesi, PROFESI} from './profesi';
 import {ALAT} from './alat';
 import {nada} from '../remotion/warna';
+import {tokohIslamDisebut, type TokohIslam} from './tokohIslam';
 import {ADAT_PER_ID, SENJATA_PER_ID, senjataDisebut, senjataTokoh, tebakAdat, type Adat} from './senjata';
 
 function hash(s: string): number {
@@ -237,12 +238,80 @@ export function rancangKarakter(nama: string, petunjuk = '', id?: string, kontek
   terapkanAdat(d, arketipe, adat, `${petunjuk} ${konteks}`, modern);
   const kunoArab = !profesi || ['dongeng', 'tani, laut & pasar', 'jasa & seni', 'pendidikan'].includes(profesi.kelompok);
   if (adat?.id === 'arab' && kunoArab) terapkanArab(d, arketipe, {perempuan, tua, anak}, acak(hash(`${d.id}|arab`)), `${petunjuk} ${konteks}`);
+  const sejarah = tokohIslamDisebut(nama, petunjukAsli, adat?.id === 'arab');
+  if (sejarah) terapkanTokohIslam(d, sejarah);
   if (tokohCahaya(nama, petunjukAsli, adat?.id === 'arab')) {
     d.cahaya = true;
     d.deskripsi = 'Nabi/rasul/malaikat: tidak digambar wujudnya, tampil sebagai cahaya.';
   }
   if (d.tutupKepala === 'tidak') delete d.tutupKepala;
   return d;
+}
+
+// ───────── Tokoh sejarah Islam (khalifah, sahabat, panglima, ulama, ilmuwan, sultan, Wali Songo, …) ─────────
+const ZIRAH_ISLAM = {pakaian: 'zirah', celana: '#d8c8a8', sepatu: '#6b4a2e', sabuk: '#5a3a22', bajuAksen: '#4a4f56'} as const;
+const PINGGANG_NUSANTARA: Record<string, string> = {aceh: 'rencong', bugis: 'badik', maluku: 'klewang', sunda: 'keris', banjar: 'keris', melayu: 'keris', minangkabau: 'keris', jawa: 'keris'};
+
+/** Busana dasar menurut zaman & golongan tokoh, dengan variasi warna yang tetap (berbibit id tokoh). */
+function busanaIslam(t: TokohIslam, r: () => number): Partial<DesainKarakter> {
+  const W = t.perempuan;
+  const kainKepala = pilih(WARNA_KAIN_KEPALA, r);
+  const jenggot = pilih(['pendek', 'lebat', 'lebat'] as const, r);
+  const umum: Partial<DesainKarakter> = {gayaRambut: W ? 'panjang' : 'pendek', jenggot: W ? 'tidak' : jenggot, kumis: W ? 'tidak' : pilih(['tipis', 'tebal'] as const, r), sepatu: pilih(['#6b4a2e', '#5a3a22', '#8a6a44'], r), sabuk: '#5a3a22', celana: '#d8c8a8'};
+  const wanitaArab: Partial<DesainKarakter> = {pakaian: 'abaya', baju: pilih(WARNA_ABAYA, r), bajuAksen: pilih(['#c9b48a', '#8a7450', '#d9a441'], r), tutupKepala: 'kerudung', warnaTutup: pilih(['#1e1e24', '#3a2a2e', '#4a3a2e', '#e8dcc0', '#2e2a3a'], r), jenggot: 'tidak', kumis: 'tidak', gayaRambut: 'panjang'};
+  switch (t.gaya) {
+    case 'khalifah':
+      return {...umum, pakaian: 'gamis', baju: pilih(WARNA_GAMIS, r), bajuAksen: '#8a7450', tutupKepala: 'imamah', warnaTutup: '#f3efe4', jenggot: 'lebat', pinggang: 'pedang-arab', jubahBesar: pilih(['#6b4e36', '#3a5a4a', '#5f6e7a'], r)};
+    case 'sahabat':
+      if (W) return {...umum, ...wanitaArab};
+      return {...umum, pakaian: 'gamis', baju: pilih(WARNA_GAMIS, r), bajuAksen: pilih(['#8a7450', '#5a4a3a', '#a8a08a'], r), tutupKepala: r() < 0.72 ? 'imamah' : 'keffiyeh', warnaTutup: kainKepala, pinggang: r() < 0.4 ? 'pedang-arab' : undefined};
+    case 'panglima':
+      return {...umum, ...ZIRAH_ISLAM, baju: pilih(['#8a8f96', '#9aa0a8', '#8d8670'], r), tutupKepala: 'imamah', warnaTutup: kainKepala, kumis: 'tebal', senjata: 'pedang-arab', jubahBesar: r() < 0.45 ? pilih(['#6b4a2e', '#1f3a2e', '#5a1424', '#e8e2d4'], r) : undefined};
+    case 'shahabiyah':
+    case 'perempuan-istana':
+      return {...umum, ...wanitaArab, ...(t.gaya === 'perempuan-istana' ? {baju: pilih(['#5a1424', '#2a1a4a', '#14324a', '#1f4a2f'], r), bajuAksen: '#d9a441', kalung: '#f2c14e'} : {})};
+    case 'ahlul-bait':
+      return W ? {...umum, ...wanitaArab, cahaya: true} : {...umum, pakaian: 'gamis', baju: '#f3efe4', tutupKepala: 'imamah', warnaTutup: '#2a2a2e', cahaya: true};
+    case 'ulama':
+      if (W) return {...umum, ...wanitaArab};
+      return {...umum, pakaian: 'bisht', baju: pilih(['#4a3a2a', '#2a2a2e', '#5a4a3a', '#3a4a3a', '#e8e2d4'], r), bajuAksen: '#c9b48a', tutupKepala: 'imamah', warnaTutup: pilih(['#f6f3ea', '#f6f3ea', '#e8dcc0'], r), jenggot: pilih(['lebat', 'panjang'] as const, r)};
+    case 'sufi':
+      return {...umum, pakaian: 'jubah', baju: pilih(['#8a7a62', '#6b4e36', '#a8885e', '#5f6e7a'], r), bajuAksen: '#5a4a3a', tutupKepala: 'sorban', warnaTutup: pilih(['#a88a5e', '#e8dcc0', '#2d6a4f'], r), jenggot: pilih(['lebat', 'panjang'] as const, r), tambalan: r() < 0.5};
+    case 'ilmuwan':
+      return {...umum, pakaian: 'jubah', baju: pilih(['#2d4a6a', '#4a3020', '#3a5a4a', '#5a2a3a', '#6b4e36'], r), bajuAksen: '#d9a441', tutupKepala: r() < 0.6 ? 'imamah' : 'sorban', warnaTutup: pilih(['#f6f3ea', '#e8dcc0', '#c9b48a'], r), alat: 'buku'};
+    case 'khalifah-dinasti':
+      return {...umum, pakaian: 'bisht', baju: pilih(['#1e1e22', '#3a1a2a', '#1f3a5a', '#f3efe4'], r), bajuAksen: '#d9a441', tutupKepala: 'sorban-raja', warnaTutup: pilih(['#f6f3ea', '#1e1e22', '#e0b245'], r), kalung: '#f2c14e', kumis: 'tebal', pinggang: 'khanjar', jubahBesar: pilih(['#5a1424', '#14324a', '#1f4a2f'], r)};
+    case 'sultan-perang':
+      return {...umum, ...ZIRAH_ISLAM, baju: pilih(['#9aa0a8', '#8a8f96', '#b09a5a'], r), tutupKepala: 'helm-sorban', warnaTutup: pilih(['#f6f3ea', '#e8dcc0', '#e0b245', '#9a2a2a'], r), kumis: 'tebal', senjata: r() < 0.6 ? 'pedang-utsmani' : 'pedang-arab', pinggang: 'khanjar', jubahBesar: pilih(['#1f5a3a', '#8a1f24', '#14324a', '#5a1424'], r)};
+    case 'utsmani':
+      return {...umum, pakaian: 'bisht', baju: pilih(['#8a1f24', '#1f3a5a', '#2d6a4f', '#5a1424'], r), bajuAksen: '#e0b245', celana: pilih(['#2d6a4f', '#e8dcc0', '#8a1f24'], r), sabuk: '#e0b245', sepatu: '#c9a24a', tutupKepala: 'sorban-utsmani', warnaTutup: '#f6f3ea', kumis: 'tebal', senjata: 'pedang-utsmani', jubahBesar: pilih(['#2d6a4f', '#8a1f24', '#14324a'], r)};
+    case 'wali':
+      return {...umum, pakaian: 'jubah', baju: pilih(['#f3efe4', '#e8e2d4', '#2d6a4f', '#3a3a3e'], r), bajuAksen: '#c9b48a', tutupKepala: 'sorban', warnaTutup: '#f3efe4', jenggot: pilih(['lebat', 'panjang'] as const, r), kumis: 'tipis', celana: '#3a2a20', alat: r() < 0.5 ? 'tongkat' : undefined};
+    case 'raja-nusantara':
+      return {...umum, pakaian: 'baju', baju: pilih(['#1e1e22', '#5a1424', '#1f3a5a', '#2d6a4f'], r), bajuAksen: '#d9a441', celana: '#3a2a20', tutupKepala: 'peci', warnaTutup: pilih(['#1e1e22', '#5a1a1a'], r), kalung: '#f2c14e', jenggot: pilih(['tipis', 'pendek'] as const, r), kumis: 'tebal', pinggang: PINGGANG_NUSANTARA[t.adat ?? 'jawa'] ?? 'keris', jubahBesar: pilih(['#5a1424', '#14324a', '#1f4a2f'], r)};
+    case 'pejuang-nusantara':
+      if (W) return {...umum, pakaian: 'baju', baju: pilih(['#1e1e22', '#3a2a2e', '#2a2a3a'], r), bajuAksen: '#d9a441', celana: '#2a2a2e', tutupKepala: 'kerudung', warnaTutup: pilih(['#1e1e22', '#f3efe4', '#5a1424'], r), jenggot: 'tidak', kumis: 'tidak', gayaRambut: 'panjang', senjata: t.adat === 'aceh' ? 'rencong' : undefined};
+      return {...umum, pakaian: 'baju', baju: pilih(['#1e1e22', '#3a2a20', '#2a2a3a', '#f3efe4'], r), bajuAksen: '#d9a441', celana: '#2a2a2e', tutupKepala: 'peci', warnaTutup: '#1e1e22', jenggot: pilih(['tipis', 'pendek'] as const, r), kumis: 'tebal', pinggang: PINGGANG_NUSANTARA[t.adat ?? 'jawa'] ?? 'keris'};
+    case 'ulama-nusantara':
+      return {...umum, pakaian: 'jubah', baju: pilih(['#f3efe4', '#e8e2d4', '#3a3a3e'], r), bajuAksen: '#c9b48a', celana: '#3a2a20', tutupKepala: r() < 0.5 ? 'sorban' : 'peci', warnaTutup: '#f3efe4', jenggot: pilih(['tipis', 'lebat'] as const, r), kumis: 'tipis'};
+  }
+}
+
+/** Desain lengkap seorang tokoh sejarah Islam (dipakai otomatis & untuk pustaka). */
+export function desainTokohIslam(t: TokohIslam): Partial<DesainKarakter> {
+  const d: Partial<DesainKarakter> = {...busanaIslam(t, acak(hash(t.id))), ...t.d};
+  d.adat = t.adat ?? (['wali', 'raja-nusantara', 'pejuang-nusantara', 'ulama-nusantara'].includes(t.gaya) ? 'jawa' : 'arab');
+  if (t.perempuan) Object.assign(d, {jenggot: 'tidak', kumis: 'tidak'});
+  return d;
+}
+
+const BUANG_TOKOH: Array<keyof DesainKarakter> = ['ikatKepala', 'selendang', 'topeng', 'tambalan', 'profesi', 'alat', 'kalung', 'dasi', 'lencana', 'kacamata', 'gantungan', 'reflektif', 'tembus', 'jubahBesar', 'senjata', 'pinggang', 'tinggi', 'kumis'];
+function terapkanTokohIslam(d: DesainKarakter, t: TokohIslam) {
+  for (const k of BUANG_TOKOH) delete d[k];
+  const desain = desainTokohIslam(t);
+  Object.assign(d, desain);
+  for (const k of Object.keys(desain) as Array<keyof DesainKarakter>) if (desain[k] === undefined) delete d[k];
+  d.deskripsi = `${t.ket} (${t.kelompok})`;
 }
 
 /** Nabi, rasul & malaikat tidak digambar wujudnya (tampil sebagai cahaya). */

@@ -1,0 +1,23 @@
+{
+  "id": "islam-piri-reis",
+  "nama": "Piri Reis",
+  "deskripsi": "Laksamana & kartografer Utsmani. (Ilmuwan & penjelajah Muslim)",
+  "kulit": "#d29a6a",
+  "rambut": "#3b2417",
+  "gayaRambut": "pendek",
+  "jenggot": "lebat",
+  "baju": "#1f3a5a",
+  "bajuAksen": "#e0b245",
+  "celana": "#8a1f24",
+  "sepatu": "#c9a24a",
+  "sabuk": "#e0b245",
+  "mata": "#2b1d12",
+  "tutupKepala": "sorban-utsmani",
+  "pakaian": "jubah",
+  "adat": "arab",
+  "warnaTutup": "#f6f3ea",
+  "kumis": "tebal",
+  "senjata": "pedang-utsmani",
+  "jubahBesar": "#14324a",
+  "alat": "map"
+}

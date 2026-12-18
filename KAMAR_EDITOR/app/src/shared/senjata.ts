@@ -21,7 +21,8 @@ export type BentukSenjata =
   | 'perisai'
   | 'klewang'
   | 'piso'
-  | 'saif';
+  | 'saif'
+  | 'dzulfiqar';
 
 export interface Senjata {
   id: string;
@@ -80,6 +81,8 @@ export const SENJATA: Senjata[] = [
   {id: 'mandau-banjar', nama: 'Parang Bungkul', bentuk: 'golok', keterangan: 'Parang pendek Banjar (Kalimantan Selatan).'},
   {id: 'pedang-arab', nama: 'Pedang Arab (Saif)', bentuk: 'saif', keterangan: 'Pedang melengkung bangsa Arab, disandang di pinggang.', warna: {gagang: '#3a2418', hiasan: '#e0b245'}},
   {id: 'pedang-raja-arab', nama: 'Pedang raja Arab', bentuk: 'saif', keterangan: 'Pedang melengkung berhulu emas bertatah permata.', warna: {gagang: '#e0b245', hiasan: '#c0392b'}},
+  {id: 'dzulfiqar', nama: 'Dzulfiqar', bentuk: 'dzulfiqar', keterangan: 'Pedang bermata bercabang dua milik Ali bin Abi Thalib.', warna: {gagang: '#2a1a12', hiasan: '#e0b245'}},
+  {id: 'pedang-utsmani', nama: 'Kilij (pedang Utsmani)', bentuk: 'saif', keterangan: 'Pedang melengkung pasukan Utsmani & Mamluk.', warna: {gagang: '#1e1e22', hiasan: '#e0b245'}},
   {id: 'khanjar', nama: 'Khanjar', bentuk: 'badik', keterangan: 'Belati melengkung Arab, diselipkan di ikat pinggang.', warna: {gagang: '#e8dcc0', hiasan: '#c9a441'}},
   {id: 'tombak-arab', nama: 'Tombak Arab', bentuk: 'tombak', keterangan: 'Tombak panjang pasukan berkuda & penjaga.', warna: {gagang: '#7a5a32'}},
   {id: 'perisai-arab', nama: 'Perisai kulit', bentuk: 'perisai', keterangan: 'Perisai kulit unta berbingkai.', warna: {bilah: '#8a5a32', hiasan: '#c9a441'}},
@@ -107,7 +110,7 @@ export const ADAT: Adat[] = [
   {id: 'maluku', nama: 'Maluku', daerah: 'Maluku & Maluku Utara', senjata: ['parang-salawaku', 'salawaku', 'klewang'], kunci: R('maluku|ambon|ternate|tidore|banda|pattimura|kapitan|seram|halmahera|cakalele|christina martha')},
   {id: 'papua', nama: 'Papua', daerah: 'Papua', senjata: ['busur-panah', 'kapak-batu', 'tombak-papua'], kunci: R('papua|irian|asmat|dani|baliem|wamena|sentani|jayapura|biak|honai|cenderawasih|cendrawasih|koteka')},
   {id: 'nias', nama: 'Nias', daerah: 'Pulau Nias', senjata: ['balato', 'tombak'], kunci: R('nias|lompat batu|hombo batu|fahombo')},
-  {id: 'arab', nama: 'Arab kuno', daerah: 'Jazirah Arab (Makkah, Madinah, Thaif)', senjata: ['pedang-arab', 'tombak-arab', 'khanjar', 'perisai-arab'], kunci: R("arab|mekah|mekkah|makkah|madinah|yatsrib|thaif|taif|quraisy|quraiys|jahiliyah|jahiliah|badui|kabilah|ka'?bah|kakbah|berhala|hubal|al-?lata?\\b|uzza|manat|abrahah|abu jahal|abu lahab|abu sufyan|abu thalib|abu bakar|umar bin|ali bin|bilal|hamzah|khalid bin|utsman|hijrah|nabi|rasul|rasulullah|sahabat|unta|gurun|syam|yaman|habasyah|namrud|firaun|fir'aun|bani israil")},
+  {id: 'arab', nama: 'Arab kuno', daerah: 'Jazirah Arab (Makkah, Madinah, Thaif)', senjata: ['pedang-arab', 'tombak-arab', 'khanjar', 'perisai-arab', 'dzulfiqar', 'pedang-utsmani', 'busur-panah'], kunci: R("arab|salahuddin|shalahuddin|saladin|qutuz|al-?fatih|tariq bin ziyad|tharik bin ziyad|sa'?a?d bin abi|amr bin|abu ubaidah|zubair bin|usamah bin|mush'?ab bin|konstantinopel|andalus|yarmuk|qadisiyah|badar|uhud|khandaq|hittin|ain jalut|perang salib|tentara salib|mamluk|utsmani|ottoman|baibars|alp arslan|nuruddin zanki|kaum muslimin|pasukan muslim|panglima islam|mekah|mekkah|makkah|madinah|yatsrib|thaif|taif|quraisy|quraiys|jahiliyah|jahiliah|badui|kabilah|ka'?bah|kakbah|berhala|hubal|al-?lata?\\b|uzza|manat|abrahah|abu jahal|abu lahab|abu sufyan|abu thalib|abu bakar|umar bin|ali bin|bilal|hamzah|khalid bin|utsman|hijrah|nabi|rasul|rasulullah|sahabat|unta|gurun|syam|yaman|habasyah|namrud|firaun|fir'aun|bani israil")},
   {id: 'nusa-tenggara', nama: 'Nusa Tenggara', daerah: 'NTB & NTT (Sasak, Bima, Sumba, Timor, Flores)', senjata: ['sundu', 'keris', 'tombak'], kunci: R('lombok|sasak|bima|sumbawa|sumba|flores|timor|kupang|rinjani|putri mandalika|mandalika|komodo|pasola|manggarai')},
 ];
 
@@ -156,6 +159,8 @@ export function senjataDisebut(s: string): string | undefined {
     [/\bterapang/, 'terapang'],
     [/\bbalato/, 'balato'],
     [/\bkhanjar|\bjambiya/, 'khanjar'],
+    [/\b(dzulfiqar|zulfiqar|dzul ?fiqar)/, 'dzulfiqar'],
+    [/\b(kilij|pedang utsmani|pedang turki)/, 'pedang-utsmani'],
     [/\b(saif|pedang arab|pedang melengkung|pedang bengkok|scimitar)/, 'pedang-arab'],
     [/\bpedang/, 'pedang'],
   ];

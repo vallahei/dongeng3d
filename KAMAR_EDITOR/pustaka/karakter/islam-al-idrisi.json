@@ -1,0 +1,21 @@
+{
+  "id": "islam-al-idrisi",
+  "nama": "Al-Idrisi",
+  "deskripsi": "Ahli geografi pembuat peta dunia. (Ilmuwan & penjelajah Muslim)",
+  "kulit": "#f1c79e",
+  "rambut": "#2a1b14",
+  "gayaRambut": "pendek",
+  "jenggot": "pendek",
+  "baju": "#5a2a3a",
+  "bajuAksen": "#d9a441",
+  "celana": "#d8c8a8",
+  "sepatu": "#5a3a22",
+  "sabuk": "#5a3a22",
+  "mata": "#2b1d12",
+  "tutupKepala": "sorban",
+  "pakaian": "jubah",
+  "adat": "arab",
+  "warnaTutup": "#c9b48a",
+  "kumis": "tipis",
+  "alat": "map"
+}

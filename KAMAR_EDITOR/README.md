@@ -296,6 +296,19 @@ Cerita yang menyebut Makkah, Madinah, Quraisy, Ka'bah, berhala, Namrud, nabi, ra
 - **Musik**: Gurun Arab (hijaz) & Renungan Hijaz.
 - **Nabi, rasul & malaikat tidak digambar wujudnya** — tampil sebagai cahaya, suaranya tetap terdengar. Bisa juga dicentang di Pustaka → "Tampil sebagai cahaya".
 
+### 📜 Tokoh sejarah Islam (225 tokoh)
+Tulis saja namanya di naskah — penampilannya otomatis mengikuti zamannya, dan semuanya ada di **Pustaka → 📜 Tokoh sejarah Islam** (dikelompokkan, bisa dicari):
+- **Khulafaur Rasyidin & panglima zaman sahabat**: Abu Bakar, Umar bin Khattab (gamis bertambal, tinggi besar), Utsman, Ali bin Abi Thalib (imamah hitam, pedang **Dzulfiqar**), Khalid bin Walid (helm berlilit sorban merah), Sa'ad bin Abi Waqqas (busur), Amr bin Ash, Abu Ubaidah, Hamzah, Zubair, Ja'far, Zaid bin Haritsah, Usamah, Qa'qa', Khaulah binti Azwar, dll.
+- **Sahabat & shahabiyah**: Bilal, Salman al-Farisi, Abu Hurairah, Ibnu Mas'ud, Mu'adz, Abu Dzar, Ammar, Sumayyah, Nusaibah, Asma binti Abu Bakar, Rufaidah, dll.
+- **Tabi'in, Umayyah, Abbasiyah, Andalusia**: Umar bin Abdul Aziz, Hasan al-Bashri, Uwais al-Qarni, Tariq bin Ziyad, Musa bin Nushair, Harun ar-Rasyid, al-Ma'mun, Abdurrahman ad-Dakhil, Yusuf bin Tasyfin, dll.
+- **Ayyubiyah, Zanki, Seljuk, Mamluk** (helm berlilit sorban): Salahuddin al-Ayyubi, Nuruddin Zanki, Saifuddin Qutuz, Baibars, Alp Arslan, dll.
+- **Turki Utsmani** (sorban besar & kaftan, pedang kilij): Ertugrul, Utsman, Muhammad al-Fatih, Sulaiman al-Qanuni, Barbarossa, Abdul Hamid II, dll.
+- **Imam mazhab, ulama, sufi & ilmuwan**: Abu Hanifah, Malik, Syafi'i, Ahmad, Bukhari, Muslim, al-Ghazali, Ibnu Taimiyah, Ibnu Katsir, an-Nawawi, Rumi, al-Khawarizmi, Ibnu Sina, Ibnu Khaldun, Ibnu Batutah, dll.
+- **Wali Songo & tokoh Islam Nusantara**: sembilan wali, Raden Patah, Sultan Agung, Fatahillah, Iskandar Muda, Malahayati, Cut Nyak Dhien, Diponegoro, Imam Bonjol, Sultan Hasanuddin, KH Hasyim Asy'ari, KH Ahmad Dahlan, Buya Hamka, dll.
+
+Ejaan bebas: "Ummar bin Khatab", "Ali bin Abu Tholib", "Saifuddin Qutus", "Muhammad Alfatih" tetap dikenali. Nama satu kata (Umar, Ali, Khalid, Bilal, Khadijah…) dikenali bila ceritanya berlatar Arab. Penampilan adalah perkiraan artistik menurut zamannya, bukan potret.
+**Istri, putri & cucu Nabi** (Khadijah, Aisyah, Fatimah, Hasan, Husain, dst.) tampil sebagai **cahaya** seperti para nabi; bila ingin digambar, buka tokohnya di Pustaka dan hilangkan centang "Tampil sebagai cahaya".
+
 ### Perkemahan
 Latar **perkemahan** (tenda, api unggun, hutan pinus) dan **kemah-gurun** (kemah Badui, unta) otomatis dipakai bila naskah menyebut *berkemah, tenda, kemah, pramuka*, atau *kemah di gurun / kafilah*. Para perkemah otomatis **duduk bersila di depan kemah** mengelilingi api unggun; jumlahnya bisa diatur di 🎬 Panggung → Atur sendiri → *Perkemah*.
 

@@ -61,6 +61,8 @@ export const TUTUP_KEPALA = [
   'helm-proyek', 'topi', 'baret', 'topi-dinas', 'topi-koki', 'helm-motor', 'topi-penyihir', 'topi-perawat', 'topi-lebar', 'helm-astronot', 'topi-toga',
   // Arab kuno / Timur Tengah
   'imamah', 'keffiyeh', 'cadar', 'sorban-raja',
+  // panglima Islam: helm berlilit sorban (Ayyubi/Mamluk/Seljuk), sorban besar Utsmani
+  'helm-sorban', 'sorban-utsmani',
 ] as const;
 export type TutupKepala = (typeof TUTUP_KEPALA)[number];
 export const PAKAIAN = ['baju', 'jubah', 'kain', 'zirah', 'kemeja', 'batik', 'jas', 'seragam', 'loreng', 'kaos', 'jaket', 'rompi', 'jas-lab', 'celemek', 'gamis', 'bisht', 'abaya'] as const;

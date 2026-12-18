@@ -1,0 +1,21 @@
+{
+  "id": "islam-imam-muslim",
+  "nama": "Imam Muslim",
+  "deskripsi": "Penyusun kitab Shahih Muslim. (Imam mazhab & ulama)",
+  "kulit": "#d29a6a",
+  "rambut": "#20160f",
+  "gayaRambut": "pendek",
+  "jenggot": "lebat",
+  "baju": "#5a4a3a",
+  "bajuAksen": "#c9b48a",
+  "celana": "#d8c8a8",
+  "sepatu": "#6b4a2e",
+  "sabuk": "#5a3a22",
+  "mata": "#3a2412",
+  "tutupKepala": "imamah",
+  "pakaian": "bisht",
+  "adat": "arab",
+  "warnaTutup": "#f6f3ea",
+  "kumis": "tebal",
+  "alat": "buku"
+}

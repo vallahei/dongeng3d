@@ -273,7 +273,7 @@ function RambutDepan({d, t}: {d: DesainKarakter; t: number}) {
 }
 
 /** Tutup kepala yang menutupi rambut bagian atas (rambut depan cukup digambar di sisi). */
-const TUTUP_RAPAT = ['blangkon', 'peci', 'sorban', 'helm', 'kerudung', 'helm-proyek', 'topi', 'baret', 'topi-dinas', 'topi-koki', 'helm-motor', 'topi-penyihir', 'topi-lebar', 'topi-toga', 'imamah', 'keffiyeh', 'cadar', 'sorban-raja'];
+const TUTUP_RAPAT = ['blangkon', 'peci', 'sorban', 'helm', 'kerudung', 'helm-proyek', 'topi', 'baret', 'topi-dinas', 'topi-koki', 'helm-motor', 'topi-penyihir', 'topi-lebar', 'topi-toga', 'imamah', 'keffiyeh', 'cadar', 'sorban-raja', 'helm-sorban', 'sorban-utsmani'];
 const tutupRapat = (d: DesainKarakter) => TUTUP_RAPAT.includes(d.tutupKepala ?? 'tidak');
 
 /** Tutup kepala berkain yang menjuntai di belakang kepala (kerudung, cadar, keffiyeh). */
@@ -369,6 +369,41 @@ function TutupKepalaSvg({d, g}: {d: DesainKarakter; g: number}) {
           <path d="M -98 -40 C -112 -110 -60 -138 4 -136 C 70 -138 118 -110 104 -40 Q 4 -64 -98 -40 Z" fill={c} stroke={GARIS} strokeWidth={g} strokeLinejoin="round" />
           <path d="M -96 -60 Q 4 -110 104 -64 M -90 -84 Q 20 -130 98 -90 M -60 -116 Q 30 -100 90 -112" fill="none" stroke={nada(c, -0.18)} strokeWidth={5} />
           <path d="M -98 -40 Q 4 -64 104 -40 L 100 -26 Q 4 -48 -96 -26 Z" fill={nada(c, -0.06)} stroke={GARIS} strokeWidth={3.5} strokeLinejoin="round" />
+        </g>
+      );
+    }
+    case 'helm-sorban': {
+      // helm baja runcing berlilit sorban + rantai pelindung tengkuk (panglima Ayyubi, Mamluk, Seljuk)
+      const c = d.warnaTutup ?? '#f3efe4';
+      const baja = '#a9b2bc';
+      return (
+        <g>
+          <path d="M -100 -40 Q -112 20 -96 58 L -60 62 Q -70 20 -64 -30 Z" fill="#7d8690" stroke={GARIS} strokeWidth={3.5} strokeLinejoin="round" />
+          <path d="M -98 -16 L -66 -12 M -100 8 L -66 12 M -100 32 L -64 36" stroke="#5a626c" strokeWidth={3} strokeDasharray="4 5" />
+          <path d="M -86 -78 C -80 -150 -30 -180 6 -226 C 40 -180 92 -150 98 -78 Z" fill={baja} stroke={GARIS} strokeWidth={g} strokeLinejoin="round" />
+          <path d="M 6 -226 L 6 -258" stroke={GARIS} strokeWidth={7} strokeLinecap="round" />
+          <circle cx={6} cy={-262} r={7} fill="#e0b245" stroke={GARIS} strokeWidth={2.5} />
+          <path d="M -40 -150 Q 6 -190 54 -150" fill="none" stroke={nada(baja, 0.35)} strokeWidth={6} />
+          <path d="M 6 -220 L 6 -100" stroke={nada(baja, -0.2)} strokeWidth={4} />
+          <path d="M -100 -40 C -112 -96 -60 -110 4 -108 C 70 -110 118 -96 106 -40 Q 4 -62 -100 -40 Z" fill={c} stroke={GARIS} strokeWidth={g} strokeLinejoin="round" />
+          <path d="M -96 -62 Q 4 -98 104 -64 M -80 -88 Q 20 -110 96 -86" fill="none" stroke={nada(c, -0.18)} strokeWidth={5} />
+          <path d="M -100 -40 Q 4 -62 106 -40 L 102 -26 Q 4 -46 -98 -26 Z" fill={nada(c, -0.07)} stroke={GARIS} strokeWidth={3.5} strokeLinejoin="round" />
+          <path d="M 44 -46 L 52 -2 L 60 -46" fill={baja} stroke={GARIS} strokeWidth={3} strokeLinejoin="round" />
+        </g>
+      );
+    }
+    case 'sorban-utsmani': {
+      // sorban besar Utsmani (kavuk): lilitan putih membulat tinggi, kopiah merah di puncak, bros & bulu
+      const c = d.warnaTutup ?? '#f6f3ea';
+      return (
+        <g>
+          <path d="M -34 -214 Q 6 -262 46 -214 L 40 -180 L -28 -180 Z" fill="#b3262e" stroke={GARIS} strokeWidth={g} strokeLinejoin="round" />
+          <path d="M -108 -46 C -140 -150 -70 -222 6 -222 C 82 -222 152 -150 120 -46 Q 6 -70 -108 -46 Z" fill={c} stroke={GARIS} strokeWidth={g} strokeLinejoin="round" />
+          <path d="M -110 -80 Q 6 -150 122 -84 M -104 -116 Q 10 -186 118 -122 M -80 -160 Q 16 -206 98 -164 M -40 -70 Q -20 -150 30 -210" fill="none" stroke={nada(c, -0.13)} strokeWidth={5} />
+          <path d="M -108 -46 Q 6 -70 120 -46 L 116 -30 Q 6 -52 -104 -30 Z" fill={nada(c, -0.07)} stroke={GARIS} strokeWidth={3.5} strokeLinejoin="round" />
+          <path d={`M 72 -150 Q 98 -230 80 -262 Q 122 -214 90 -146 Z`} fill="#f6f1e2" stroke={GARIS} strokeWidth={3} strokeLinejoin="round" />
+          <ellipse cx={76} cy={-132} rx={16} ry={20} fill="#2d8a5a" stroke={GARIS} strokeWidth={3.5} />
+          <circle cx={76} cy={-132} r={7} fill="#f2c14e" />
         </g>
       );
     }

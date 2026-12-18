@@ -1,0 +1,23 @@
+{
+  "id": "islam-alp-arslan",
+  "nama": "Alp Arslan",
+  "deskripsi": "Sultan Seljuk pemenang Manzikert: kumis melintang panjang. (Ayyubiyah, Zanki, Seljuk & Mamluk)",
+  "kulit": "#d8a47a",
+  "rambut": "#4a2c1a",
+  "gayaRambut": "pendek",
+  "jenggot": "tidak",
+  "baju": "#8a8f96",
+  "bajuAksen": "#4a4f56",
+  "celana": "#d8c8a8",
+  "sepatu": "#6b4a2e",
+  "sabuk": "#5a3a22",
+  "mata": "#2b1d12",
+  "tutupKepala": "helm-sorban",
+  "pakaian": "zirah",
+  "adat": "arab",
+  "warnaTutup": "#e0b245",
+  "kumis": "melintang",
+  "senjata": "busur-panah",
+  "pinggang": "pedang-utsmani",
+  "jubahBesar": "#5a1424"
+}
