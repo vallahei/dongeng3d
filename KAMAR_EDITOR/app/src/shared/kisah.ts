@@ -108,8 +108,12 @@ export function kisahOtomatis(a: Adegan, desain: Record<string, DesainKarakter>)
     if (!prop.some((p) => p.jenis === 'berhala-hancur')) prop.push({jenis: 'berhala-hancur', x: target, y: 0.86});
     const sasaran = prop.find((p) => p.jenis === 'berhala-hancur')!;
     Object.assign(n, {aksi: 'menyerang', memegang: 'kapak-kayu', menghadap: sasaran.x >= n.x ? 'kanan' : 'kiri', ekspresi: 'tekad'});
-    if (Math.abs(sasaran.x - n.x) < 0.2) n.x = batas(sasaran.x + (sasaran.x > 0.5 ? -0.28 : 0.28));
-    sasaran.skala = Math.max(sasaran.skala ?? 1, 1.2);
+    // berhala yang dihancurkan cukup besar (setinggi orang dewasa atau lebih)
+    for (const p of prop) if (p.jenis === 'berhala-hancur') p.skala = Math.max(p.skala ?? 1, p === sasaran ? 2 : 1.6);
+    if (Math.abs(sasaran.x - n.x) < 0.4) {
+      if (Math.abs(sasaran.x - 0.5) < 0.15) sasaran.x = n.x <= 0.5 ? 0.68 : 0.32;
+      n.x = batas(sasaran.x + (sasaran.x > 0.5 ? -0.42 : 0.42));
+    }
     b.figuran = []; // di kuil berhala yang sepi
     b.partikel = 'debu';
   }
@@ -117,8 +121,8 @@ export function kisahOtomatis(a: Adegan, desain: Record<string, DesainKarakter>)
   if (cocok.kapakLeher) {
     // berhala terbesar dengan kapak tergantung di lehernya
     const besar = prop.find((p) => p.jenis === 'berhala-emas') ?? prop.find((p) => p.jenis === 'deretan-berhala') ?? prop.find((p) => BERHALA.includes(p.jenis));
-    if (besar) besar.jenis = 'berhala-kapak';
-    else prop.push({jenis: 'berhala-kapak', x: (n?.x ?? 0.5) < 0.5 ? 0.7 : 0.3, y: 0.86, skala: 1.15});
+    if (besar) Object.assign(besar, {jenis: 'berhala-kapak', skala: Math.max(besar.skala ?? 1, 1.9)});
+    else prop.push({jenis: 'berhala-kapak', x: (n?.x ?? 0.5) < 0.5 ? 0.7 : 0.3, y: 0.86, skala: 1.9});
     b.figuran = [];
     if (!cocok.hancur && !prop.some((p) => p.jenis === 'puing-berhala')) {
       const kx = prop.find((p) => p.jenis === 'berhala-kapak')!.x;
