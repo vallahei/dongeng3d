@@ -2,7 +2,7 @@ import type {Adegan, Storyboard} from './tipe';
 import {SENJATA_PER_ID} from './senjata';
 import {ALAT_PER_ID} from './alat';
 import {KENDARAAN_ID} from './tipe';
-import {AKSI, CUACA, EKSPRESI, GERAK_KAMERA, LATAR, PARTIKEL, PERAN_FIGURAN, PROPERTI, TRANSISI, WAKTU} from './tipe';
+import {AKSI, CUACA, MODE_GERAK, EKSPRESI, GERAK_KAMERA, LATAR, PARTIKEL, PERAN_FIGURAN, PROPERTI, TRANSISI, WAKTU} from './tipe';
 import {ambilPreset, PRESET_BAWAAN} from './preset';
 
 // Voice "premade" ElevenLabs (bisa dipakai paket gratis lewat API).
@@ -50,6 +50,7 @@ export function normalisasi(input: Partial<Storyboard>): Storyboard {
     thumbnail: {...dasar.thumbnail, ...(input.thumbnail ?? {})},
     adegan: [],
   } as Storyboard;
+  if (sb.gerak && !MODE_GERAK.includes(sb.gerak)) delete sb.gerak;
   if (typeof sb.hook === 'string' && sb.hook.trim()) sb.hook = sb.hook.trim().slice(0, 90);
   else delete sb.hook;
   const ids = new Set<string>();

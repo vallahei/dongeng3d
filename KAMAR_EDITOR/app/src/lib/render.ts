@@ -10,7 +10,9 @@ import express from 'express';
 import {bundle} from '@remotion/bundler';
 import {renderMedia, renderStill, selectComposition} from '@remotion/renderer';
 import {APP, CACHE, PROYEK, folderProyek, pastikan} from './jalur';
-import {siapkanProps} from './proyek';
+import {bacaStoryboard, siapkanProps} from './proyek';
+import {GERAK_BAWAAN, fpsUntukGerak, pascaGerak, perluPasca} from './halus';
+import type {ModeGerak} from '../shared/tipe';
 
 let bundleCache: {url: string; waktu: number} | null = null;
 
@@ -82,6 +84,8 @@ export interface OpsiRender {
   rentang?: [number, number];
   keluaran?: string;
   denganThumbnail?: boolean;
+  /** Penghalus gerak; bawaan dari storyboard (sb.gerak) atau 'sinematik'. Render cepat/sebagian selalu 'standar'. */
+  gerak?: ModeGerak;
 }
 
 export async function renderProyek(nama: string, opsi: OpsiRender = {}): Promise<{video: string; thumbnail?: string; durasi: number}> {
@@ -89,10 +93,12 @@ export async function renderProyek(nama: string, opsi: OpsiRender = {}): Promise
   const serveUrl = await buatBundle(opsi.onLog);
   const srv = await serverBerkas();
   try {
-    const props = siapkanProps(nama, `${srv.base}/proyek/${encodeURIComponent(nama)}`);
+    const gerak: ModeGerak = opsi.cepat || opsi.rentang ? opsi.gerak ?? 'standar' : opsi.gerak ?? bacaStoryboard(nama).gerak ?? GERAK_BAWAAN;
+    const props = siapkanProps(nama, `${srv.base}/proyek/${encodeURIComponent(nama)}`, fpsUntukGerak(gerak));
     const inputProps = props as unknown as Record<string, unknown>;
     const comp = await selectComposition({serveUrl, id: 'VideoCerita', inputProps, ...(await opsiBrowser())});
     const out = opsi.keluaran ?? path.join(pastikan(path.join(dir, 'render')), `${nama}${opsi.cepat ? '-pratinjau' : ''}.mp4`);
+    const mentah = perluPasca(gerak) ? out.replace(/\.mp4$/i, '') + '-mentah.mp4' : out;
     opsi.onLog?.(`Merender ${comp.durationInFrames} frame (${(comp.durationInFrames / comp.fps).toFixed(1)} detik) → ${path.relative(path.dirname(PROYEK), out)}`);
     let terakhir = -1;
     await renderMedia({
@@ -109,7 +115,7 @@ export async function renderProyek(nama: string, opsi: OpsiRender = {}): Promise
       // Mode cepat: render 540×960 (±2× lebih cepat) untuk cek alur sebelum render final.
       ...(opsi.cepat ? {scale: 0.5} : {}),
       pixelFormat: 'yuv420p',
-      outputLocation: out,
+      outputLocation: mentah,
       inputProps,
       frameRange: opsi.rentang,
       timeoutInMilliseconds: 120_000,
@@ -122,6 +128,8 @@ export async function renderProyek(nama: string, opsi: OpsiRender = {}): Promise
         }
       },
     });
+    if (mentah !== out) opsi.onLog?.(`Gerak: ${await pascaGerak(mentah, out, gerak, (x) => opsi.onLog?.(x))}`);
+    else if (gerak === 'halus') opsi.onLog?.('Gerak: 60 fps');
     let thumbnail: string | undefined;
     if (opsi.denganThumbnail !== false && !opsi.cepat) {
       const kompThumb = await selectComposition({serveUrl, id: 'Thumbnail', inputProps, ...(await opsiBrowser())});

@@ -473,7 +473,7 @@ export const App: React.FC = () => {
           ) : tab === 'pustaka' ? (
             <PanelPustaka meta={meta} />
           ) : tab === 'render' ? (
-            <PanelRender data={data} sibuk={sibuk} render={(cepat) => jalankan(() => api.render(data.nama, cepat), 'render', () => muatProyek(data.nama))} buka={() => api.bukaFolder(data.nama).then((r) => !r.ok && alert(`Buka manual: ${r.folder}`))}
+            <PanelRender data={data} sb={sb ?? undefined} ubahSb={ubahSb} sibuk={sibuk} render={(cepat) => jalankan(() => api.render(data.nama, cepat), 'render', () => muatProyek(data.nama))} buka={() => api.bukaFolder(data.nama).then((r) => !r.ok && alert(`Buka manual: ${r.folder}`))}
               hapusVideo={() => {
                 if (!confirm('Hapus file video (MP4) hasil render proyek ini?\nAdegan, suara, dan naskah TIDAK ikut terhapus — bisa dirender ulang kapan saja.')) return;
                 api.hapusVideo(data.nama).then(() => muatProyek(data.nama)).then(() => muatDaftar()).catch((e) => setGalat(e.message));

@@ -1,5 +1,5 @@
 import React, {useEffect, useRef, useState} from 'react';
-import type {DesainKarakter, Storyboard} from '../shared/tipe';
+import type {DesainKarakter, ModeGerak, Storyboard} from '../shared/tipe';
 import {GAYA_RAMBUT, GANTUNGAN, JENGGOT, KUMIS, PAKAIAN, TUTUP_KEPALA} from '../shared/tipe';
 import {ALAT} from '../shared/alat';
 import {KELOMPOK_ISLAM, TOKOH_ISLAM_PER_ID} from '../shared/tokohIslam';
@@ -567,7 +567,8 @@ export const PanelPustaka: React.FC<{meta: Meta}> = ({meta}) => {
 };
 
 // ───────────────────────── Render ─────────────────────────
-export const PanelRender: React.FC<{data: DataProyek; sibuk: boolean; render: (cepat?: boolean) => void; buka: () => void; hapusVideo?: () => void; hapusProyek?: () => void}> = ({data, sibuk, render, buka, hapusVideo, hapusProyek}) => {
+export const PanelRender: React.FC<{data: DataProyek; sb?: Storyboard; ubahSb?: (fn: (s: Storyboard) => Storyboard) => void; sibuk: boolean; render: (cepat?: boolean) => void; buka: () => void; hapusVideo?: () => void; hapusProyek?: () => void}> = ({data, sb, ubahSb, sibuk, render, buka, hapusVideo, hapusProyek}) => {
+  const gerak = (sb ?? data.storyboard).gerak ?? 'sinematik';
   const cepatLebihBaru = Boolean(data.renderCepat && (!data.render || data.renderCepat.waktu > data.render.waktu));
   const tampil = cepatLebihBaru ? data.renderCepat : data.render;
   const pratinjau = Object.values(data.statusSuara).filter((s) => s !== 'ok').length;
@@ -575,7 +576,25 @@ export const PanelRender: React.FC<{data: DataProyek; sibuk: boolean; render: (c
   return (
     <div className="editor">
       <h3>Render</h3>
-      <p className="kecil">MP4 H.264 + AAC, {data.storyboard.lebar}×{data.storyboard.tinggi}, {data.storyboard.fps} fps, lengkap dengan thumbnail.png & subtitle .srt.</p>
+      <p className="kecil">MP4 H.264 + AAC, {data.storyboard.lebar}×{data.storyboard.tinggi}, {gerak === 'standar' ? 30 : 60} fps, lengkap dengan thumbnail.png & subtitle .srt.</p>
+      <label className="pilih">
+        <span>🎞 Gerak realistis (render final)</span>
+        <select value={gerak} disabled={!ubahSb} onChange={(e) => ubahSb?.((s) => ({...s, gerak: e.target.value as ModeGerak}))}>
+          <option value="sinematik">🎬 Sinematik — 60 fps + motion blur (disarankan, ±2× lebih lama)</option>
+          <option value="ai">🤖 AI RIFE — AI menyisipkan gerakan antar-frame, 60 fps + motion blur (butuh kartu grafis)</option>
+          <option value="halus">✨ Halus — 60 fps tanpa blur (±2× lebih lama)</option>
+          <option value="standar">⚡ Standar — 30 fps (paling cepat)</option>
+        </select>
+      </label>
+      <p className="kecil">
+        {gerak === 'ai'
+          ? 'AI RIFE (gratis, berjalan di komputer Anda) diunduh otomatis sekali ±430 MB saat render pertama. Bila kartu grafis tidak mendukung, otomatis memakai penyisip frame FFmpeg.'
+          : gerak === 'sinematik'
+            ? 'Animasi dihitung 60 kali per detik lalu diberi motion blur seperti kamera sungguhan: ayunan kapak, lemparan, lari dan terbang tampak mulus dan berbobot.'
+            : gerak === 'halus'
+              ? 'Animasi dihitung 60 kali per detik: gerak dua kali lebih mulus.'
+              : 'Render tercepat, gerak 30 fps.'}
+      </p>
       {pratinjau ? <div className="kotak-info awas">{pratinjau} adegan belum punya suara final — adegan itu dirender tanpa narasi (subtitle memakai perkiraan waktu).</div> : null}
       <div className="tombol-baris">
         <button className="tombol utama besar" disabled={sibuk} onClick={() => render(false)}>

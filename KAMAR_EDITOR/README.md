@@ -439,3 +439,11 @@ Detail error selalu dicatat di `log/error.log`.
 - Musik prosedural sederhana; untuk hasil terbaik taruh file musik sendiri di `proyek/<nama>/musik/`.
 - Render memakai CPU: setiap frame (30 per detik) digambar di browser, jadi video 60 detik butuh ±2–4 menit
   di laptop biasa. Pakai **⚡ Render Cepat** (540×960) untuk mengecek alur, lalu render final sekali saja.
+
+### 🎞 Gerak realistis (render final)
+Tab **Render → Gerak realistis** (disimpan per video):
+- **🎬 Sinematik** (bawaan): animasi dihitung 60 fps lalu diberi *motion blur* seperti kamera sungguhan. Render ±2× lebih lama.
+- **🤖 AI RIFE**: render 30 fps, lalu AI RIFE (gratis, open-source, berjalan di komputer sendiri memakai kartu grafis/Vulkan) menyisipkan gerakan di antara frame → 60 fps + motion blur. Diunduh otomatis sekali (±430 MB) ke folder `alat/rife`. Bila kartu grafis tidak mendukung, otomatis memakai penyisip frame FFmpeg (CPU, lambat). Bisa juga menunjuk RIFE sendiri lewat `KAMAR_RIFE=` di `.env`.
+- **✨ Halus**: 60 fps tanpa blur. **⚡ Standar**: 30 fps (tercepat).
+Render Cepat (540×960) selalu standar. Bila penghalusan gagal, video tetap tersimpan tanpa penghalusan.
+AI video berbayar (Runway, Kling, Pika) tidak dipasang karena aplikasi ini memakai alat gratis saja.

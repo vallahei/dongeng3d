@@ -227,12 +227,18 @@ export interface GayaSubtitle {
   hurufBesar: boolean;
 }
 
+/** Cara menghaluskan gerak saat render final. */
+export type ModeGerak = 'standar' | 'halus' | 'sinematik' | 'ai';
+export const MODE_GERAK: readonly ModeGerak[] = ['standar', 'halus', 'sinematik', 'ai'];
+
 export interface Storyboard {
   versi: 1;
   judul: string;
   ide: string;
   gaya: string; // id preset
   fps: number;
+  /** Penghalus gerak saat render final (bawaan 'sinematik' = 60 fps + motion blur). */
+  gerak?: ModeGerak;
   lebar: number;
   tinggi: number;
   bahasa: string;

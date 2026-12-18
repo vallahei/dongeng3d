@@ -88,9 +88,10 @@ export function idKarakterDipakai(sb: Storyboard): string[] {
 
 // ───────── Props untuk Remotion ─────────
 export const FILE_HOOK = 'musik/hook.mp3';
-export function siapkanProps(nama: string, baseUrl: string): PropsVideo {
+export function siapkanProps(nama: string, baseUrl: string, fps?: number): PropsVideo {
   const dir = folderProyek(nama);
   const sb = bacaStoryboard(nama);
+  if (fps) sb.fps = fps;
   const amplitudo = bacaJson<Record<string, number[]>>(path.join(dir, 'suara', 'amplitudo.json'), {});
   // Adegan yang narasi/voice-nya sudah diubah tetapi suaranya belum dibuat ulang → pakai perkiraan waktu
   // (tanpa audio lama) supaya teks subtitle & suara tidak pernah tidak cocok.

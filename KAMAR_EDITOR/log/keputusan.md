@@ -207,3 +207,8 @@ Keputusan yang diambil selama membangun aplikasi (tanpa bertanya ke user). Entri
 
 ## 2026-12-19 — Posisi figuran bisa diatur
 - `FiguranDiAdegan` + geserX, geserY, renggang, hadap; diterapkan per kelompok di akhir `tataFiguran` (maju = skala membesar). Adegan.figuranManual = true saat diatur di editor → sutradara kisah tidak menimpanya. Daftar "otomatis" di editor kini ikut hasil sutradara kisah (mis. prajurit penyulut).
+
+## 2026-12-19 — Gerak realistis
+- `lib/halus.ts`: mode gerak per video (sb.gerak): standar 30 fps, halus 60 fps (render asli 60 fps — animasi prosedural jadi tepat), sinematik 60 fps + tmix (motion blur 1/30 s, bawaan), ai = RIFE (rife-ncnn-vulkan 20221029, MIT, unduh otomatis ke alat/rife) 30→60 fps + blur, cadangan FFmpeg minterpolate.
+- Tidak memakai AI video berbayar (aturan alat gratis). AI generatif video lokal (Wan/AnimateDiff) butuh GPU NVIDIA besar, tidak dipasang.
+- RIFE tidak diuji di sandbox (tanpa GPU/unduhan); sinematik & standar diuji render 2 detik (60/1, 120 frame).
