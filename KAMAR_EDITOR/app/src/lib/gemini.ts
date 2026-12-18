@@ -1,6 +1,6 @@
 // Google Gemini (Google AI Studio) lewat REST — kunci gratis dari https://aistudio.google.com/apikey.
 // Kunci hanya dibaca dari .env (GEMINI_API_KEY) dan tidak pernah ditulis ke log.
-const DASAR = 'https://generativelanguage.googleapis.com/v1beta';
+const DASAR = process.env.KAMAR_GEMINI_API || 'https://generativelanguage.googleapis.com/v1beta';
 
 export const adaGemini = () => Boolean((process.env.GEMINI_API_KEY ?? '').trim());
 

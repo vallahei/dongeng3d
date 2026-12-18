@@ -136,11 +136,26 @@ export function tebakGenre(ide: string): 'kultivasi' | 'horor-ringan' | 'dongeng
 function urai(ide: string): {subjek: string; predikat: string} {
   const kata = ide.trim().replace(/[.!?]+$/, '').split(/\s+/);
   const i = kata.findIndex((k, n) => n > 0 && /^(me|mem|men|meng|meny|ber|ter|di|jadi|pergi|ingin|harus)[a-z]{2,}/i.test(k));
-  if (i <= 0) return {subjek: 'seorang pemuda', predikat: ''};
-  return {subjek: kata.slice(0, i).join(' ').toLowerCase(), predikat: kata.slice(i).join(' ')};
+  if (i <= 0) {
+    // Ide berupa judul (tanpa kata kerja): tokoh utama = bagian pertama judul ("Nabi Ibrahim dan Raja Namrud" → "Nabi Ibrahim").
+    const e = entitasJudul(ide);
+    return {subjek: e.utama && e.utama.split(/\s+/).length <= 5 ? e.utama : 'seorang pemuda', predikat: ''};
+  }
+  const sub = kata.slice(0, i);
+  // Nama diri ("Khalid bin Walid", "Raja Namrud") dipertahankan huruf besarnya.
+  const namaDiri = sub.slice(1).some((k) => /^[A-Z]/.test(k)) || (sub.length === 1 && /^[A-Z]/.test(sub[0]) && !/^(seorang|seekor|sebuah|si|sang)$/i.test(sub[0]));
+  return {subjek: namaDiri ? sub.join(' ') : sub.join(' ').toLowerCase(), predikat: kata.slice(i).join(' ')};
 }
 
 const kapital = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+
+/** Pecah judul menjadi tokoh utama, lawan (setelah "dan/melawan/vs") dan tempat (setelah "di"). */
+export function entitasJudul(ide: string): {utama?: string; lawan?: string; tempat?: string} {
+  const t = ide.trim().replace(/[.!?"“”]+$/g, '').replace(/^(kisah|cerita|legenda|dongeng|hikayat|sejarah|perjuangan|perjalanan|petualangan)\s+/i, '');
+  const [inti, tempat] = t.split(/\s+di\s+/i);
+  const bagian = (inti ?? '').split(/\s+(?:dan|&|vs\.?|versus|melawan)\s+|[,:;]/i).map((x) => x.trim()).filter(Boolean);
+  return {utama: bagian[0], lawan: bagian[1] && bagian[1].split(/\s+/).length <= 5 ? bagian[1] : undefined, tempat: tempat?.trim() || undefined};
+}
 
 /**
  * Perpanjang kerangka lokal sampai mendekati target durasi: ambil adegan dari "bank" sisipan
@@ -279,15 +294,18 @@ export function tulisLokal(ide: string, gayaDiminta: string | undefined, r: Renc
   const mentor = 'kakek-roh';
   const musuh = 'bandit';
   const Subjek = subjek.charAt(0).toUpperCase() + subjek.slice(1);
+  const ej = entitasJudul(ide);
+  const lawan = !predikat && ej.lawan ? kapital(ej.lawan) : '';
+  const umum = /^(seorang|seekor|sebuah|si|sang)\s/i.test(subjek);
   const A = (x: Partial<Adegan>): Partial<Adegan> => x;
   const dasar: Partial<Adegan>[] = [
-    A({narasi: `Tak ada yang menyangka... ${subjek} ini akan mengubah takdirnya selamanya.`, latar: 'desa', waktu: 'pagi', karakter: [{id: pro, x: 0.5, ekspresi: 'sedih', aksi: 'menunduk'}] as Adegan['karakter'], kamera: {gerak: 'zoom-in'}, transisi: 'kilat', partikel: 'debu', sfx: [{prompt: 'deep cinematic boom hit', pada: 0, durasi: 2, volume: 0.7}]}),
+    A({narasi: `Tak ada yang menyangka... ${umum ? `${subjek} ini` : Subjek} akan mengubah takdirnya selamanya.`, latar: 'desa', waktu: 'pagi', karakter: [{id: pro, x: 0.5, ekspresi: 'sedih', aksi: 'menunduk'}] as Adegan['karakter'], kamera: {gerak: 'zoom-in'}, transisi: 'kilat', partikel: 'debu', sfx: [{prompt: 'deep cinematic boom hit', pada: 0, durasi: 2, volume: 0.7}]}),
     A({narasi: `Inilah kisah ${subjek}. Hidupnya sederhana, tapi hatinya penuh mimpi.`, latar: 'desa', waktu: 'siang', karakter: [{id: pro, x: 0.55, ekspresi: 'netral', aksi: 'berjalan', masuk: 'kiri'}] as Adegan['karakter'], kamera: {gerak: 'pan-kanan'}, transisi: 'geser', partikel: 'debu'}),
     A({narasi: `Sampai suatu hari, takdir menuntunnya ke tempat yang tak pernah ia bayangkan.`, latar: tempat === 'desa' ? 'hutan-bambu' : tempat, waktu: 'senja', karakter: [{id: pro, x: 0.5, ekspresi: 'takut', aksi: 'terkejut'}] as Adegan['karakter'], kamera: {gerak: 'guncang'}, transisi: 'pudar', partikel: horor ? 'kunang' : 'daun'}),
     A({narasi: predikat ? `Di sanalah ia ${pred1}.` : `Di sanalah kisah "${topik.toLowerCase()}" dimulai.`, latar: tempat, waktu: tempat === 'gua' ? 'malam' : 'senja', karakter: [{id: pro, x: 0.25, ekspresi: 'terkejut', aksi: 'terkejut', skala: 0.9}] as Adegan['karakter'], properti: pedang ? [{jenis: 'pedang-batu', x: 0.68, y: 0.84}] : [{jenis: 'cahaya-ilahi', x: 0.68, y: 0.88}], kamera: {gerak: 'zoom-in'}, transisi: 'gelap', partikel: 'cahaya', sfx: [{prompt: 'mystical shimmering magical hum', pada: 0.3, durasi: 3, volume: 0.6}]}),
     A({narasi: `"Apakah ini... jawaban dari semua doaku?"`, pembicara: pro, latar: tempat, waktu: tempat === 'gua' ? 'malam' : 'senja', karakter: [{id: pro, x: 0.45, ekspresi: 'netral', aksi: 'menunjuk', bicara: true}] as Adegan['karakter'], kamera: {gerak: 'pan-kanan', kekuatan: 0.6}, transisi: 'potong', partikel: 'cahaya'}),
     A({narasi: `"Hanya hati yang tulus yang pantas menerimanya, anak muda."`, pembicara: mentor, latar: tempat, waktu: 'malam', karakter: [{id: mentor, x: 0.55, y: 0.8, ekspresi: 'senang', aksi: 'bicara', menghadap: 'kiri', bicara: true}] as Adegan['karakter'], properti: [{jenis: 'cahaya-ilahi', x: 0.55, y: 0.9}], kamera: {gerak: 'zoom-out'}, transisi: 'kilat', partikel: 'energi'}),
-    A({narasi: `Namun bahaya datang. ${horor ? 'Sosok gelap' : 'Musuh'} mengincar semua yang ia sayangi.`, latar: 'desa', waktu: 'malam', karakter: [{id: musuh, x: 0.6, ekspresi: 'licik', aksi: 'menunjuk', menghadap: 'kiri'}] as Adegan['karakter'], properti: [{jenis: 'gubuk-terbakar', x: 0.2, y: 0.8}], kamera: {gerak: 'pan-kiri'}, transisi: 'gelap', partikel: 'api', sfx: [{prompt: 'village raid at night, fire crackling', pada: 0, durasi: 3, volume: 0.6}]}),
+    A({narasi: `Namun bahaya datang. ${lawan || (horor ? 'Sosok gelap' : 'Musuh')} mengincar semua yang ia sayangi.`, latar: 'desa', waktu: 'malam', karakter: [{id: musuh, x: 0.6, ekspresi: 'licik', aksi: 'menunjuk', menghadap: 'kiri'}] as Adegan['karakter'], properti: [{jenis: 'gubuk-terbakar', x: 0.2, y: 0.8}], kamera: {gerak: 'pan-kiri'}, transisi: 'gelap', partikel: 'api', sfx: [{prompt: 'village raid at night, fire crackling', pada: 0, durasi: 3, volume: 0.6}]}),
     A({narasi: `Kali ini ia tidak lari. Ia berdiri... dan melawan!`, latar: 'desa', waktu: 'malam', karakter: [{id: pro, x: 0.3, ekspresi: 'tekad', aksi: 'siaga', memegang: pedang ? 'pedang' : 'tidak', skala: 0.9}, {id: musuh, x: 0.74, ekspresi: 'terkejut', aksi: 'terkejut', menghadap: 'kiri', skala: 0.9}] as Adegan['karakter'], kamera: {gerak: 'zoom-in'}, transisi: 'geser', partikel: 'api'}),
     A({narasi: `Satu serangan penuh keberanian... dan kegelapan pun sirna!`, latar: 'desa', waktu: 'malam', karakter: [{id: pro, x: 0.32, ekspresi: 'marah', aksi: 'menyerang', memegang: pedang ? 'pedang' : 'tidak', skala: 0.9}, {id: musuh, x: 0.78, ekspresi: 'takut', aksi: 'berlari', skala: 0.85}] as Adegan['karakter'], kamera: {gerak: 'guncang'}, transisi: 'kilat', partikel: 'energi', sfx: [{prompt: 'powerful sword slash whoosh', pada: 0.3, durasi: 1.5, volume: 0.9}]}),
     A({narasi: predikat ? `Dan begitulah, ${subjek} ${predikat}. Ikuti untuk kisah selanjutnya!` : `Itulah kisah "${topik.toLowerCase()}". Ikuti untuk kisah selanjutnya!`, latar: 'puncak', waktu: 'senja', karakter: [{id: pro, x: 0.5, ekspresi: 'senang', aksi: pedang ? 'angkat-pedang' : 'bicara', memegang: pedang ? 'pedang' : 'tidak'}] as Adegan['karakter'], kamera: {gerak: 'zoom-out'}, transisi: 'pudar', partikel: 'cahaya', durasiTambahan: 0.8}),
@@ -318,7 +336,7 @@ export function tulisLokal(ide: string, gayaDiminta: string | undefined, r: Renc
   const desainBaru = tokohKhusus(sb, ide, {
     [pro]: [kapital(subjek.replace(/^(seorang|seekor|sebuah|si|sang)\s+/i, '')).slice(0, 40) || 'Tokoh Utama', subjek, 'utama'],
     [mentor]: ['Roh Guru', 'roh arwah kakek guru sakti', 'guru'],
-    [musuh]: ['Sang Musuh', 'penjahat musuh', 'musuh'],
+    [musuh]: lawan ? [lawan.slice(0, 40), `${ej.lawan}, musuh`, 'musuh'] : ['Sang Musuh', 'penjahat musuh', 'musuh'],
   });
   return {storyboard: sb, naskah: naskahDariStoryboard(sb), desainBaru, sumber: 'lokal'};
 }

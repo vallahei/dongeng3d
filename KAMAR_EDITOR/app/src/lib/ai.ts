@@ -8,8 +8,22 @@ export type {PesanAI};
 
 export const adaKunciClaude = () => Boolean((process.env.ANTHROPIC_API_KEY ?? '').trim());
 
+let paksaMesin: MesinAI | null = null;
+/** Jalankan fn dengan mesin AI tertentu (cadangan bila mesin utama gagal). */
+export async function denganMesin<T>(m: MesinAI, fn: () => Promise<T>): Promise<T> {
+  const lama = paksaMesin;
+  paksaMesin = m;
+  try {
+    return await fn();
+  } finally {
+    paksaMesin = lama;
+  }
+}
+
 /** Mesin penulis yang aktif sekarang (null = penulis lokal). */
 export function mesinAI(): MesinAI | null {
+  if (paksaMesin === 'claude' && adaKunciClaude()) return 'claude';
+  if (paksaMesin === 'gemini' && adaGemini()) return 'gemini';
   const mau = (process.env.KAMAR_PENULIS ?? '').trim().toLowerCase();
   if (mau === 'claude' && adaKunciClaude()) return 'claude';
   if (mau === 'gemini' && adaGemini()) return 'gemini';

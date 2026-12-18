@@ -177,3 +177,9 @@ Keputusan yang diambil selama membangun aplikasi (tanpa bertanya ke user). Entri
 - Pilihan "Tokoh" per adegan kini berisi seluruh pustaka (dikelompokkan: tokoh video ini, pustaka umum, Arab kuno, sejarah Islam per kelompok) + gambar kecil; tokoh pustaka yang dipilih otomatis didaftarkan ke storyboard.
 - Kotak "🔁 Ganti tokoh di seluruh video": mengganti id tokoh di semua adegan (tampil & pembicara), daftar karakter, dan—bila dicentang—namanya di narasi/dialog & hook (pencocokan utuh per kata, huruf Unicode). Status suara otomatis "usang" bila voice berubah, sehingga tidak ada suara lama yang salah tokoh.
 - 2026-12-18: PERBARUI gagal 'Access denied' pada cache\tmp\kamar-editor-terbaru.zip (file sisa terkunci). Unduhan kini ke folder TEMP Windows bernama unik + 3x coba ulang (WebClient cadangan); pesan gagal di PERBARUI.bat lebih jelas.
+
+## 2026-12-18 — Naskah persis sesuai judul
+- Keluhan pengguna: judul yang diketik di Penulis Naskah sering berbeda jauh dari naskah yang muncul. Penyebab utama: bila AI tidak tersedia/gagal, penulis lokal memakai kerangka umum ("seorang pemuda… pedang") yang mengabaikan judul, tanpa pemberitahuan jelas; selain itu AI kadang mengganti judul & menyimpang.
+- Perbaikan: aturan kesetiaan judul di prompt; judul pengguna dipakai apa adanya (juga untuk id file); pemeriksaan otomatis kata-kata judul di isi naskah (`kesetiaanJudul`) + tulis ulang maks. 2×; mesin AI cadangan (Gemini ↔ Claude); rujukan Wikipedia untuk kisah yang dikenal (artikel film/album/lagu diabaikan) dan dipakai sebagai naskah narator bila AI gagal.
+- Penulis lokal kini memakai unsur judul: tokoh utama (bagian sebelum "dan/melawan/vs"), lawan sebagai musuh, nama diri tetap berhuruf besar. Hasil lokal selalu diberi peringatan (`peringatan`) yang tampil di dashboard dengan tombol tulis ulang.
+- Pengujian memakai server tiruan (`KAMAR_WIKI_API`, `KAMAR_GEMINI_API`) karena jaringan sandbox memblokir Wikipedia/Google.

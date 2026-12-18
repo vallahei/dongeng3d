@@ -318,6 +318,18 @@ Di tab **Adegan**:
 - **Satu adegan**: di kotak *Karakter*, pilihan **Tokoh** kini berisi seluruh pustaka (tokoh umum, Arab kuno, dan 225 tokoh sejarah Islam per kelompok) lengkap dengan gambar kecilnya.
 - **Seluruh video**: buka **🔁 Ganti tokoh di seluruh video** → pilih tokoh sekarang dan penggantinya → *Ganti tokoh*. Posisi, ekspresi, gerakan & senjata di tiap adegan tetap; dialognya ikut pindah ke tokoh baru, dan (bila dicentang) namanya di teks narasi ikut diganti. Adegan yang suaranya berubah ditandai "generate ulang".
 
+### 🎯 Naskah persis sesuai judul
+- Judul yang diketik dipakai **apa adanya** sebagai judul naskah (dan nama filenya).
+- AI diberi aturan ketat: kisah yang dikenal (nabi, sejarah, legenda) diceritakan sesuai aslinya dengan
+  tokoh, tempat & peristiwa asli; cerita baru wajib menjadikan semua unsur judul sebagai inti cerita.
+- Untuk kisah yang dikenal, aplikasi mencari **rujukan Wikipedia** dulu lalu memberikannya ke AI.
+- Setelah AI menulis, aplikasi **memeriksa** apakah kata-kata judul benar-benar dibahas. Bila tidak, AI diminta
+  menulis ulang (maks. 2×). Bila Gemini gagal dan ada kunci Claude (atau sebaliknya), mesin lain dipakai.
+- Bila AI tidak bisa dipakai sama sekali (kunci kosong/salah/kuota habis), muncul **kotak peringatan kuning**
+  di bawah judul beserta alasannya dan tombol **✍ Tulis ulang sesuai judul**. Penyebab paling sering naskah
+  "melenceng": `GEMINI_API_KEY` di `.env` belum diisi/salah — isi dengan kunci gratis dari
+  https://aistudio.google.com/apikey.
+
 ### Mengatur ukuran (biar tampak realistis)
 Di tab **Adegan**: tiap **tokoh** dan **properti** punya penggeser *Ukuran* dan *Posisi Y* (properti juga bisa dicerminkan atau ditaruh di depan tokoh). Di kotak **🎬 Panggung** ada *Ukuran figuran*, *Ukuran singgasana / kursi*, dan *Ukuran latar* (besar = bangunan tampak dekat, kecil = tampak jauh).
 

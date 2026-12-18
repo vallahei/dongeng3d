@@ -80,6 +80,8 @@ export interface Naskah {
   diubah: string;
   proyek?: string; // nama proyek video terakhir yang dibuat dari naskah ini
   riset?: RisetNaskah; // bahan dari "Cari Inspirasi Otomatis"
+  /** Catatan untuk pengguna bila naskah mungkin tidak setia pada judul (mis. AI tidak bisa dipakai). */
+  peringatan?: string;
 }
 
 export interface SumberRiset {

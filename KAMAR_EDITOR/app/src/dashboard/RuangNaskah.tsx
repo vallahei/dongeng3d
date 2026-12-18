@@ -179,6 +179,14 @@ export const RuangNaskah: React.FC<{
         {n ? (
           <div className="lembar">
             <input className="judul-naskah" value={n.judul} onChange={(e) => ubah((x) => ({...x, judul: e.target.value}))} placeholder="Judul" disabled={sedangSesuaikan} />
+            {n.peringatan ? (
+              <div className="kotak-info awas">
+                {n.peringatan}{' '}
+                <button className="tombol kecil" onClick={() => jalankan(() => api.tulisNaskah({ide: n.judul, gaya: n.gaya, durasi: n.durasi, nada: n.nada}), 'naskah', setelahTulis)}>
+                  ✍ Tulis ulang sesuai judul
+                </button>
+              </div>
+            ) : null}
             <div className="baris-info">
               <label>
                 Ide / premis

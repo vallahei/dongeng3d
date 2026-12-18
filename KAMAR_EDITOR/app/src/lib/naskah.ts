@@ -7,10 +7,11 @@ import path from 'node:path';
 import Anthropic from '@anthropic-ai/sdk';
 import {CACHE, PUSTAKA, ROOT, bacaJson, pastikan, slug, tulisJson} from './jalur';
 import {logError} from './log';
-import {adaAI, mesinAI, namaAI, tanyaAI, type PesanAI} from './ai';
+import {adaAI, adaKunciClaude, denganMesin, mesinAI, namaAI, tanyaAI, type MesinAI, type PesanAI} from './ai';
+import {adaGemini} from './gemini';
 import {ambilJson, tebakGenre, tulisLokal} from './penulis';
 import {daftarDesainPustaka} from './proyek';
-import {tokohIslamDalam, tokohIslamDisebut} from '../shared/tokohIslam';
+import {ejaan, tokohIslamDalam, tokohIslamDisebut} from '../shared/tokohIslam';
 import {PRESET} from '../shared/preset';
 import {GAYA_MUSIK, MUSIK_PER_ID} from '../shared/musik';
 import {SKEMA_DESAIN, latarDariTeks, rancangKarakter, senjataVarianAdat} from '../shared/desainOtomatis';
@@ -195,6 +196,7 @@ export function normalisasiNaskah(input: Partial<Naskah>): Naskah {
     diubah: input.diubah || kini,
     proyek: input.proyek || undefined,
     riset: rapikanRiset(input.riset),
+    peringatan: input.peringatan?.toString().trim().slice(0, 400) || undefined,
   };
 }
 
@@ -282,6 +284,7 @@ export interface OpsiTulisNaskah {
   tokoh?: string; // permintaan bebas: "Raka dan neneknya", dst.
   catatan?: string; // keinginan tambahan
   bahan?: string; // bahan riset (Cari Inspirasi): diceritakan ulang, bukan disalin
+  judulTetap?: string; // judul pengguna yang harus dipakai apa adanya
 }
 
 function hasilKeNaskah(j: Partial<Naskah> & {baris?: Array<Partial<BarisNaskah>>}, o: OpsiTulisNaskah, r: RencanaDurasi, sumber: Naskah['sumber']): Naskah {
@@ -298,6 +301,29 @@ function hasilKeNaskah(j: Partial<Naskah> & {baris?: Array<Partial<BarisNaskah>>
     sumber,
   });
 }
+
+// ───────────────────────── Setia pada judul ─────────────────────────
+const KATA_SAMBUNG = new Set('yang dan di ke dari si sang para kisah cerita tentang sebuah seorang seekor sebuah dengan untuk pada dalam oleh atau ini itu adalah akan bagi tak tidak jadi menjadi saat ketika hari kala dulu nan nya pun lah kah juga the of and a'.split(' '));
+/** Kata isi dari judul (tanpa kata sambung): "Kucing yang Takut Hujan" → kucing, takut, hujan. */
+export function kataJudul(judul: string): string[] {
+  return [...new Set(ejaan(judul).trim().split(' ').filter((k) => k.length >= 3 && !KATA_SAMBUNG.has(k) && !/^\d+$/.test(k)))];
+}
+/** Bagian kata judul yang benar-benar muncul di naskah (0..1). */
+export function kesetiaanJudul(judul: string, teks: string): {skor: number; hilang: string[]} {
+  const kata = kataJudul(judul);
+  if (!kata.length) return {skor: 1, hilang: []};
+  const isi = ejaan(teks);
+  const hilang = kata.filter((k) => !isi.includes(k.length > 5 ? k.slice(0, -1) : k));
+  return {skor: 1 - hilang.length / kata.length, hilang};
+}
+const teksNaskahJ = (j: {judul?: string; hook?: string; baris?: Array<{teks?: string}>}) => [j.hook ?? '', ...(j.baris ?? []).map((b) => b.teks ?? '')].join(' ');
+
+const ATURAN_JUDUL = `ATURAN PALING PENTING — SETIA PADA JUDUL/IDE PENGGUNA:
+- Cerita HARUS persis tentang judul/ide yang diketik pengguna. Jangan mengganti tokoh, tempat, peristiwa, atau tema dengan yang lain.
+- Bila judul menyebut kisah yang sudah dikenal (kisah nabi, sejarah Islam, sejarah Indonesia/dunia, legenda, cerita rakyat, dongeng, fabel, asal-usul), ceritakan ULANG kisah ASLI itu dengan setia: tokoh-tokoh aslinya (nama persis), tempat aslinya, urutan peristiwa penting, dan akhir yang sebenarnya. Jangan mengarang alur lain, jangan menambah tokoh fiktif utama, jangan menukar akhir ceritanya.
+- Bila judul adalah cerita baru, setiap unsur di judul (tokoh, hewan, benda, tempat, sifat, peristiwa) wajib menjadi inti cerita — bukan sekadar disebut sekali.
+- Tokoh utama dalam judul harus disebut namanya di baris-baris awal, dan hook harus langsung tentang judul.
+- "judul" di JSON = judul yang diketik pengguna, tanpa diubah.`;
 
 const totalTeks = (j: {baris?: Array<{teks?: string}>}) => (j.baris ?? []).reduce((n, b) => n + (b.teks ?? '').length, 0);
 
@@ -339,6 +365,8 @@ ${ATURAN_TTS}
 
 ${DUNIA_VISUAL}
 
+${ATURAN_JUDUL}
+
 Tokoh: maksimal 4. Pakai ulang tokoh pustaka bila cocok (pakai id-nya persis) supaya tampilannya konsisten antar video:
 ${daftarPustaka(pustaka, [o.ide, o.tokoh, o.catatan, o.bahan].join(' '))}
 Tokoh baru boleh dibuat (id kebab-case baru + deskripsi penampilan).
@@ -346,21 +374,34 @@ Tokoh baru boleh dibuat (id kebab-case baru + deskripsi penampilan).
 ${bentukJson()}`;
   const pesan = [
     `Ide cerita: ${o.ide}`,
-    o.ide.trim().split(/\s+/).length <= 8 ? 'Ide di atas hanya berupa JUDUL: kembangkan sendiri menjadi cerita utuh yang setia pada judul itu — tentukan tokoh (beserta profesi/kedudukan & pakaiannya), tempat, konflik, dan akhir yang memuaskan.' : '',
+    o.ide.trim().split(/\s+/).length <= 12
+      ? `Ide di atas adalah JUDUL. Tulis cerita yang PERSIS tentang "${o.ide}" — bila itu kisah yang dikenal, ceritakan kisah aslinya dengan setia (tokoh, tempat & peristiwa asli); bila cerita baru, semua unsur judul menjadi inti cerita. Tentukan tokoh (beserta profesi/kedudukan & pakaiannya), tempat, konflik, dan akhir.`
+      : 'Ikuti ide di atas dengan setia: semua tokoh, tempat & peristiwa yang disebut harus ada di cerita.',
     `Target durasi: ±${fmtDurasi(r.detik)} (${r.karakterMin}–${r.karakterMaks} karakter, ${r.adeganMin}–${r.adeganMaks} baris).`,
     o.gaya && PRESET[o.gaya] ? `Gaya: ${PRESET[o.gaya].nama} (${o.gaya}).` : 'Gaya: pilih yang paling cocok.',
     o.nada ? `Nada cerita: ${o.nada}.` : '',
     o.tokoh ? `Tokoh yang diinginkan: ${o.tokoh}.` : '',
     o.catatan ? `Permintaan tambahan: ${o.catatan}` : '',
     o.bahan
-      ? `\nBAHAN RISET (dari sumber di internet). Ceritakan ulang dengan kata-katamu sendiri — JANGAN menyalin kalimat sumber. Pertahankan inti kisah & tokoh-tokohnya, boleh disederhanakan/diadaptasi agar cocok dengan dunia visual dan durasi:\n${o.bahan}`
+      ? `\nBAHAN RISET / RUJUKAN tentang judul ini. Ikuti fakta, tokoh & urutan peristiwanya. Ceritakan ulang dengan kata-katamu sendiri — JANGAN menyalin kalimat sumber. Pertahankan inti kisah & tokoh-tokohnya, boleh disederhanakan/diadaptasi agar cocok dengan dunia visual dan durasi:\n${o.bahan}`
       : '',
   ]
     .filter(Boolean)
     .join('\n');
   log(`${namaAI()} sedang menulis naskah (target ±${fmtDurasi(r.detik)})…`);
-  const j = await claudeSampaiPas(system, pesan, r, log);
+  let j = await claudeSampaiPas(system, pesan, r, log);
+  // Periksa: apakah isi naskah benar-benar tentang judul? Bila menyimpang, minta tulis ulang (maks 2×).
+  for (let coba = 1; coba <= 2; coba++) {
+    const cek = kesetiaanJudul(o.ide, teksNaskahJ(j));
+    if (cek.skor >= 0.75) break;
+    log(`Naskah menyimpang dari judul (tidak membahas: ${cek.hilang.join(', ')}) → meminta ${namaAI()} menulis ulang sesuai judul…`, 'peringatan');
+    const ulang = `${pesan}\n\nPERINGATAN: naskah sebelumnya MENYIMPANG dari judul "${o.ide}" — kata/unsur ini tidak dibahas sama sekali: ${cek.hilang.join(', ')}. Tulis ulang dari awal: ceritanya harus persis tentang "${o.ide}" dan semua unsur itu menjadi inti cerita.`;
+    const j2 = await claudeSampaiPas(system, ulang, r, log);
+    if (kesetiaanJudul(o.ide, teksNaskahJ(j2)).skor >= cek.skor) j = j2;
+  }
   const n = hasilKeNaskah(j, o, r, mesinAI() ?? 'claude');
+  // Judul yang diketik pengguna dipakai apa adanya.
+  if (!o.bahan || o.judulTetap) n.judul = (o.judulTetap ?? o.ide).trim().slice(0, 120) || n.judul;
   if (!n.baris.length) throw new Error(`Balasan ${namaAI()} tidak berisi baris naskah`);
   return n;
 }
@@ -401,21 +442,51 @@ export async function tulisNaskah(o: OpsiTulisNaskah, log: Log): Promise<Naskah>
   if (!ide) throw new Error('Isi ide cerita terlebih dahulu.');
   o = {...o, ide};
   const r = rencanaDurasi(o.durasi ?? 60);
-  let n: Naskah | null = null;
-  if (adaAI()) {
+  const {bahanUntukJudul, naskahDariBahan} = await import('./inspirasi');
+  // Kisah yang dikenal (nabi, sejarah, legenda, …): ambil rujukan dari Wikipedia agar alurnya setia pada kisah aslinya.
+  let rujukan: Awaited<ReturnType<typeof bahanUntukJudul>> = null;
+  if (!o.bahan) {
     try {
-      n = await tulisDenganClaude(o, r, log);
+      rujukan = await bahanUntukJudul(ide, log);
     } catch (e) {
-      logError(`penulis naskah ${mesinAI()}`, e);
-      log(`${namaAI()} tidak bisa dipakai (${e instanceof Error ? e.message : e}). Beralih ke penulis lokal.`, 'peringatan');
+      logError('rujukan wikipedia', e);
     }
-  } else log('Belum ada kunci AI → memakai penulis lokal (kerangka cerita). Isi GEMINI_API_KEY (gratis) atau ANTHROPIC_API_KEY di .env agar AI yang menulis.');
+  }
+  let n: Naskah | null = null;
+  const galat: string[] = [];
+  const mesin = [mesinAI(), mesinAI() === 'gemini' && adaKunciClaude() ? 'claude' : mesinAI() === 'claude' && adaGemini() ? 'gemini' : null].filter(Boolean) as MesinAI[];
+  for (const m of mesin) {
+    try {
+      const bahan = o.bahan ?? (rujukan ? [`Judul rujukan: ${rujukan.judul}`, `Ringkasan: ${rujukan.ringkasan}`, `Alur/isi:\n${rujukan.alur.slice(0, 40).map((x, i) => `${i + 1}. ${x}`).join('\n')}`].join('\n') : undefined);
+      n = await denganMesin(m, () => tulisDenganClaude({...o, bahan, judulTetap: ide}, r, log));
+      if (rujukan) n.riset = {mesin: rujukan.mesin, judul: rujukan.judul, ringkasan: rujukan.ringkasan, sumber: rujukan.sumber};
+      break;
+    } catch (e) {
+      logError(`penulis naskah ${m}`, e);
+      const pesan = e instanceof Error ? e.message : String(e);
+      galat.push(`${namaAI(m)}: ${pesan}`);
+      log(`${namaAI(m)} tidak bisa dipakai (${pesan}).`, 'peringatan');
+    }
+  }
+  if (!mesin.length) log('Belum ada kunci AI. Isi GEMINI_API_KEY (gratis) atau ANTHROPIC_API_KEY di .env agar AI yang menulis naskah sesuai judul.', 'peringatan');
+  if (!n && rujukan) {
+    n = naskahDariBahan(rujukan, {gaya: o.gaya, nada: o.nada}, r);
+    n.judul = ide;
+    n.peringatan = `Naskah disusun dari artikel Wikipedia "${rujukan.judul}" tanpa AI${galat.length ? ` (${galat.join('; ')})` : ''}. Isinya sesuai kisah aslinya, tetapi hanya narator. Rapikan kalimatnya, atau perbaiki kunci AI lalu tulis ulang.`;
+    log('Naskah disusun dari bahan Wikipedia (sesuai judul, narator saja).', 'peringatan');
+  }
   if (!n) {
     n = tulisLokalNaskah(o, r);
+    n.judul = ide;
+    n.peringatan = `⚠ Naskah ini dibuat PENULIS LOKAL (kerangka cerita umum) karena ${galat.length ? `AI gagal: ${galat.join('; ')}` : 'belum ada kunci AI di .env'}. Isinya BELUM tentu sesuai judul. Perbaiki/isi GEMINI_API_KEY (gratis) di .env lalu klik tulis lagi agar naskah persis sesuai judul.`;
     const e = estimasiNaskah(n);
     log(`Penulis lokal: ${n.baris.length} baris, ${e.karakter} karakter (±${fmtDurasi(e.detik)}).`);
-    if (e.detik < r.detik * 0.9) log(`Penulis lokal maksimal ±${fmtDurasi(e.detik)}. Tambah baris sendiri, atau isi GEMINI_API_KEY (gratis) di .env agar AI menulis sepanjang target.`, 'peringatan');
+    log(n.peringatan, 'peringatan');
   }
+  // Nama file naskah mengikuti judul yang diketik pengguna.
+  n.id = idNaskahBaru(ide);
+  const cek = kesetiaanJudul(ide, [n.hook ?? '', ...n.baris.map((x) => x.teks)].join(' '));
+  if (cek.skor < 0.75 && !n.peringatan) n.peringatan = `Periksa: naskah belum banyak membahas ${cek.hilang.join(', ')} dari judul. Klik tulis ulang bila kurang sesuai.`;
   const simpan = simpanNaskah(n);
   log(`Naskah tersimpan: naskah/${simpan.id}.md`, 'ok');
   return simpan;

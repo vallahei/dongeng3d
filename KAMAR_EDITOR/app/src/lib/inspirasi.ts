@@ -7,6 +7,8 @@ import {ambilJson, tebakGenre} from './penulis';
 import {DUNIA_VISUAL, adaClaude, normalisasiNaskah, simpanNaskah, teksBalasan, tulisDenganClaude} from './naskah';
 import {adaAI, mesinAI, namaAI} from './ai';
 import {tanyaGemini} from './gemini';
+import {kataJudul} from './naskah';
+import {tokohIslam} from '../shared/tokohIslam';
 import {JENIS_INSPIRASI, KARAKTER_PER_DETIK, estimasiNaskah, fmtDurasi, idBaris, rencanaDurasi, type Naskah, type RencanaDurasi, type RisetNaskah, type SumberRiset} from '../shared/naskah';
 import {PRESET} from '../shared/preset';
 
@@ -227,8 +229,8 @@ export function kalimatTts(teks: string): string[] {
   return hasil;
 }
 
-async function risetWikipedia(o: OpsiInspirasi, log: Log): Promise<HasilRiset> {
-  const judul = await pilihJudulWiki(o, log);
+async function risetWikipedia(o: OpsiInspirasi, log: Log, judulPasti?: string): Promise<HasilRiset> {
+  const judul = judulPasti ?? (await pilihJudulWiki(o, log));
   log(`📄 Membaca artikel: ${judul}`);
   const r = await wiki({action: 'query', prop: 'extracts|info', explaintext: '1', exsectionformat: 'wiki', inprop: 'url', redirects: '1', titles: judul});
   const hal = r?.query?.pages?.[0];
@@ -260,6 +262,44 @@ async function risetWikipedia(o: OpsiInspirasi, log: Log): Promise<HasilRiset> {
     fakta: [],
     sumber: [{judul: `Wikipedia: ${judul} (CC BY-SA)`, url}],
   };
+}
+
+// ───────────────────────── Rujukan untuk judul yang diketik pengguna ─────────────────────────
+const PENANDA_KISAH = /\b(kisah|sejarah|legenda|asal[- ]usul|hikayat|babad|cerita rakyat|dongeng|fabel|mitos|nabi|rasul|sahabat|khalifah|sultan|raja|ratu|kerajaan|perang|pertempuran|penaklukan|pahlawan|wali|sunan|syekh|imam|panglima|riwayat|biografi|tragedi|peristiwa)\b/i;
+
+/**
+ * Cari artikel Wikipedia yang benar-benar tentang judul (mis. "Kisah Nabi Ibrahim dan Raja Namrud" → "Ibrahim",
+ * "Khalid bin Walid di Perang Yarmuk" → "Pertempuran Yarmuk"). Judul cerita karangan baru ("Kucing yang Takut Hujan")
+ * tidak dicarikan artikel. null = tidak ada rujukan yang cocok.
+ */
+export async function bahanUntukJudul(judul: string, log: Log): Promise<HasilRiset | null> {
+  const kata = kataJudul(judul);
+  if (!kata.length) return null;
+  const dikenal = PENANDA_KISAH.test(judul) || Boolean(tokohIslam(judul));
+  const r = await wiki({action: 'query', list: 'search', srsearch: judul.replace(/^(kisah|cerita|sejarah)\s+/i, ''), srlimit: '8', srnamespace: '0'});
+  const hasil = ((r?.query?.search ?? []) as Array<{title: string}>).filter((h) => !/\(disambiguasi\)|^Daftar |\((?:[^)]*\s)?(?:film|album|lagu|singel|sinetron|serial|novel|komik|permainan|gim|band|grup musik|acara|drama|anime|manga|buku|majalah|kapal|perusahaan|klub)\b[^)]*\)/i.test(h.title));
+  let terbaik: {title: string; skor: number} | null = null;
+  for (const h of hasil) {
+    const kt = kataJudul(h.title.replace(/\s*\(.*\)$/, ''));
+    if (!kt.length) continue;
+    const cocok = kt.filter((k) => kata.includes(k)).length;
+    // semua kata judul artikel harus ada di judul pengguna; cukup kuat bila ≥2 kata cocok atau judulnya kisah yang dikenal
+    if (cocok < kt.length || !(cocok >= 2 || dikenal)) continue;
+    const skor = cocok + cocok / kata.length;
+    if (!terbaik || skor > terbaik.skor) terbaik = {title: h.title, skor};
+  }
+  if (!terbaik) return null;
+  log(`📚 Rujukan kisah asli: Wikipedia "${terbaik.title}"`);
+  try {
+    return await risetWikipedia({tema: terbaik.title, jenis: /legenda|asal[- ]usul|rakyat|dongeng|hikayat/i.test(judul) ? 'cerita-rakyat' : 'sejarah'}, log, terbaik.title);
+  } catch {
+    return null;
+  }
+}
+
+/** Naskah narator dari bahan rujukan (dipakai bila AI tidak bisa menulis). */
+export function naskahDariBahan(riset: HasilRiset, o: OpsiInspirasi, r: RencanaDurasi): Naskah {
+  return naskahLokalDariRiset(riset, o, r);
 }
 
 // ───────────────────────── Naskah dari riset tanpa Claude ─────────────────────────
