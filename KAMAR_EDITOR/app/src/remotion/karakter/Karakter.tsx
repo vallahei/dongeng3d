@@ -1151,9 +1151,9 @@ function CadarCahaya({t, bicara, tulisan, balik}: {t: number; bicara: number; tu
           stroke="#fff8dc"
           strokeWidth={2}
           paintOrder="stroke"
-        >
-          {tulisan}
-        </text>
+          // ditulis sebagai kode angka (&#x...;) agar tetap huruf Arab di mana pun file ini dibuka
+          dangerouslySetInnerHTML={{__html: [...tulisan].map((c) => `&#x${c.codePointAt(0)!.toString(16)};`).join('')}}
+        />
       </g>
     </g>
   );

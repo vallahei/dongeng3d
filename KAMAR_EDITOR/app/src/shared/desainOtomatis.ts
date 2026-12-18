@@ -326,7 +326,15 @@ export const tokohMalaikat = (teks: string) => /malaikat|jibril|jibrail|mikail|m
  * Desain lama "Nabi (cahaya)" → nabi berwajah bersinar (tubuh digambar, wajah ditutup sinar "نبي").
  * Malaikat & tokoh cahaya lain (bukan nabi) tidak diubah. Dipakai saat desain dibaca & saat digambar.
  */
+/** Tulisan di wajah nabi harus huruf Arab; teks rusak (salah encoding, mis. "Ù†Ø¨ÙŠ") atau kosong → "نبي". */
+export function tulisanArab(s?: string): string | undefined {
+  if (s === undefined || s === null) return undefined;
+  const t = String(s).trim();
+  return /[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]/.test(t) ? t : '\u0646\u0628\u064A';
+}
+
 export function perbaruiDesainNabi(d: DesainKarakter): DesainKarakter {
+  if (d?.wajahCahaya !== undefined && tulisanArab(d.wajahCahaya) !== d.wajahCahaya) d = {...d, wajahCahaya: tulisanArab(d.wajahCahaya)};
   if (!d?.cahaya || tokohMalaikat(d.nama ?? '')) return d;
   if (!(tokohCahaya(d.nama ?? '') || /^(nabi|rasul)\b/i.test(d.deskripsi ?? ''))) return d;
   const {cahaya: _c, ...sisa} = d;
