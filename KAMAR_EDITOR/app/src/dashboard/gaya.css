@@ -278,3 +278,10 @@ select.kb-emosi { font-size: 12px; max-width: 120px; }
 .saring-islam input { flex: 1 1 100%; padding: 8px 10px; }
 .saring-islam button { font-size: 12px; padding: 5px 10px; border-radius: 999px; opacity: 0.75; }
 .saring-islam button.aktif { opacity: 1; outline: 2px solid currentColor; }
+
+.pilih-tokoh { display: flex; gap: 6px; align-items: flex-end; }
+.pilih-tokoh label { flex: 1; min-width: 0; }
+.pilih-tokoh .gambar-tokoh { width: 38px; height: 50px; }
+.gambar-tokoh { display: block; width: 90px; height: 117px; object-fit: contain; background: #2a2f3a; border-radius: 6px; margin-top: 6px; }
+.ganti-tokoh summary { cursor: pointer; font-weight: 600; }
+.ganti-tokoh select { max-width: 100%; }

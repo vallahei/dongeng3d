@@ -6,6 +6,7 @@ import {ALAT} from '../shared/alat';
 import {KENDARAAN} from '../shared/kendaraan';
 import {JUMLAH_BAWAAN, NAMA_FIGURAN, dudukOtomatis, pilihFiguran, ringkasFiguran} from '../shared/figuran';
 import type {Meta, StatusSuara, Voice} from './api';
+import {GambarTokoh, GantiTokoh, PilihTokoh, usePustaka} from './PilihTokoh';
 
 const LABEL: Record<string, string> = {
   ok: '✔ Suara siap & sinkron',
@@ -51,8 +52,17 @@ export const EditorAdegan: React.FC<{
   sibuk: boolean;
   desain?: Record<string, DesainKarakter>;
   ubah: (fn: (a: Adegan) => Adegan) => void;
+  ubahSb: (fn: (s: Storyboard) => Storyboard) => void;
   generateSuara: () => void;
-}> = ({nomor, adegan: a, sb, meta, voices, status = 'belum', sibuk, desain = {}, ubah, generateSuara}) => {
+}> = ({nomor, adegan: a, sb, meta, voices, status = 'belum', sibuk, desain = {}, ubah, ubahSb, generateSuara}) => {
+  const pustaka = usePustaka();
+  // Tokoh dari pustaka yang belum ada di video ini ikut didaftarkan ke storyboard.
+  const pakaiTokoh = (i: number, id: string) =>
+    ubahSb((s) => ({
+      ...s,
+      karakter: s.karakter.includes(id) ? s.karakter : [...s.karakter, id],
+      adegan: s.adegan.map((x) => (x.id === a.id ? {...x, karakter: x.karakter.map((k, j) => (j === i ? {...k, id} : k))} : x)),
+    }));
   const set = <K extends keyof Adegan>(k: K, v: Adegan[K]) => ubah((x) => ({...x, [k]: v}));
   const setK = (i: number, patch: Partial<KarakterDiAdegan>) => ubah((x) => ({...x, karakter: x.karakter.map((k, j) => (j === i ? {...k, ...patch} : k))}));
   const setP = (i: number, patch: Partial<NonNullable<Adegan['properti']>[number]>) => ubah((x) => ({...x, properti: (x.properti ?? []).map((p, j) => (j === i ? {...p, ...patch} : p))}));
@@ -77,7 +87,7 @@ export const EditorAdegan: React.FC<{
         </button>
       </div>
       <div className="dua">
-        <Pilih label="Pembicara" nilai={a.pembicara} opsi={['narator', ...tokoh]} ubah={(v) => set('pembicara', v)} />
+        <Pilih label="Pembicara" nilai={a.pembicara} opsi={['narator', ...new Set([...tokoh, ...a.karakter.map((k) => k.id)])]} nama={Object.fromEntries(Object.entries(desain).map(([id, d]) => [id, d.nama]))} ubah={(v) => set('pembicara', v)} />
         <label>
           Voice khusus
           <select value={a.voiceId ?? ''} onChange={(e) => set('voiceId', e.target.value || undefined)}>
@@ -181,6 +191,7 @@ export const EditorAdegan: React.FC<{
         ) : null}
       </div>
 
+      <GantiTokoh sb={sb} desain={desain} pustaka={pustaka} awal={a.karakter[0]?.id} ubahSb={ubahSb} />
       <div className="judul-bagian">
         Karakter
         <button className="tombol kecil" disabled={!tokoh.length} onClick={() => set('karakter', [...a.karakter, {id: tokoh[0], x: 0.5, ekspresi: 'netral', aksi: 'diam'}])}>
@@ -190,7 +201,10 @@ export const EditorAdegan: React.FC<{
       {a.karakter.map((k, i) => (
         <div className="kartu" key={i}>
           <div className="dua">
-            <Pilih label="Tokoh" nilai={k.id} opsi={tokoh} ubah={(v) => setK(i, {id: v})} />
+            <div className="pilih-tokoh">
+              <GambarTokoh id={k.id} />
+              <PilihTokoh label="Tokoh" nilai={k.id} sb={sb} desain={desain} pustaka={pustaka} ubah={(v) => pakaiTokoh(i, v)} />
+            </div>
             <Pilih label="Ekspresi" nilai={k.ekspresi} opsi={meta.ekspresi} ubah={(v) => setK(i, {ekspresi: v as KarakterDiAdegan['ekspresi']})} />
           </div>
           <div className="dua">

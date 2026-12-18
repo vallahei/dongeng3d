@@ -172,3 +172,7 @@ Keputusan yang diambil selama membangun aplikasi (tanpa bertanya ke user). Entri
 - Atas permintaan pengguna: pilihan kedua selain cahaya penuh. Field baru `wajahCahaya` (teks Arab, bawaan "نبي"): tubuh digambar, wajah ditutup cakram cahaya bertulisan Arab + api cahaya di belakang kepala (gaya miniatur Islam); jenggot & kumis tidak digambar.
 - Tulisan dibalik ulang saat tokoh menghadap kiri agar tetap terbaca (prop `balik` di Karakter). Huruf memakai fon Arab sistem (Amiri/Traditional Arabic/Tahoma/Arial…), dibentuk oleh browser sehingga huruf bersambung benar.
 - Otomatis bila deskripsi nabi menyebut "wajah ditutup/tertutup sinar", "bercadar cahaya", "bertuliskan nabi"; malaikat tetap cahaya penuh. Bawaan nabi tetap cahaya penuh. Pustaka: `arab-nabi-wajah-bersinar`.
+
+## 2026-12-18 — Mengganti tokoh dengan pilihan pengguna
+- Pilihan "Tokoh" per adegan kini berisi seluruh pustaka (dikelompokkan: tokoh video ini, pustaka umum, Arab kuno, sejarah Islam per kelompok) + gambar kecil; tokoh pustaka yang dipilih otomatis didaftarkan ke storyboard.
+- Kotak "🔁 Ganti tokoh di seluruh video": mengganti id tokoh di semua adegan (tampil & pembicara), daftar karakter, dan—bila dicentang—namanya di narasi/dialog & hook (pencocokan utuh per kata, huruf Unicode). Status suara otomatis "usang" bila voice berubah, sehingga tidak ada suara lama yang salah tokoh.

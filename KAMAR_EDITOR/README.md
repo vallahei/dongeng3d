@@ -313,6 +313,11 @@ Ejaan bebas: "Ummar bin Khatab", "Ali bin Abu Tholib", "Saifuddin Qutus", "Muham
 ### Perkemahan
 Latar **perkemahan** (tenda, api unggun, hutan pinus) dan **kemah-gurun** (kemah Badui, unta) otomatis dipakai bila naskah menyebut *berkemah, tenda, kemah, pramuka*, atau *kemah di gurun / kafilah*. Para perkemah otomatis **duduk bersila di depan kemah** mengelilingi api unggun; jumlahnya bisa diatur di 🎬 Panggung → Atur sendiri → *Perkemah*.
 
+### 🔁 Mengganti tokoh
+Di tab **Adegan**:
+- **Satu adegan**: di kotak *Karakter*, pilihan **Tokoh** kini berisi seluruh pustaka (tokoh umum, Arab kuno, dan 225 tokoh sejarah Islam per kelompok) lengkap dengan gambar kecilnya.
+- **Seluruh video**: buka **🔁 Ganti tokoh di seluruh video** → pilih tokoh sekarang dan penggantinya → *Ganti tokoh*. Posisi, ekspresi, gerakan & senjata di tiap adegan tetap; dialognya ikut pindah ke tokoh baru, dan (bila dicentang) namanya di teks narasi ikut diganti. Adegan yang suaranya berubah ditandai "generate ulang".
+
 ### Mengatur ukuran (biar tampak realistis)
 Di tab **Adegan**: tiap **tokoh** dan **properti** punya penggeser *Ukuran* dan *Posisi Y* (properti juga bisa dicerminkan atau ditaruh di depan tokoh). Di kotak **🎬 Panggung** ada *Ukuran figuran*, *Ukuran singgasana / kursi*, dan *Ukuran latar* (besar = bangunan tampak dekat, kecil = tampak jauh).
 

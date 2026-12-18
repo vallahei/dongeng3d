@@ -463,6 +463,7 @@ export const App: React.FC = () => {
               sibuk={sibuk}
               desain={props?.desain}
               ubah={(fn) => ubahSb((s) => ({...s, adegan: s.adegan.map((a, i) => (i === pilih ? fn(a) : a))}))}
+              ubahSb={ubahSb}
               generateSuara={() => jalankan(() => api.suara(data.nama, [adeganAktif.id]), 'suara', () => muatProyek(data.nama))}
             />
           ) : tab === 'suara' ? (
