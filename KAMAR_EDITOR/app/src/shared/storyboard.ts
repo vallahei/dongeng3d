@@ -81,8 +81,16 @@ export function normalisasi(input: Partial<Storyboard>): Storyboard {
         duduk: k.duduk && ['singgasana', 'kursi', 'lantai', 'berdiri'].includes(k.duduk) ? k.duduk : undefined,
       })),
       figuran: Array.isArray(a.figuran)
-        ? a.figuran.filter((f) => f && PERAN_FIGURAN.includes(f.peran)).map((f) => ({peran: f.peran, jumlah: f.jumlah === undefined ? undefined : Math.round(angka(f.jumlah, 2, 0, 12))}))
+        ? a.figuran.filter((f) => f && PERAN_FIGURAN.includes(f.peran)).map((f) => ({
+            peran: f.peran,
+            jumlah: f.jumlah === undefined ? undefined : Math.round(angka(f.jumlah, 2, 0, 12)),
+            geserX: typeof f.geserX === 'number' && f.geserX !== 0 ? angka(f.geserX, 0, -0.8, 0.8) : undefined,
+            geserY: typeof f.geserY === 'number' && f.geserY !== 0 ? angka(f.geserY, 0, -0.3, 0.15) : undefined,
+            renggang: typeof f.renggang === 'number' && f.renggang !== 1 ? angka(f.renggang, 1, 0.1, 3) : undefined,
+            hadap: f.hadap === 'kanan' || f.hadap === 'kiri' ? f.hadap : undefined,
+          }))
         : undefined,
+      figuranManual: a.figuranManual === true && Array.isArray(a.figuran) ? true : undefined,
       sutradaraOtomatis: a.sutradaraOtomatis === false ? false : undefined,
       skalaFiguran: a.skalaFiguran === undefined || a.skalaFiguran === 1 ? undefined : angka(a.skalaFiguran, 1, 0.3, 2.5),
       skalaSinggasana: a.skalaSinggasana === undefined || a.skalaSinggasana === 1 ? undefined : angka(a.skalaSinggasana, 1, 0.3, 2.5),

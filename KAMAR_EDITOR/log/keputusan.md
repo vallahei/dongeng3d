@@ -204,3 +204,6 @@ Keputusan yang diambil selama membangun aplikasi (tanpa bertanya ke user). Entri
 - `shared/kisah.ts` dijalankan saat render/pratinjau: menata adegan dari kata kunci narasi, jadi video lama ikut berubah tanpa disusun ulang.
 - Wajah nabi tertutup sinar, jadi ekspresi tersenyum di dalam api diatur 'senang' tetapi tidak terlihat (wajah tidak digambar).
 - Hapus video: salinan desain semua tokoh yang dipakai disimpan ke `aset/karakter` di arsip sebelum dipindah.
+
+## 2026-12-19 — Posisi figuran bisa diatur
+- `FiguranDiAdegan` + geserX, geserY, renggang, hadap; diterapkan per kelompok di akhir `tataFiguran` (maju = skala membesar). Adegan.figuranManual = true saat diatur di editor → sutradara kisah tidak menimpanya. Daftar "otomatis" di editor kini ikut hasil sutradara kisah (mis. prajurit penyulut).

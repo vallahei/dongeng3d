@@ -147,6 +147,11 @@ export type PeranFiguran = (typeof PERAN_FIGURAN)[number];
 export interface FiguranDiAdegan {
   peran: PeranFiguran;
   jumlah?: number; // bawaan sesuai peran
+  /** Atur posisi kelompok figuran ini (diisi dari Editor Adegan → Panggung). */
+  geserX?: number; // geser kiri(-)/kanan(+), satuan lebar layar
+  geserY?: number; // mundur(-)/maju(+), satuan tinggi layar
+  renggang?: number; // jarak antar-orang: <1 rapat, >1 renggang (bawaan 1)
+  hadap?: 'kanan' | 'kiri'; // paksa arah hadap (kosong = otomatis)
 }
 
 export interface PropertiDiAdegan {
@@ -194,6 +199,8 @@ export interface Adegan {
   properti?: PropertiDiAdegan[];
   /** Pemeran latar (pengawal, dayang, pasukan, warga, ...). Kosong/tidak diisi = sutradara otomatis memilih dari naskah; [] = tanpa figuran. */
   figuran?: FiguranDiAdegan[];
+  /** true = figuran diatur sendiri di Editor Adegan; sutradara kisah otomatis tidak mengubahnya. */
+  figuranManual?: boolean;
   /** false = jangan tambahkan figuran/singgasana otomatis untuk adegan ini. */
   sutradaraOtomatis?: boolean;
   /** Ukuran isi panggung (bawaan 1): figuran, singgasana/kursi, dan latar belakang (perbesar = tampak lebih dekat). */

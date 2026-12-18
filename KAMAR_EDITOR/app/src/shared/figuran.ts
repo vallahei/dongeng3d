@@ -375,6 +375,22 @@ export function tataFiguran(
   }
   // tanpa tokoh utama: figuran maju ke depan & lebih besar agar panggung tidak kosong
   if (!a.karakter.length) for (const h of hasil) if (h.y < 0.86) Object.assign(h, {y: h.y + 0.07, skala: h.skala * 1.22});
+  // posisi kelompok yang diatur pengguna (geser, maju/mundur, rapat/renggang, arah hadap)
+  for (const f of daftar) {
+    const grup = hasil.filter((h) => h.peran === f.peran);
+    if (!grup.length || (f.geserX === undefined && f.geserY === undefined && f.renggang === undefined && !f.hadap)) continue;
+    const tengah = grup.reduce((j, h) => j + h.x, 0) / grup.length;
+    for (const h of grup) {
+      const x = tengah + (h.x - tengah) * (f.renggang ?? 1) + (f.geserX ?? 0);
+      const dy = f.geserY ?? 0;
+      Object.assign(h, {
+        x: Math.min(1.08, Math.max(-0.08, x)),
+        y: Math.min(0.98, Math.max(0.6, h.y + dy)),
+        skala: h.skala * Math.max(0.5, 1 + dy * 2.2), // maju = tampak lebih besar
+        ...(f.hadap ? {menghadap: f.hadap} : {}),
+      });
+    }
+  }
   // yang jauh (y kecil) digambar dulu
   return hasil.sort((p, q) => p.y - q.y);
 }

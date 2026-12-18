@@ -153,5 +153,7 @@ export function kisahOtomatis(a: Adegan, desain: Record<string, DesainKarakter>)
   }
 
   b.properti = prop;
+  // figuran yang diatur sendiri oleh pengguna (Editor Adegan → Panggung → Atur sendiri) tidak diubah
+  if (a.figuranManual && a.figuran !== undefined) b.figuran = a.figuran;
   return b;
 }

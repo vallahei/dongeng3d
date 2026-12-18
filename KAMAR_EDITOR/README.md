@@ -230,6 +230,7 @@ Setiap render, sutradara membaca narasi tiap adegan dan **mengisi panggung** ses
 - Busana dan senjata figuran mengikuti budaya cerita (Jawa, Aceh, Dayak, …).
 - **Proyek lama langsung ikut.** Cukup buka dan render ulang.
 - **Atur sendiri** di tab **Adegan → 🎬 Panggung**: *Otomatis*, *Atur sendiri* (geser jumlah pengawal, dayang, pasukan, warga, dll.), atau *Tanpa figuran*. Posisi duduk tiap tokoh diatur di **Karakter → Posisi tubuh** (singgasana, kursi, bersila, berdiri).
+- **Posisi figuran**: di mode *Atur sendiri*, tiap kelompok figuran punya pengatur **Geser kiri · kanan**, **Mundur · maju** (maju = tampak lebih dekat & besar), **Rapat · renggang**, dan **Hadap kiri/kanan**. Tombol **↺ Posisi otomatis** mengembalikan tata letak sutradara. Figuran yang diatur sendiri tidak diubah lagi oleh sutradara otomatis.
 
 ### 👷 Profesi, alat kerja & kendaraan
 

@@ -4,6 +4,7 @@ import {PERAN_FIGURAN} from '../shared/tipe';
 import {EMOSI} from '../shared/emosi';
 import {ALAT} from '../shared/alat';
 import {KENDARAAN} from '../shared/kendaraan';
+import {kisahOtomatis} from '../shared/kisah';
 import {JUMLAH_BAWAAN, NAMA_FIGURAN, dudukOtomatis, pilihFiguran, ringkasFiguran} from '../shared/figuran';
 import type {Meta, StatusSuara, Voice} from './api';
 import {GambarTokoh, GantiTokoh, PilihTokoh, usePustaka} from './PilihTokoh';
@@ -68,11 +69,14 @@ export const EditorAdegan: React.FC<{
   const setP = (i: number, patch: Partial<NonNullable<Adegan['properti']>[number]>) => ubah((x) => ({...x, properti: (x.properti ?? []).map((p, j) => (j === i ? {...p, ...patch} : p))}));
   const tokoh = sb.karakter;
   const modePanggung = a.sutradaraOtomatis === false ? 'mati' : a.figuran ? 'atur' : 'otomatis';
-  const figuranOtomatis = pilihFiguran(a, desain);
+  // daftar figuran yang dipilih sutradara (termasuk sutradara kisah, mis. prajurit pelempar kayu)
+  const figuranOtomatis = (a.sutradaraOtomatis !== false ? kisahOtomatis({...a, figuran: undefined, figuranManual: undefined}, desain).figuran : undefined) ?? pilihFiguran(a, desain);
   const dudukAuto = dudukOtomatis(a, desain);
   const jumlahFiguran = (peran: string) => a.figuran?.find((f) => f.peran === peran)?.jumlah ?? (a.figuran?.some((f) => f.peran === peran) ? JUMLAH_BAWAAN[peran as keyof typeof JUMLAH_BAWAAN] : 0);
   const setJumlah = (peran: (typeof PERAN_FIGURAN)[number], n: number) =>
-    set('figuran', [...(a.figuran ?? []).filter((f) => f.peran !== peran), ...(n > 0 ? [{peran, jumlah: n}] : [])]);
+    ubah((x) => ({...x, figuranManual: true, figuran: [...(x.figuran ?? []).filter((f) => f.peran !== peran), ...(n > 0 ? [{...(x.figuran?.find((f) => f.peran === peran) ?? {}), peran, jumlah: n}] : [])]}));
+  const setFig = (peran: string, patch: Partial<NonNullable<Adegan['figuran']>[number]>) =>
+    ubah((x) => ({...x, figuranManual: true, figuran: (x.figuran ?? []).map((f) => (f.peran === peran ? {...f, ...patch} : f))}));
   return (
     <div className="editor">
       <h3>Adegan {nomor}</h3>
@@ -139,6 +143,7 @@ export const EditorAdegan: React.FC<{
                 ...x,
                 sutradaraOtomatis: m === 'mati' ? false : undefined,
                 figuran: m === 'atur' ? (x.figuran ?? figuranOtomatis.map((f) => ({...f, jumlah: f.jumlah ?? JUMLAH_BAWAAN[f.peran]}))) : m === 'mati' ? [] : undefined,
+                figuranManual: m === 'atur' ? true : undefined,
               }));
             }}
           >
@@ -164,6 +169,7 @@ export const EditorAdegan: React.FC<{
             . Raja/ratu di istana otomatis duduk di singgasana; kata seperti “pasukan”, “warga”, “dayang”, “santri”, “pasar” di narasi menambah pemeran latar.
           </p>
         ) : modePanggung === 'atur' ? (
+          <>
           <div className="grid-figuran">
             {PERAN_FIGURAN.map((p) => (
               <label key={p} className="geser">
@@ -174,6 +180,30 @@ export const EditorAdegan: React.FC<{
               </label>
             ))}
           </div>
+          {a.figuran?.some((f) => jumlahFiguran(f.peran) > 0) ? (
+          <div className="posisi-figuran">
+            <div className="kecil"><b>Posisi figuran</b> — atur tiap kelompok, pratinjau langsung berubah:</div>
+            {a.figuran
+              .filter((f) => jumlahFiguran(f.peran) > 0)
+              .map((f) => (
+                <div key={f.peran} className="kartu-figuran">
+                  <div className="dua">
+                    <b>{NAMA_FIGURAN[f.peran]}</b>
+                    <select value={f.hadap ?? ''} onChange={(e) => setFig(f.peran, {hadap: (e.target.value || undefined) as 'kanan' | 'kiri' | undefined})}>
+                      <option value="">Hadap: otomatis</option>
+                      <option value="kanan">Hadap kanan →</option>
+                      <option value="kiri">← Hadap kiri</option>
+                    </select>
+                  </div>
+                  <Geser label="Geser ← kiri · kanan →" nilai={f.geserX ?? 0} min={-0.6} maks={0.6} ubah={(v) => setFig(f.peran, {geserX: v === 0 ? undefined : v})} />
+                  <Geser label="Mundur (jauh) · maju (dekat)" nilai={f.geserY ?? 0} min={-0.2} maks={0.1} ubah={(v) => setFig(f.peran, {geserY: v === 0 ? undefined : v})} />
+                  <Geser label="Rapat · renggang" nilai={f.renggang ?? 1} min={0.2} maks={2.5} langkah={0.05} ubah={(v) => setFig(f.peran, {renggang: v === 1 ? undefined : v})} />
+                  <button type="button" onClick={() => setFig(f.peran, {geserX: undefined, geserY: undefined, renggang: undefined, hadap: undefined})}>↺ Posisi otomatis</button>
+                </div>
+              ))}
+          </div>
+          ) : null}
+          </>
         ) : (
           <p className="kecil">Hanya tokoh utama yang tampil.</p>
         )}
