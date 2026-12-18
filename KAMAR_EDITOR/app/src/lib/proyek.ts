@@ -96,6 +96,9 @@ export function siapkanProps(nama: string, baseUrl: string, fps?: number): Props
   // Adegan yang narasi/voice-nya sudah diubah tetapi suaranya belum dibuat ulang → pakai perkiraan waktu
   // (tanpa audio lama) supaya teks subtitle & suara tidak pernah tidak cocok.
   const status = statusSuara(sb, nama);
+  // adegan hasil duplikat memakai file suara yang sama → pakai juga data gerak mulutnya
+  const ampPerFile = new Map(sb.adegan.filter((a) => a.suara?.file && amplitudo[a.id]).map((a) => [a.suara!.file!, amplitudo[a.id]]));
+  for (const a of sb.adegan) if (!amplitudo[a.id] && a.suara?.file && ampPerFile.has(a.suara.file)) amplitudo[a.id] = ampPerFile.get(a.suara.file)!;
   for (const a of sb.adegan) {
     if (status[a.id] === 'usang') a.suara = undefined;
     if (!a.suara?.file || a.suara.perkiraan) delete amplitudo[a.id];

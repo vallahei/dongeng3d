@@ -238,6 +238,16 @@ export const App: React.FC = () => {
       return s;
     });
 
+  // Duplikat: salinan persis (narasi, suara, SFX, tokoh, aksi, properti, kamera) tepat setelah adegan ini.
+  const duplikatAdegan = (i: number) =>
+    ubahSb((s) => {
+      const asal = s.adegan[i];
+      if (!asal) return s;
+      s.adegan.splice(i + 1, 0, {...structuredClone(asal), id: `${asal.id.replace(/-salinan.*$/, '')}-salinan-${Date.now().toString(36)}`});
+      setPilih(i + 1);
+      return s;
+    });
+
   const hapusAdegan = (i: number) => {
     if (!sb || sb.adegan.length <= 1) return;
     if (!confirm(`Hapus adegan ${i + 1}?`)) return;
@@ -384,6 +394,7 @@ export const App: React.FC = () => {
                   </select>
                   <button className="tombol kecil" onClick={latarOtomatis} title="Pilih latar, waktu & cuaca setiap adegan dari narasinya">🎨 Latar otomatis</button>
                   <button className="tombol kecil" onClick={tambahAdegan}>＋ Adegan</button>
+                  <button className="tombol kecil" title="Gandakan adegan terpilih (lengkap dengan suara, tokoh, aksi & properti)" onClick={() => duplikatAdegan(pilih)}>⧉ Duplikat</button>
                   <button className="tombol kecil bahaya" onClick={() => hapusAdegan(pilih)}>Hapus</button>
                 </span>
               </div>

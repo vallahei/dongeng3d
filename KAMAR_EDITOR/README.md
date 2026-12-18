@@ -447,3 +447,6 @@ Tab **Render → Gerak realistis** (disimpan per video):
 - **✨ Halus**: 60 fps tanpa blur. **⚡ Standar**: 30 fps (tercepat).
 Render Cepat (540×960) selalu standar. Bila penghalusan gagal, video tetap tersimpan tanpa penghalusan.
 AI video berbayar (Runway, Kling, Pika) tidak dipasang karena aplikasi ini memakai alat gratis saja.
+
+### ⧉ Duplikat adegan
+Di timeline, pilih adegan lalu klik **⧉ Duplikat**: salinan persis (narasi, suara, SFX, tokoh, aksi, properti, kamera, figuran) muncul tepat setelahnya. Suara asli dipakai bersama tanpa membuat ulang; bila narasi salinan diubah, suaranya dibuat sebagai file baru sehingga adegan asli tidak terganggu.
