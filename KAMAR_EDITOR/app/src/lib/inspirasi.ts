@@ -5,7 +5,7 @@ import Anthropic from '@anthropic-ai/sdk';
 import {logError} from './log';
 import {ambilJson, tebakGenre} from './penulis';
 import {DUNIA_VISUAL, adaClaude, normalisasiNaskah, simpanNaskah, teksBalasan, tulisDenganClaude} from './naskah';
-import {adaAI, mesinAI, namaAI} from './ai';
+import {denganMesin, mesinAI, namaAI, urutanMesin} from './ai';
 import {tanyaGemini} from './gemini';
 import {kataJudul} from './naskah';
 import {tokohIslam} from '../shared/tokohIslam';
@@ -169,17 +169,45 @@ const KATEGORI_ACAK: Record<string, string[]> = {
 
 const acak = <T>(xs: T[]): T => xs[Math.floor(Math.random() * xs.length)];
 
+/** Kata umum pada tema yang tidak cukup untuk menentukan artikel ("nabi", "perang", …). */
+const KATA_UMUM_TEMA = new Set(kataJudul('nabi rasul rasulullah kisah cerita sejarah legenda zaman jaman masa mukjizat perang pertempuran raja ratu asal usul hikayat dongeng islam muslim kaum umat sahabat mitos tokoh'));
+
+/** Ejaan umum yang keliru → ejaan Wikipedia ("jaman" → "zaman", "mukjijat" → "mukjizat"). */
+export function betulkanEjaan(t: string): string {
+  const peta: Record<string, string> = {jaman: 'zaman', mukjijat: 'mukjizat', mujizat: 'mukjizat', mujijat: 'mukjizat', mukjisat: 'mukjizat', rosul: 'rasul', rosulullah: 'rasulullah', rasullullah: 'rasulullah', rosululloh: 'rasulullah', rasululloh: 'rasulullah', sholat: 'salat', solat: 'salat', alloh: 'Allah', ustman: 'Utsman', usman: 'Utsman', sayyidina: '', saw: '', as: '', ra: '', swt: ''};
+  return t
+    .replace(/[\p{L}]+/gu, (w) => (w.toLowerCase() in peta ? peta[w.toLowerCase()] : w))
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
 async function pilihJudulWiki(o: OpsiInspirasi, log: Log): Promise<string> {
   const jenis = JENIS_INSPIRASI[o.jenis ?? ''] ?? JENIS_INSPIRASI['cerita-rakyat'];
   if (o.tema?.trim()) {
-    for (const q of [`${o.tema.trim()} ${jenis.kunci}`, o.tema.trim()]) {
+    const tema = betulkanEjaan(o.tema.trim());
+    const kata = kataJudul(tema);
+    const bobot = (k: string) => (KATA_UMUM_TEMA.has(k) ? 0.3 : 1);
+    const inti = kata.filter((k) => !KATA_UMUM_TEMA.has(k));
+    const asli = tema.split(/\s+/).filter((w) => kataJudul(w).length && !KATA_UMUM_TEMA.has(kataJudul(w)[0]));
+    const kueri = [...new Set([`${tema} ${jenis.kunci}`, tema, asli.join(' '), tema.replace(/\bperang\b/gi, 'pertempuran'), ...asli.map((_, i) => asli.filter((__, j) => j !== i).join(' ')), ...[...asli].sort((x, y) => y.length - x.length)].map((q) => q.trim()).filter(Boolean))].slice(0, 10);
+    let terbaik: {title: string; skor: number} | null = null;
+    for (const q of kueri) {
       log(`🔎 Mencari di Wikipedia: "${q}"`);
       const r = await wiki({action: 'query', list: 'search', srsearch: q, srlimit: '10', srnamespace: '0'});
-      const hasil = (r?.query?.search ?? []) as Array<{title: string; snippet: string}>;
-      const bagus = hasil.find((h) => !/\(disambiguasi\)|^Daftar /i.test(h.title));
-      if (bagus) return bagus.title;
+      const hasil = ((r?.query?.search ?? []) as Array<{title: string; snippet: string}>).filter((h) => !/\(disambiguasi\)|^Daftar /i.test(h.title));
+      for (const h of hasil) {
+        // judul artikel wajib memuat kata penting dari tema (agar "Nabi Musa" tidak berubah jadi "Nabi Ilyas")
+        const kt = kataJudul(h.title);
+        const skorJudul = kata.filter((k) => kt.includes(k)).reduce((n, k) => n + bobot(k), 0);
+        if (skorJudul < 1 && !(inti.length === 0 && skorJudul > 0)) continue;
+        const ks = kataJudul(h.snippet.replace(/<[^>]+>/g, ' '));
+        const skor = skorJudul * 2 + kata.filter((k) => ks.includes(k)).length * 0.2 - Math.max(0, kt.length - kata.length) * 0.05;
+        if (!terbaik || skor > terbaik.skor) terbaik = {title: h.title, skor};
+      }
+      if (terbaik && terbaik.skor >= Math.min(4, inti.length * 2)) break;
     }
-    throw new Error(`Tidak ada artikel Wikipedia yang cocok untuk "${o.tema}". Coba kata kunci lain.`);
+    if (terbaik) return terbaik.title;
+    throw new Error(`Tidak ada artikel Wikipedia yang cocok untuk "${o.tema}".`);
   }
   const kategori = [...(KATEGORI_ACAK[o.jenis ?? ''] ?? KATEGORI_ACAK['cerita-rakyat'])].sort(() => Math.random() - 0.5);
   for (const k of kategori) {
@@ -396,19 +424,32 @@ export async function cariInspirasiDanTulis(o: OpsiInspirasi, log: Log): Promise
       log(`Riset dengan Claude gagal (${pesan}).${/web.?search|not enabled|disabled/i.test(pesan) ? ' Pastikan fitur Web search diizinkan di pengaturan organisasi Claude Console.' : ''} Beralih ke Wikipedia.`, 'peringatan');
     }
   } else if (!riset) log('Mencari bahan di Wikipedia bahasa Indonesia (gratis). Isi GEMINI_API_KEY (gratis) agar riset memakai Google.');
-  if (!riset) riset = await risetWikipedia(o, log);
+  if (!riset) {
+    try {
+      riset = await risetWikipedia(o, log);
+    } catch (e) {
+      if (!o.tema?.trim()) throw e;
+      logError('riset wikipedia', e);
+      // Tidak ada bahan → tema langsung ditulis AI (Gemini/Claude/AI gratis) sebagai judul.
+      log(`${e instanceof Error ? e.message : e} Naskah ditulis langsung dari tema.`, 'peringatan');
+      const {tulisNaskah} = await import('./naskah');
+      return tulisNaskah({ide: betulkanEjaan(o.tema), gaya: o.gaya, durasi: r.detik, nada: o.nada, catatan: o.catatan}, log);
+    }
+  }
 
   let n: Naskah | null = null;
-  if (adaAI()) {
+  const bahan = [`Judul: ${riset.judul}`, `Ringkasan: ${riset.ringkasan}`, `Alur:\n${riset.alur.map((a, i) => `${i + 1}. ${a}`).join('\n')}`, riset.fakta.length ? `Fakta menarik:\n- ${riset.fakta.join('\n- ')}` : '']
+    .filter(Boolean)
+    .join('\n');
+  for (const m of urutanMesin()) {
     try {
-      const bahan = [`Judul: ${riset.judul}`, `Ringkasan: ${riset.ringkasan}`, `Alur:\n${riset.alur.map((a, i) => `${i + 1}. ${a}`).join('\n')}`, riset.fakta.length ? `Fakta menarik:\n- ${riset.fakta.join('\n- ')}` : '']
-        .filter(Boolean)
-        .join('\n');
-      n = await tulisDenganClaude({ide: riset.ide, gaya: o.gaya, durasi: r.detik, nada: o.nada, catatan: o.catatan, bahan}, r, log);
+      const rs = riset;
+      n = await denganMesin(m, () => tulisDenganClaude({ide: o.tema?.trim() ? betulkanEjaan(o.tema) : rs.ide, gaya: o.gaya, durasi: r.detik, nada: o.nada, catatan: o.catatan, bahan}, r, log));
       n = {...n, riset: {mesin: riset.mesin, tema: riset.tema, jenis: riset.jenis, judul: riset.judul, ringkasan: riset.ringkasan, sumber: riset.sumber}};
+      break;
     } catch (e) {
-      logError('tulis dari riset ai', e);
-      log(`${namaAI()} tidak bisa menulis (${e instanceof Error ? e.message : e}). Naskah disusun langsung dari bahan riset.`, 'peringatan');
+      logError(`tulis dari riset ${m}`, e);
+      log(`${namaAI(m)} tidak bisa menulis (${e instanceof Error ? e.message : e}).`, 'peringatan');
     }
   }
   if (!n) {

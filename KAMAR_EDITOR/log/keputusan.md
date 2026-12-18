@@ -187,3 +187,8 @@ Keputusan yang diambil selama membangun aplikasi (tanpa bertanya ke user). Entri
 ## 2026-12-18 — AI gratis cadangan
 - Permintaan: penulis naskah cadangan gratis, tanpa ribet. Dipilih mesin `gratis` (lib/gratis.ts) tanpa kunci: Ollama lokal (otomatis terdeteksi di 127.0.0.1:11434, model terbesar/OLLAMA_MODEL) lalu Pollinations.ai (endpoint gaya OpenAI, tanpa kunci). Groq/OpenRouter ditolak karena butuh daftar & kunci.
 - Urutan mesin: Gemini → Claude → AI gratis → penulis lokal. Instruksi tambahan "balas hanya hasil" agar model gratis tidak berbasa-basi. Gagal jaringan cepat jatuh ke penulis lokal (±5 detik).
+
+## 2026-12-19 — Cari inspirasi: tema tidak meleset & tidak buntu
+- Laporan pengguna: tema "mukjijat perang badar jaman nabi rasulullah" → Gemini kuota habis (429) lalu Wikipedia "tidak ada artikel yang cocok"; tema "cerita nabi Musa AS" menghasilkan Nabi Ilyas.
+- Perbaikan: ejaan dibetulkan sebelum mencari (jaman→zaman, mukjijat→mukjizat, AS/SAW dibuang); kueri bertahap (tema, kata penting, perang→pertempuran, buang satu kata, kata tunggal); artikel wajib memuat kata penting tema di judulnya (kata umum seperti nabi/perang berbobot kecil) dan dipilih skor tertinggi.
+- Bila Wikipedia tetap tidak menemukan apa pun, tema langsung ditulis sebagai judul lewat rantai AI (Gemini → Claude → AI gratis → lokal), bukan berhenti dengan galat. Penulisan dari bahan riset juga mencoba semua mesin bergantian.
