@@ -330,6 +330,14 @@ Di tab **Adegan**:
   "melenceng": `GEMINI_API_KEY` di `.env` belum diisi/salah — isi dengan kunci gratis dari
   https://aistudio.google.com/apikey.
 
+### ✍️ Salah ketik tetap dipahami
+Judul/tema/ide yang diketik dibetulkan otomatis sebelum ditulis: singkatan chat (yg, dgn, utk, gak),
+ejaan tidak baku (jaman → zaman, mukjijat → mukjizat, sholat → salat), nama nabi/tokoh/tempat
+(Ibrohim → Ibrahim, Kholid → Khalid, Namrut → Namrud, Badr → Badar), gelar (AS/SAW dibuang saat mencari),
+kata ulang berangka (anak2 → anak-anak) dan salah ketik satu huruf pada kata yang dikenal. AI juga diperintah
+memahami maksud teks yang salah ketik. Pencarian Wikipedia memakai saran ejaan Wikipedia bila hasilnya kosong.
+Daftar kata ada di `app/src/shared/ejaan.ts` (boleh ditambah).
+
 ### 🆓 AI gratis cadangan (tanpa kunci)
 Bila `GEMINI_API_KEY`/`ANTHROPIC_API_KEY` kosong atau gagal, naskah otomatis ditulis **AI gratis**:
 1. **Ollama** di komputer sendiri bila terpasang (https://ollama.com, lalu misalnya `ollama pull qwen2.5:7b`) —

@@ -11,6 +11,7 @@ import {adaAI, denganMesin, mesinAI, namaAI, tanyaAI, urutanMesin, type PesanAI}
 import {ambilJson, tebakGenre, tulisLokal} from './penulis';
 import {daftarDesainPustaka} from './proyek';
 import {ejaan, tokohIslamDalam, tokohIslamDisebut} from '../shared/tokohIslam';
+import {ATURAN_EJAAN, betulkanEjaan, jarak1} from '../shared/ejaan';
 import {PRESET} from '../shared/preset';
 import {GAYA_MUSIK, MUSIK_PER_ID} from '../shared/musik';
 import {SKEMA_DESAIN, latarDariTeks, rancangKarakter, senjataVarianAdat} from '../shared/desainOtomatis';
@@ -309,11 +310,14 @@ export function kataJudul(judul: string): string[] {
 }
 /** Bagian kata judul yang benar-benar muncul di naskah (0..1). */
 export function kesetiaanJudul(judul: string, teks: string): {skor: number; hilang: string[]} {
-  const kata = kataJudul(judul);
+  const kata = kataJudul(betulkanEjaan(judul));
   if (!kata.length) return {skor: 1, hilang: []};
   const isi = ejaan(teks);
-  const hilang = kata.filter((k) => !isi.includes(k.length > 5 ? k.slice(0, -1) : k));
-  return {skor: 1 - hilang.length / kata.length, hilang};
+  const kataIsi = new Set(isi.trim().split(' '));
+  // ada bila muncul utuh/berimbuhan, atau beda 1 huruf (salah ketik) pada kata panjang
+  const ada = (k: string) => isi.includes(k.length > 5 ? k.slice(0, -1) : k) || (k.length >= 5 && [...kataIsi].some((w) => w.length >= 4 && jarak1(k, w)));
+  const hilang = kata.filter((k) => !ada(k));
+  return {skor: (kata.length - hilang.length) / kata.length, hilang};
 }
 const teksNaskahJ = (j: {judul?: string; hook?: string; baris?: Array<{teks?: string}>}) => [j.hook ?? '', ...(j.baris ?? []).map((b) => b.teks ?? '')].join(' ');
 
@@ -365,6 +369,8 @@ ${ATURAN_TTS}
 ${DUNIA_VISUAL}
 
 ${ATURAN_JUDUL}
+
+${ATURAN_EJAAN}
 
 Tokoh: maksimal 4. Pakai ulang tokoh pustaka bila cocok (pakai id-nya persis) supaya tampilannya konsisten antar video:
 ${daftarPustaka(pustaka, [o.ide, o.tokoh, o.catatan, o.bahan].join(' '))}
@@ -437,7 +443,10 @@ function tulisLokalNaskah(o: OpsiTulisNaskah, r: RencanaDurasi): Naskah {
 }
 
 export async function tulisNaskah(o: OpsiTulisNaskah, log: Log): Promise<Naskah> {
-  const ide = o.ide.trim().replace(/^(judul|ide|cerita|title)\s*[:\-–]\s*/i, '').replace(/^["'“”]+|["'“”]+$/g, '').trim();
+  const mentah = o.ide.trim().replace(/^(judul|ide|cerita|title)\s*[:\-–]\s*/i, '').replace(/^["'“”]+|["'“”]+$/g, '').trim();
+  // Salah ketik / singkatan / ejaan tidak baku dibetulkan dulu ("mukjijat jaman nabi muhamad" → "mukjizat zaman nabi Muhammad").
+  const ide = betulkanEjaan(mentah) || mentah;
+  if (ide !== mentah) log(`Ejaan dibetulkan: "${mentah}" → "${ide}"`);
   if (!ide) throw new Error('Isi ide cerita terlebih dahulu.');
   o = {...o, ide};
   const r = rencanaDurasi(o.durasi ?? 60);

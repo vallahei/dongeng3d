@@ -11,7 +11,8 @@ import {AKSI, CUACA, EKSPRESI, GERAK_KAMERA, LATAR, PARTIKEL, PERAN_FIGURAN, PRO
 import {normalisasi, storyboardKosong} from '../shared/storyboard';
 import {PRESET} from '../shared/preset';
 import {logError} from './log';
-import {adaAI, mesinAI, namaAI, tanyaAI, type PesanAI} from './ai';
+import {denganMesin, mesinAI, namaAI, tanyaAI, urutanMesin, type PesanAI} from './ai';
+import {ATURAN_EJAAN, betulkanEjaan} from '../shared/ejaan';
 import {KARAKTER_PER_DETIK, rencanaDurasi, type RencanaDurasi} from '../shared/naskah';
 
 export interface HasilPenulis {
@@ -49,7 +50,8 @@ ${
 
 function promptSistem(pustaka: DesainKarakter[], r: RencanaDurasi): string {
   return `Kamu adalah penulis & sutradara video animasi cerita vertikal (TikTok/Reels/Shorts) berbahasa Indonesia untuk aplikasi "Kamar Editor".
-Tugas: dari sebuah ide, tulis cerita dramatis lalu pecah menjadi adegan-adegan.
+Tugas: dari sebuah ide, tulis cerita dramatis lalu pecah menjadi adegan-adegan. Cerita harus persis tentang ide/judul pengguna.
+${ATURAN_EJAAN}
 ${aturanNarasi(r)}
 Dialog tokoh ditulis sebagai adegan tersendiri dengan narasi dalam tanda kutip dan "pembicara" = id tokoh.
 
@@ -348,17 +350,18 @@ export function naskahDariStoryboard(sb: Storyboard): string {
 
 export async function tulisCerita(ide: string, gaya: string | undefined, pustaka: DesainKarakter[], log: (s: string) => void, durasi = 60): Promise<HasilPenulis> {
   const r = rencanaDurasi(durasi);
-  if (adaAI()) {
+  ide = betulkanEjaan(ide) || ide;
+  const mesin = urutanMesin();
+  for (const m of mesin) {
     try {
-      log(`${namaAI()} sedang menulis naskah & storyboard (target ±${fmtDurasi(r.detik)}, ${r.adeganMin}–${r.adeganMaks} adegan)...`);
-      return await tulisDenganClaude(ide, gaya, pustaka, r, log);
+      log(`${namaAI(m)} sedang menulis naskah & storyboard (target ±${fmtDurasi(r.detik)}, ${r.adeganMin}–${r.adeganMaks} adegan)...`);
+      return await denganMesin(m, () => tulisDenganClaude(ide, gaya, pustaka, r, log));
     } catch (e) {
-      logError(`penulis ${mesinAI()}`, e);
-      log(`${namaAI()} tidak bisa dipakai (${e instanceof Error ? e.message : e}). Beralih ke penulis lokal.`);
+      logError(`penulis ${m}`, e);
+      log(`${namaAI(m)} tidak bisa dipakai (${e instanceof Error ? e.message : e}).`);
     }
-  } else {
-    log('Belum ada kunci AI → memakai penulis lokal (kerangka cerita). Isi GEMINI_API_KEY (gratis) atau ANTHROPIC_API_KEY di .env agar AI yang menulis.');
   }
+  log(mesin.length ? 'Semua AI gagal → memakai penulis lokal (kerangka cerita).' : 'Belum ada AI → memakai penulis lokal (kerangka cerita). Isi GEMINI_API_KEY (gratis) di .env agar AI yang menulis.');
   const h = tulisLokal(ide, gaya, r);
   const n = h.storyboard.adegan.reduce((x, a) => x + a.narasi.length, 0);
   log(`Penulis lokal: ${h.storyboard.adegan.length} adegan, ${n} karakter narasi (±${Math.round(n / KARAKTER_PER_DETIK)} detik).`);

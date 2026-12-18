@@ -9,6 +9,7 @@ import {denganMesin, mesinAI, namaAI, urutanMesin} from './ai';
 import {tanyaGemini} from './gemini';
 import {kataJudul} from './naskah';
 import {tokohIslam} from '../shared/tokohIslam';
+import {betulkanEjaan} from '../shared/ejaan';
 import {JENIS_INSPIRASI, KARAKTER_PER_DETIK, estimasiNaskah, fmtDurasi, idBaris, rencanaDurasi, type Naskah, type RencanaDurasi, type RisetNaskah, type SumberRiset} from '../shared/naskah';
 import {PRESET} from '../shared/preset';
 
@@ -150,11 +151,20 @@ Balas dengan SATU objek JSON saja (tanpa teks lain):
 // ───────────────────────── Riset gratis: Wikipedia ─────────────────────────
 const WIKI = () => process.env.KAMAR_WIKI_API || 'https://id.wikipedia.org/w/api.php';
 
-async function wiki(param: Record<string, string>): Promise<any> {
+async function wikiMentah(param: Record<string, string>): Promise<any> {
   const url = `${WIKI()}?${new URLSearchParams({format: 'json', formatversion: '2', ...param})}`;
   const res = await fetch(url, {headers: {'User-Agent': 'KamarEditor/1.0 (aplikasi pembuat video lokal)'}, signal: AbortSignal.timeout(20000)});
   if (!res.ok) throw new Error(`Wikipedia membalas HTTP ${res.status}`);
   return res.json();
+}
+
+/** Panggil API Wikipedia. Pencarian yang kosong diulang memakai saran ejaan Wikipedia ("Did you mean"). */
+async function wiki(param: Record<string, string>): Promise<any> {
+  if (param.list !== 'search') return wikiMentah(param);
+  const r = await wikiMentah({...param, srinfo: 'suggestion|totalhits'});
+  const saran: string | undefined = r?.query?.searchinfo?.suggestion;
+  if ((r?.query?.search ?? []).length || !saran || saran.toLowerCase() === (param.srsearch ?? '').toLowerCase()) return r;
+  return wikiMentah({...param, srsearch: saran});
 }
 
 /** Kategori Wikipedia untuk memilih kisah acak bila tema dikosongkan. */
@@ -172,19 +182,11 @@ const acak = <T>(xs: T[]): T => xs[Math.floor(Math.random() * xs.length)];
 /** Kata umum pada tema yang tidak cukup untuk menentukan artikel ("nabi", "perang", …). */
 const KATA_UMUM_TEMA = new Set(kataJudul('nabi rasul rasulullah kisah cerita sejarah legenda zaman jaman masa mukjizat perang pertempuran raja ratu asal usul hikayat dongeng islam muslim kaum umat sahabat mitos tokoh'));
 
-/** Ejaan umum yang keliru → ejaan Wikipedia ("jaman" → "zaman", "mukjijat" → "mukjizat"). */
-export function betulkanEjaan(t: string): string {
-  const peta: Record<string, string> = {jaman: 'zaman', mukjijat: 'mukjizat', mujizat: 'mukjizat', mujijat: 'mukjizat', mukjisat: 'mukjizat', rosul: 'rasul', rosulullah: 'rasulullah', rasullullah: 'rasulullah', rosululloh: 'rasulullah', rasululloh: 'rasulullah', sholat: 'salat', solat: 'salat', alloh: 'Allah', ustman: 'Utsman', usman: 'Utsman', sayyidina: '', saw: '', as: '', ra: '', swt: ''};
-  return t
-    .replace(/[\p{L}]+/gu, (w) => (w.toLowerCase() in peta ? peta[w.toLowerCase()] : w))
-    .replace(/\s+/g, ' ')
-    .trim();
-}
-
 async function pilihJudulWiki(o: OpsiInspirasi, log: Log): Promise<string> {
   const jenis = JENIS_INSPIRASI[o.jenis ?? ''] ?? JENIS_INSPIRASI['cerita-rakyat'];
   if (o.tema?.trim()) {
     const tema = betulkanEjaan(o.tema.trim());
+    if (tema !== o.tema.trim()) log(`Ejaan dibetulkan: "${o.tema.trim()}" → "${tema}"`);
     const kata = kataJudul(tema);
     const bobot = (k: string) => (KATA_UMUM_TEMA.has(k) ? 0.3 : 1);
     const inti = kata.filter((k) => !KATA_UMUM_TEMA.has(k));
@@ -197,7 +199,7 @@ async function pilihJudulWiki(o: OpsiInspirasi, log: Log): Promise<string> {
       const hasil = ((r?.query?.search ?? []) as Array<{title: string; snippet: string}>).filter((h) => !/\(disambiguasi\)|^Daftar /i.test(h.title));
       for (const h of hasil) {
         // judul artikel wajib memuat kata penting dari tema (agar "Nabi Musa" tidak berubah jadi "Nabi Ilyas")
-        const kt = kataJudul(h.title);
+        const kt = kataJudul(h.title.replace(/\bpertempuran\b/gi, 'perang $&'));
         const skorJudul = kata.filter((k) => kt.includes(k)).reduce((n, k) => n + bobot(k), 0);
         if (skorJudul < 1 && !(inti.length === 0 && skorJudul > 0)) continue;
         const ks = kataJudul(h.snippet.replace(/<[^>]+>/g, ' '));
