@@ -1,0 +1,21 @@
+{
+  "id": "arab-nabi",
+  "nama": "Nabi (cahaya)",
+  "deskripsi": "Nabi/rasul: tidak digambar wujudnya, tampil sebagai cahaya.",
+  "kulit": "#f1c79e",
+  "rambut": "#1a1210",
+  "gayaRambut": "pendek",
+  "jenggot": "lebat",
+  "baju": "#f3efe4",
+  "bajuAksen": "#aaa7a0",
+  "celana": "#d6d2c9",
+  "sepatu": "#8a6a44",
+  "sabuk": "#2d6a4f",
+  "mata": "#5a3a1e",
+  "tutupKepala": "keffiyeh",
+  "pakaian": "gamis",
+  "adat": "arab",
+  "warnaTutup": "#f3efe4",
+  "kumis": "tebal",
+  "cahaya": true
+}

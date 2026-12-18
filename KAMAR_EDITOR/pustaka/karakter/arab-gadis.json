@@ -1,0 +1,19 @@
+{
+  "id": "arab-gadis",
+  "nama": "Gadis Makkah",
+  "deskripsi": "Gadis berabaya.",
+  "kulit": "#b07548",
+  "rambut": "#4a2c1a",
+  "gayaRambut": "ikal",
+  "jenggot": "tidak",
+  "baju": "#3a2a3e",
+  "bajuAksen": "#e8dcc0",
+  "celana": "#3a2a3e",
+  "sepatu": "#5a3a22",
+  "sabuk": "#5a3a22",
+  "mata": "#2b1d12",
+  "tutupKepala": "cadar",
+  "pakaian": "abaya",
+  "adat": "arab",
+  "warnaTutup": "#1e1e22"
+}

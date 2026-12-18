@@ -15,6 +15,9 @@ import {alatOtomatis} from '../shared/alat';
 import {kendaraanOtomatis, KENDARAAN_PER_ID, PINGGUL_DUDUK} from '../shared/kendaraan';
 import {Kendaraan} from './efek/Kendaraan';
 
+/** Titik poros saat latar diperbesar/diperkecil: sekitar garis tanah, agar lantai tetap di bawah kaki tokoh. */
+const POROS_LATAR = 0.84;
+
 export function hitungKamera(a: Adegan, f: number, durasi: number, seed: string): Kamera {
   const k = a.kamera?.kekuatan ?? 1;
   const p = interpolate(f, [0, Math.max(1, durasi)], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: Easing.inOut(Easing.cubic)});
@@ -114,12 +117,25 @@ export const AdeganView: React.FC<{
     }
   }
 
+  // Ukuran isi panggung (diatur di dashboard).
+  const skalaLatar = a.skalaLatar ?? 1;
+  const skalaPerabot = a.skalaSinggasana ?? 1;
+  const properti = (a.properti ?? []).map((p, i) => ({...p, i}));
+  const gambarProperti = (p: (typeof properti)[number]) => {
+    const s = p.skala ?? 1;
+    return (
+      <g key={`p${p.i}`} transform={`translate(${p.x * W} ${(p.y ?? 0.8) * H}) scale(${p.balik ? -s : s} ${s})`}>
+        <Properti jenis={p.jenis} t={t} />
+      </g>
+    );
+  };
+
   // Sutradara otomatis: siapa yang duduk (singgasana/kursi/bersila) dan pemeran latar yang mengisi panggung.
   const otomatis = a.sutradaraOtomatis !== false;
   const duduk = otomatis ? dudukOtomatis(a, desain) : dudukManual(a);
   const figuran = tataFiguran(a, a.figuran ?? (otomatis ? pilihFiguran(a, desain) : []), desain, duduk);
   const gambarFiguran = (fg: (typeof figuran)[number]) => {
-    const s = 1.55 * fg.skala;
+    const s = 1.55 * fg.skala * (a.skalaFiguran ?? 1);
     const balik = fg.menghadap === 'kiri' ? -1 : 1;
     return (
       <g key={fg.kunci} transform={`translate(${fg.x * W} ${fg.y * H}) scale(${s * balik} ${s})`} style={{filter: fg.y < 0.86 ? 'saturate(0.82) brightness(0.9)' : 'saturate(0.9) brightness(0.8)'}}>
@@ -157,13 +173,35 @@ export const AdeganView: React.FC<{
         height="100%"
         style={{transform: `translateX(${geserX}px) scale(${skalaMasuk})`, filter: `saturate(${preset.saturasi}) contrast(${preset.kontras})`}}
       >
-        <Latar jenis={a.latar} waktu={a.waktu} cuaca={a.cuaca} t={t} kamera={kamera} id={a.id} />
-        <Lapisan d={1} k={kamera}>
-          {(a.properti ?? []).map((p, i) => (
-            <g key={i} transform={`translate(${p.x * W} ${(p.y ?? 0.8) * H}) scale(${p.skala ?? 1})`}>
-              <Properti jenis={p.jenis} t={t} />
+        {skalaLatar === 1 ? (
+          <Latar jenis={a.latar} waktu={a.waktu} cuaca={a.cuaca} t={t} kamera={kamera} id={a.id} />
+        ) : (
+          <>
+            {skalaLatar < 1 ? (
+              // latar diperkecil: tepi kosong diisi latar yang sama, buram & sedikit gelap (seperti di luar fokus)
+              <g style={{filter: 'blur(14px) brightness(0.85)'}}>
+                <Latar jenis={a.latar} waktu={a.waktu} cuaca={a.cuaca} t={t} kamera={kamera} id={`${a.id}-isi`} />
+              </g>
+            ) : null}
+            <g transform={`translate(${W / 2} ${H * POROS_LATAR}) scale(${skalaLatar}) translate(${-W / 2} ${-H * POROS_LATAR})`}>
+              {skalaLatar < 1 ? (
+                <defs>
+                  <filter id={`${a.id}-lembut`} x="-0.2" y="-0.2" width="1.4" height="1.4">
+                    <feGaussianBlur stdDeviation={60} />
+                  </filter>
+                  <mask id={`${a.id}-tepi`} maskUnits="userSpaceOnUse" x={-W} y={-H} width={W * 3} height={H * 3}>
+                    <rect x={90} y={90} width={W - 180} height={H - 180} fill="#fff" filter={`url(#${a.id}-lembut)`} />
+                  </mask>
+                </defs>
+              ) : null}
+              <g mask={skalaLatar < 1 ? `url(#${a.id}-tepi)` : undefined}>
+                <Latar jenis={a.latar} waktu={a.waktu} cuaca={a.cuaca} t={t} kamera={kamera} id={a.id} />
+              </g>
             </g>
-          ))}
+          </>
+        )}
+        <Lapisan d={1} k={kamera}>
+          {properti.filter((p) => !p.depan).map(gambarProperti)}
           {gambarPropKendaraan()}
           {figuran.filter((fg) => fg.y < 0.86).map(gambarFiguran)}
           {karakter.map((k, i) => {
@@ -207,17 +245,20 @@ export const AdeganView: React.FC<{
             return (
               <g key={`${k.id}-${i}`} transform={`translate(${x} ${(k.y ?? 0.86) * H}) scale(${s * balik} ${s})`}>
                 {k.duduk === 'singgasana' ? (
-                  <g transform="scale(0.82 1)">
+                  <g transform={`scale(${0.82 * skalaPerabot} ${skalaPerabot})`}>
                     <Singgasana t={t} arab={d.adat === 'arab' || ['kota-arab', 'kabah', 'istana-arab'].includes(a.latar)} />
                   </g>
                 ) : k.duduk === 'kursi' ? (
-                  <Kursi />
+                  <g transform={`scale(${skalaPerabot})`}>
+                    <Kursi />
+                  </g>
                 ) : null}
                 <Karakter desain={d} ekspresi={ekspresi} aksi={aksi} t={t} mulut={mulut} senjata={k.memegang} garis={preset.garisTepi} seed={seed} duduk={k.duduk} />
               </g>
             );
           })}
           {figuran.filter((fg) => fg.y >= 0.86).map(gambarFiguran)}
+          {properti.filter((p) => p.depan).map(gambarProperti)}
         </Lapisan>
         <LatarDepan jenis={a.latar} waktu={a.waktu} cuaca={a.cuaca} t={t} kamera={kamera} />
         <Lapisan d={0.6} k={kamera}>

@@ -8,6 +8,7 @@ import {Karakter} from '../remotion/karakter/Karakter';
 import {Latar, W, H} from '../remotion/latar/Latar';
 import {Senjata} from '../remotion/efek/Senjata';
 import {Kendaraan} from '../remotion/efek/Kendaraan';
+import {Properti} from '../remotion/efek/Properti';
 import {KENDARAAN_PER_ID, PINGGUL_DUDUK} from '../shared/kendaraan';
 import {pastikan, tulisJson} from './jalur';
 
@@ -59,6 +60,12 @@ export function svgKendaraan(id: string, d: DesainKarakter): string {
 export function svgSenjata(id: string): string {
   const isi = svgString(React.createElement(Senjata, {id, t: 0.3}));
   return bungkus(`<g transform="translate(200 150) rotate(-125) scale(0.62)">${isi}</g>`, 400, 300, '0 0 400 300');
+}
+
+/** Gambar satu properti panggung (alas di bawah tengah). */
+export function svgProperti(jenis: string): string {
+  const isi = svgString(React.createElement(Properti, {jenis: jenis as never, t: 0.5}));
+  return bungkus(`<g transform="translate(450 940)">${isi}</g>`, 900, 1000, '0 0 900 1000');
 }
 
 export function svgLatar(jenis: JenisLatar, waktu: Waktu): string {

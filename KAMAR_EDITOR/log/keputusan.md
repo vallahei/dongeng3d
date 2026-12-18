@@ -143,3 +143,11 @@ Keputusan yang diambil selama membangun aplikasi (tanpa bertanya ke user). Entri
   - **Nabi, rasul & malaikat tidak digambar wujudnya** (`cahaya: true` → komponen `Nur`: pendar cahaya berdenyut saat berbicara, suara tetap ada). Dikenali dari nama (Nabi …, Rasul …, Rasulullah, Malaikat …, Jibril, Mikail, Israfil, Izrail), peran ("nabi", "malaikat"), deskripsi "tampil sebagai cahaya", atau "Muhammad" di cerita beradat Arab; dikecualikan sahabat/pengikut/keluarga/nabi palsu. Keputusan ini mengikuti adab umum penggambaran nabi & malaikat; tokoh lain (sahabat, raja, warga) digambar biasa. Prompt AI (Claude & Gemini) diberi aturan yang sama.
   - Musik suku baru: `gurun-arab` (oud/gambus + ney + rebana, tangga nada hijaz) dan `renungan-arab` (tanpa gendang, untuk suasana sedih/hangat/misteri).
   - Perbaikan sampingan: kata "dewasa" dan "jingga" tidak lagi dikira roh (`dewa`, `jin` kini butuh batas kata).
+
+## 2026-12-18 — Ukuran tokoh, properti & isi panggung; Pustaka Arab kuno
+- Permintaan: tokoh, properti dan isi panggung harus bisa diperbesar/diperkecil agar video tampak realistis; Pustaka belum menampilkan isi kisah nabi & Arab kuno.
+- Properti: penggeser **Ukuran** (0.1–4×), **Posisi Y**, centang **Cerminkan** dan **Di depan tokoh** (digambar setelah tokoh), tombol "Ukuran asli". Kolom baru `balik`, `depan` di `PropertiDiAdegan`.
+- Tokoh: rentang ukuran diperlebar (0.2–2.5×) dan ditambah penggeser **Posisi Y** (lebih jauh/lebih dekat).
+- Panggung per adegan: `skalaFiguran`, `skalaSinggasana` (singgasana & kursi), `skalaLatar`. Latar diperbesar/diperkecil berporos di garis tanah (y 0.84) agar lantai tetap di bawah kaki tokoh; saat diperkecil, tepi kosong diisi salinan latar yang buram dengan tepi masker lembut (tanpa garis sambungan).
+- `normalisasi` menyimpan kolom baru (sebelumnya kolom tak dikenal dibuang), dengan batas aman.
+- Pustaka: bagian baru "🕌 Kisah para nabi & Arab kuno" berisi 12 tokoh siap pakai (`pustaka/karakter/arab-*`, termasuk Nabi & Malaikat sebagai cahaya), latar Arab, properti berhala & kurma. Galeri **Properti panggung** baru (endpoint `/api/pustaka/properti/:jenis.svg`). `pustaka/galeri.html` & SVG latar diekspor ulang (latar Arab ikut).

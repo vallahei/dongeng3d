@@ -296,6 +296,9 @@ const WARNA_KARAKTER: Array<[keyof DesainKarakter, string]> = [
   ['warnaTutup', 'Tutup kepala'],
 ];
 
+const LATAR_ARAB = ['kota-arab', 'kabah', 'istana-arab', 'gurun'];
+const PROPERTI_ARAB = ['berhala-batu', 'berhala-emas', 'berhala-kayu', 'deretan-berhala', 'pohon-kurma'];
+
 export const PanelPustaka: React.FC<{meta: Meta}> = ({meta}) => {
   const [karakter, setKarakter] = useState<DesainKarakter[]>([]);
   const [edit, setEdit] = useState<DesainKarakter | null>(null);
@@ -311,10 +314,51 @@ export const PanelPustaka: React.FC<{meta: Meta}> = ({meta}) => {
   };
   return (
     <div className="editor">
+      <h3>🕌 Kisah para nabi &amp; Arab kuno</h3>
+      <p className="kecil">
+        Otomatis dipakai bila naskah menyebut Makkah, Quraisy, Ka'bah, berhala, nabi, unta, gurun, dsb. Nabi, rasul &amp; malaikat tidak digambar wujudnya — tampil sebagai cahaya. Klik tokoh untuk mengubah pakaiannya;
+        latar &amp; properti dipilih di tab Adegan.
+      </p>
+      <div className="grid-pustaka">
+        {karakter
+          .filter((k) => k.id.startsWith('arab-'))
+          .map((k) => (
+            <div key={k.id} className="kartu-pustaka" onClick={() => setEdit(structuredClone(k))}>
+              <img src={`/api/pustaka/karakter/${k.id}.svg?v=${versi}`} alt={k.nama} />
+              <b>{k.nama}</b>
+              <span>{k.id}</span>
+            </div>
+          ))}
+      </div>
+      <div className="grid-latar">
+        {LATAR_ARAB.flatMap((j) =>
+          ['siang', 'senja', 'malam'].map((w) => (
+            <figure key={`${j}-${w}`}>
+              <img loading="lazy" src={`/api/pustaka/latar/${j}/${w}.svg`} alt={`${j} ${w}`} />
+              <figcaption>
+                {j} · {w}
+              </figcaption>
+            </figure>
+          )),
+        )}
+      </div>
+      <div className="grid-properti">
+        {PROPERTI_ARAB.map((j) => (
+          <figure key={j}>
+            <img loading="lazy" src={`/api/pustaka/properti/${j}.svg`} alt={j} />
+            <figcaption>{j}</figcaption>
+          </figure>
+        ))}
+      </div>
+      <p className="kecil">
+        Pakaian: gamis, bisht (jubah luar berlis emas), abaya · Tutup kepala: imamah (sorban berekor), keffiyeh, sorban raja, cadar · Rambut: gondrong, keriting, kuncir, ikal, kepang dua, cepak · Jenggot &amp; kumis · Senjata:
+        pedang Arab, pedang raja, khanjar, tombak, perisai · Musik: Gurun Arab &amp; Renungan Hijaz.
+      </p>
+
       <h3>Karakter</h3>
       <p className="kecil">Disimpan di pustaka/karakter/. Dipakai ulang antar video agar tokoh konsisten. Proyek menyimpan salinannya di aset/karakter/.</p>
       <div className="grid-pustaka">
-        {karakter.map((k) => (
+        {karakter.filter((k) => !k.id.startsWith('arab-')).map((k) => (
           <div key={k.id} className="kartu-pustaka" onClick={() => setEdit(structuredClone(k))}>
             <img src={`/api/pustaka/karakter/${k.id}.svg?v=${versi}`} alt={k.nama} />
             <b>{k.nama}</b>
@@ -448,6 +492,16 @@ export const PanelPustaka: React.FC<{meta: Meta}> = ({meta}) => {
       <h3>🎵 Musik pengiring</h3>
       <p className="kecil">Klik ▶ untuk mendengar contoh. Pilih untuk proyek di tab "Subtitle & Gaya". Semua musik disusun oleh kode (orisinal, bebas royalti).</p>
       <DaftarMusik meta={meta} />
+      <h3>Properti panggung</h3>
+      <p className="kecil">Tambahkan di tab Adegan → Properti; ukuran, posisi &amp; arahnya bisa diatur per adegan.</p>
+      <div className="grid-properti">
+        {meta.properti.map((j) => (
+          <figure key={j}>
+            <img loading="lazy" src={`/api/pustaka/properti/${j}.svg`} alt={j} />
+            <figcaption>{j}</figcaption>
+          </figure>
+        ))}
+      </div>
       <h3>Latar</h3>
       <div className="grid-latar">
         {meta.latar.flatMap((j) =>

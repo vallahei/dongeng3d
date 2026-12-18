@@ -84,9 +84,19 @@ export function normalisasi(input: Partial<Storyboard>): Storyboard {
         ? a.figuran.filter((f) => f && PERAN_FIGURAN.includes(f.peran)).map((f) => ({peran: f.peran, jumlah: f.jumlah === undefined ? undefined : Math.round(angka(f.jumlah, 2, 0, 12))}))
         : undefined,
       sutradaraOtomatis: a.sutradaraOtomatis === false ? false : undefined,
+      skalaFiguran: a.skalaFiguran === undefined || a.skalaFiguran === 1 ? undefined : angka(a.skalaFiguran, 1, 0.3, 2.5),
+      skalaSinggasana: a.skalaSinggasana === undefined || a.skalaSinggasana === 1 ? undefined : angka(a.skalaSinggasana, 1, 0.3, 2.5),
+      skalaLatar: a.skalaLatar === undefined || a.skalaLatar === 1 ? undefined : angka(a.skalaLatar, 1, 0.6, 2.5),
       properti: (a.properti ?? [])
         .filter((p) => PROPERTI.includes(p.jenis))
-        .map((p) => ({jenis: p.jenis, x: angka(p.x, 0.5), y: p.y, skala: p.skala})),
+        .map((p) => ({
+          jenis: p.jenis,
+          x: angka(p.x, 0.5, -0.3, 1.3),
+          y: p.y === undefined ? undefined : angka(p.y, 0.8, 0.2, 1.2),
+          skala: p.skala === undefined ? undefined : angka(p.skala, 1, 0.1, 4),
+          balik: p.balik ? true : undefined,
+          depan: p.depan ? true : undefined,
+        })),
       kamera: {gerak: pilih(a.kamera?.gerak, GERAK_KAMERA, 'zoom-in'), kekuatan: angka(a.kamera?.kekuatan, 1, 0, 3)},
       transisi: pilih(a.transisi, TRANSISI, 'pudar'),
       partikel: pilih(a.partikel, PARTIKEL, 'tidak-ada'),

@@ -144,8 +144,10 @@ export interface FiguranDiAdegan {
 export interface PropertiDiAdegan {
   jenis: JenisProperti;
   x: number;
-  y?: number;
-  skala?: number;
+  y?: number; // 0..1 posisi alas (bawaan 0.8)
+  skala?: number; // bawaan 1
+  balik?: boolean; // cerminkan (hadap kiri)
+  depan?: boolean; // digambar di depan tokoh
 }
 
 export interface SfxAdegan {
@@ -186,6 +188,10 @@ export interface Adegan {
   figuran?: FiguranDiAdegan[];
   /** false = jangan tambahkan figuran/singgasana otomatis untuk adegan ini. */
   sutradaraOtomatis?: boolean;
+  /** Ukuran isi panggung (bawaan 1): figuran, singgasana/kursi, dan latar belakang (perbesar = tampak lebih dekat). */
+  skalaFiguran?: number;
+  skalaSinggasana?: number;
+  skalaLatar?: number;
   kamera: {gerak: GerakKamera; kekuatan?: number};
   transisi: Transisi;
   partikel: Partikel;

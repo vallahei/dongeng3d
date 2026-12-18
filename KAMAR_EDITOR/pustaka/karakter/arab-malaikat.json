@@ -1,0 +1,21 @@
+{
+  "id": "arab-malaikat",
+  "nama": "Malaikat (cahaya)",
+  "deskripsi": "Malaikat: tampil sebagai cahaya.",
+  "kulit": "#9a6640",
+  "rambut": "#1a1210",
+  "gayaRambut": "pendek",
+  "jenggot": "tipis",
+  "baju": "#a8885e",
+  "bajuAksen": "#765f42",
+  "celana": "#947853",
+  "sepatu": "#6b4a2e",
+  "sabuk": "#2a2a2a",
+  "mata": "#5a3a1e",
+  "tutupKepala": "imamah",
+  "pakaian": "gamis",
+  "adat": "arab",
+  "warnaTutup": "#f3efe4",
+  "kumis": "tebal",
+  "cahaya": true
+}

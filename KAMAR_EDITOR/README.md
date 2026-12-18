@@ -296,6 +296,9 @@ Cerita yang menyebut Makkah, Madinah, Quraisy, Ka'bah, berhala, Namrud, nabi, ra
 - **Musik**: Gurun Arab (hijaz) & Renungan Hijaz.
 - **Nabi, rasul & malaikat tidak digambar wujudnya** — tampil sebagai cahaya, suaranya tetap terdengar. Bisa juga dicentang di Pustaka → "Tampil sebagai cahaya".
 
+### Mengatur ukuran (biar tampak realistis)
+Di tab **Adegan**: tiap **tokoh** dan **properti** punya penggeser *Ukuran* dan *Posisi Y* (properti juga bisa dicerminkan atau ditaruh di depan tokoh). Di kotak **🎬 Panggung** ada *Ukuran figuran*, *Ukuran singgasana / kursi*, dan *Ukuran latar* (besar = bangunan tampak dekat, kecil = tampak jauh).
+
 ## 3. Dashboard studio
 
 ```bash

@@ -1,0 +1,21 @@
+{
+  "id": "arab-ratu",
+  "nama": "Istri Pembesar",
+  "deskripsi": "Perempuan bangsawan bercadar.",
+  "kulit": "#e8b98c",
+  "rambut": "#4a2c1a",
+  "gayaRambut": "ikal",
+  "jenggot": "tidak",
+  "baju": "#5a1424",
+  "bajuAksen": "#f2c14e",
+  "celana": "#1e1e24",
+  "sepatu": "#6b4a2e",
+  "sabuk": "#d9a441",
+  "mata": "#5a3a1e",
+  "tutupKepala": "kerudung",
+  "pakaian": "abaya",
+  "kalung": "#f2c14e",
+  "adat": "arab",
+  "senjata": "pedang-arab",
+  "warnaTutup": "#2a2a2e"
+}

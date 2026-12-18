@@ -55,6 +55,7 @@ export const EditorAdegan: React.FC<{
 }> = ({nomor, adegan: a, sb, meta, voices, status = 'belum', sibuk, desain = {}, ubah, generateSuara}) => {
   const set = <K extends keyof Adegan>(k: K, v: Adegan[K]) => ubah((x) => ({...x, [k]: v}));
   const setK = (i: number, patch: Partial<KarakterDiAdegan>) => ubah((x) => ({...x, karakter: x.karakter.map((k, j) => (j === i ? {...k, ...patch} : k))}));
+  const setP = (i: number, patch: Partial<NonNullable<Adegan['properti']>[number]>) => ubah((x) => ({...x, properti: (x.properti ?? []).map((p, j) => (j === i ? {...p, ...patch} : p))}));
   const tokoh = sb.karakter;
   const modePanggung = a.sutradaraOtomatis === false ? 'mati' : a.figuran ? 'atur' : 'otomatis';
   const figuranOtomatis = pilihFiguran(a, desain);
@@ -116,7 +117,7 @@ export const EditorAdegan: React.FC<{
       </div>
       <Geser label="Durasi tambahan (detik)" nilai={a.durasiTambahan ?? 0} min={0} maks={5} langkah={0.1} ubah={(v) => set('durasiTambahan', v || undefined)} />
 
-      <div className="judul-bagian">🎬 Panggung (figuran &amp; singgasana)</div>
+      <div className="judul-bagian">🎬 Panggung (figuran, singgasana &amp; latar)</div>
       <div className="kartu">
         <label>
           Isi panggung
@@ -166,6 +167,18 @@ export const EditorAdegan: React.FC<{
         ) : (
           <p className="kecil">Hanya tokoh utama yang tampil.</p>
         )}
+        <div className="dua">
+          {modePanggung !== 'mati' ? (
+            <Geser label="Ukuran figuran" nilai={a.skalaFiguran ?? 1} min={0.3} maks={2} ubah={(v) => set('skalaFiguran', v === 1 ? undefined : v)} />
+          ) : null}
+          <Geser label="Ukuran singgasana / kursi" nilai={a.skalaSinggasana ?? 1} min={0.4} maks={2} ubah={(v) => set('skalaSinggasana', v === 1 ? undefined : v)} />
+        </div>
+        <Geser label="Ukuran latar (besar = bangunan & pohon tampak dekat, kecil = tampak jauh)" nilai={a.skalaLatar ?? 1} min={0.6} maks={2.5} ubah={(v) => set('skalaLatar', v === 1 ? undefined : v)} />
+        {(a.skalaFiguran ?? 1) !== 1 || (a.skalaSinggasana ?? 1) !== 1 || (a.skalaLatar ?? 1) !== 1 ? (
+          <button className="tombol kecil" onClick={() => ubah((x) => ({...x, skalaFiguran: undefined, skalaSinggasana: undefined, skalaLatar: undefined}))}>
+            ↺ Kembalikan ukuran panggung
+          </button>
+        ) : null}
       </div>
 
       <div className="judul-bagian">
@@ -186,8 +199,9 @@ export const EditorAdegan: React.FC<{
           </div>
           <div className="dua">
             <Geser label="Posisi X" nilai={k.x} min={0} maks={1} ubah={(v) => setK(i, {x: v})} />
-            <Geser label="Skala" nilai={k.skala ?? 1} min={0.4} maks={1.6} ubah={(v) => setK(i, {skala: v})} />
+            <Geser label="Ukuran (besar/kecil)" nilai={k.skala ?? 1} min={0.2} maks={2.5} ubah={(v) => setK(i, {skala: v})} />
           </div>
+          <Geser label="Posisi Y (kecil = lebih jauh ke belakang, besar = lebih dekat)" nilai={k.y ?? 0.86} min={0.5} maks={1.1} ubah={(v) => setK(i, {y: v})} />
           <div className="dua">
             <PilihSenjata meta={meta} nilai={k.memegang ?? 'tidak'} ubah={(v) => setK(i, {memegang: v})} />
             <Pilih
@@ -237,12 +251,27 @@ export const EditorAdegan: React.FC<{
       {(a.properti ?? []).map((p, i) => (
         <div className="kartu" key={i}>
           <div className="dua">
-            <Pilih label="Jenis" nilai={p.jenis} opsi={meta.properti} ubah={(v) => set('properti', (a.properti ?? []).map((x, j) => (j === i ? {...x, jenis: v as typeof p.jenis} : x)))} />
-            <Geser label="Posisi X" nilai={p.x} min={0} maks={1} ubah={(v) => set('properti', (a.properti ?? []).map((x, j) => (j === i ? {...x, x: v} : x)))} />
+            <Pilih label="Jenis" nilai={p.jenis} opsi={meta.properti} ubah={(v) => setP(i, {jenis: v as typeof p.jenis})} />
+            <Geser label="Posisi X" nilai={p.x} min={-0.2} maks={1.2} ubah={(v) => setP(i, {x: v})} />
           </div>
-          <button className="tombol kecil bahaya" onClick={() => set('properti', (a.properti ?? []).filter((_, j) => j !== i))}>
-            Hapus properti
-          </button>
+          <div className="dua">
+            <Geser label="Ukuran (besar/kecil)" nilai={p.skala ?? 1} min={0.1} maks={4} ubah={(v) => setP(i, {skala: v})} />
+            <Geser label="Posisi Y (naik/turun)" nilai={p.y ?? 0.8} min={0.3} maks={1.1} ubah={(v) => setP(i, {y: v})} />
+          </div>
+          <div className="baris-centang">
+            <label className="centang">
+              <input type="checkbox" checked={Boolean(p.balik)} onChange={(e) => setP(i, {balik: e.target.checked || undefined})} /> Cerminkan
+            </label>
+            <label className="centang" title="Properti digambar di depan tokoh (mis. semak, meja di latar depan)">
+              <input type="checkbox" checked={Boolean(p.depan)} onChange={(e) => setP(i, {depan: e.target.checked || undefined})} /> Di depan tokoh
+            </label>
+            <button className="tombol kecil" onClick={() => setP(i, {skala: undefined, y: undefined})}>
+              ↺ Ukuran asli
+            </button>
+            <button className="tombol kecil bahaya" onClick={() => set('properti', (a.properti ?? []).filter((_, j) => j !== i))}>
+              Hapus properti
+            </button>
+          </div>
         </div>
       ))}
 

@@ -1,0 +1,20 @@
+{
+  "id": "arab-pemuda",
+  "nama": "Pemuda Arab",
+  "deskripsi": "Pemuda bergamis.",
+  "kulit": "#c68a5a",
+  "rambut": "#2a1b14",
+  "gayaRambut": "ikal",
+  "jenggot": "pendek",
+  "baju": "#f3efe4",
+  "bajuAksen": "#aaa7a0",
+  "celana": "#d6d2c9",
+  "sepatu": "#5a3a22",
+  "sabuk": "#2d6a4f",
+  "mata": "#4a2c17",
+  "tutupKepala": "sorban",
+  "pakaian": "gamis",
+  "adat": "arab",
+  "warnaTutup": "#f3efe4",
+  "kumis": "tebal"
+}

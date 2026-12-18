@@ -15,7 +15,7 @@ import {bacaStoryboard, daftarDesainPustaka, daftarProyek, daftarArsip, eksporSu
 import {buatVideo, generateSuara, generateSfx, siapkanMusik, type Log} from '../lib/pipeline';
 import {renderProyek} from '../lib/render';
 import {cekFfmpeg} from '../lib/audio';
-import {svgKarakter, svgLatar, svgSenjata} from '../lib/aset';
+import {svgKarakter, svgLatar, svgProperti, svgSenjata} from '../lib/aset';
 import {susunMusik} from '../lib/musik';
 import {GAYA_MUSIK, MUSIK_PER_ID} from '../shared/musik';
 import {ADAT, SENJATA, SENJATA_PER_ID} from '../shared/senjata';
@@ -428,6 +428,10 @@ async function main() {
     const d = daftarDesainPustaka().find((x) => x.id === req.params.id);
     if (!d) return res.status(404).end();
     res.type('image/svg+xml').send(svgKarakter(d));
+  });
+  api.get('/pustaka/properti/:jenis.svg', (req, res) => {
+    if (!(PROPERTI as readonly string[]).includes(req.params.jenis)) return res.status(404).end();
+    res.type('image/svg+xml').send(svgProperti(req.params.jenis));
   });
   api.get('/pustaka/latar/:jenis/:waktu.svg', (req, res) => {
     if (!LATAR.includes(req.params.jenis as JenisLatar) || !WAKTU.includes(req.params.waktu as Waktu)) return res.status(404).end();

@@ -1,0 +1,22 @@
+{
+  "id": "arab-prajurit",
+  "nama": "Prajurit Arab",
+  "deskripsi": "Prajurit berkeffiyeh dengan pedang Arab di pinggang.",
+  "kulit": "#e0a878",
+  "rambut": "#20160f",
+  "gayaRambut": "cepak",
+  "jenggot": "pendek",
+  "baju": "#e2d4b4",
+  "bajuAksen": "#a8a08a",
+  "celana": "#3a2a1a",
+  "sepatu": "#5a3a22",
+  "sabuk": "#5a3a22",
+  "mata": "#2b1d12",
+  "tutupKepala": "keffiyeh",
+  "pakaian": "zirah",
+  "warnaTutup": "#9aa3ad",
+  "adat": "arab",
+  "senjata": "tombak-arab",
+  "kumis": "tipis",
+  "pinggang": "pedang-arab"
+}

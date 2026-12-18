@@ -1,0 +1,22 @@
+{
+  "id": "arab-wanita-badui",
+  "nama": "Wanita Badui",
+  "deskripsi": "Perempuan berabaya dan berkerudung.",
+  "kulit": "#e8b98c",
+  "rambut": "#20160f",
+  "gayaRambut": "kepang-dua",
+  "jenggot": "tidak",
+  "baju": "#24323e",
+  "bajuAksen": "#c9a441",
+  "celana": "#24323e",
+  "sepatu": "#5a3a22",
+  "sabuk": "#5a3a22",
+  "mata": "#3a2412",
+  "tutupKepala": "kerudung",
+  "pakaian": "abaya",
+  "tambalan": true,
+  "alat": "tongkat-gembala",
+  "warnaTutup": "#f3efe4",
+  "profesi": "peternak",
+  "adat": "arab"
+}

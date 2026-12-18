@@ -1,0 +1,20 @@
+{
+  "id": "arab-pendeta-berhala",
+  "nama": "Penjaga Berhala",
+  "deskripsi": "Penjaga kuil berhala.",
+  "kulit": "#c68a5a",
+  "rambut": "#bdbdb8",
+  "gayaRambut": "cepak",
+  "jenggot": "panjang",
+  "baju": "#f3efe4",
+  "bajuAksen": "#a7a193",
+  "celana": "#d2cab9",
+  "sepatu": "#6b4a2e",
+  "sabuk": "#7a2e22",
+  "mata": "#4a2c17",
+  "tutupKepala": "imamah",
+  "pakaian": "gamis",
+  "adat": "arab",
+  "warnaTutup": "#2d6a4f",
+  "kumis": "tipis"
+}

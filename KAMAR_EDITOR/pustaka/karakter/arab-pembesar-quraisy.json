@@ -1,0 +1,23 @@
+{
+  "id": "arab-pembesar-quraisy",
+  "nama": "Pembesar Quraisy",
+  "deskripsi": "Pembesar kaum, berjubah luar dan bersorban.",
+  "kulit": "#9a6640",
+  "rambut": "#2a1b14",
+  "gayaRambut": "cepak",
+  "jenggot": "tipis",
+  "baju": "#7a6248",
+  "bajuAksen": "#d9a441",
+  "celana": "#6b563f",
+  "sepatu": "#8a6a44",
+  "sabuk": "#6b4a2e",
+  "mata": "#5a3a1e",
+  "tutupKepala": "imamah",
+  "pakaian": "bisht",
+  "kalung": "#f2c14e",
+  "adat": "arab",
+  "senjata": "pedang-arab",
+  "warnaTutup": "#f3efe4",
+  "kumis": "tipis",
+  "pinggang": "pedang-arab"
+}
