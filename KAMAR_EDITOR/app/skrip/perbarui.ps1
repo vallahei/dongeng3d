@@ -7,14 +7,30 @@ $ProgressPreference = 'SilentlyContinue'
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 
 $url = 'https://github.com/vallahei/dongeng3d/archive/refs/heads/claude/cool-euler-zjlaxp.zip'
-$tmp = Join-Path $Root 'cache\tmp'
+# Unduhan disimpan di folder TEMP Windows dengan nama unik: file sisa pembaruan sebelumnya yang
+# terkunci (antivirus, jendela lain yang masih terbuka) tidak lagi membuat pembaruan gagal.
+$tmp = Join-Path ([IO.Path]::GetTempPath()) ("kamar-editor-" + (Get-Date -Format 'yyyyMMddHHmmss') + "-" + $PID)
 New-Item -ItemType Directory -Force -Path $tmp | Out-Null
 $zip = Join-Path $tmp 'kamar-editor-terbaru.zip'
 $ekstrak = Join-Path $tmp 'kamar-editor-terbaru'
+# Bersihkan sisa lama di cache\tmp bila bisa (diabaikan bila masih terkunci).
+Remove-Item (Join-Path $Root 'cache\tmp\kamar-editor-terbaru*') -Recurse -Force -ErrorAction SilentlyContinue
 
 Write-Host '  mengunduh versi terbaru ...'
-Invoke-WebRequest -UseBasicParsing $url -OutFile $zip
-if (Test-Path $ekstrak) { Remove-Item $ekstrak -Recurse -Force }
+$berhasil = $false
+for ($i = 1; $i -le 3 -and -not $berhasil; $i++) {
+  try {
+    Invoke-WebRequest -UseBasicParsing $url -OutFile $zip
+    $berhasil = $true
+  } catch {
+    Write-Host "  percobaan $i gagal: $($_.Exception.Message)"
+    try {
+      (New-Object Net.WebClient).DownloadFile($url, $zip)
+      $berhasil = $true
+    } catch { Start-Sleep -Seconds (3 * $i) }
+  }
+}
+if (-not $berhasil) { throw 'Tidak bisa mengunduh versi terbaru. Periksa koneksi internet, lalu coba lagi.' }
 Write-Host '  membuka zip ...'
 Expand-Archive -Path $zip -DestinationPath $ekstrak -Force
 
@@ -46,8 +62,7 @@ if ((Get-FileHash $pkgFile).Hash -ne $pkgLama) {
   New-Item -ItemType File -Force -Path (Join-Path $Root 'cache\perlu-pasang') | Out-Null
   Write-Host '  daftar paket berubah: paket akan dipasang ulang saat MULAI dijalankan.'
 }
-Remove-Item $ekstrak -Recurse -Force -ErrorAction SilentlyContinue
-Remove-Item $zip -Force -ErrorAction SilentlyContinue
+Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue
 $global:LASTEXITCODE = 0
 Write-Host '  selesai.'
 exit 0

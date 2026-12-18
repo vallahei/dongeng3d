@@ -176,3 +176,4 @@ Keputusan yang diambil selama membangun aplikasi (tanpa bertanya ke user). Entri
 ## 2026-12-18 — Mengganti tokoh dengan pilihan pengguna
 - Pilihan "Tokoh" per adegan kini berisi seluruh pustaka (dikelompokkan: tokoh video ini, pustaka umum, Arab kuno, sejarah Islam per kelompok) + gambar kecil; tokoh pustaka yang dipilih otomatis didaftarkan ke storyboard.
 - Kotak "🔁 Ganti tokoh di seluruh video": mengganti id tokoh di semua adegan (tampil & pembicara), daftar karakter, dan—bila dicentang—namanya di narasi/dialog & hook (pencocokan utuh per kata, huruf Unicode). Status suara otomatis "usang" bila voice berubah, sehingga tidak ada suara lama yang salah tokoh.
+- 2026-12-18: PERBARUI gagal 'Access denied' pada cache\tmp\kamar-editor-terbaru.zip (file sisa terkunci). Unduhan kini ke folder TEMP Windows bernama unik + 3x coba ulang (WebClient cadangan); pesan gagal di PERBARUI.bat lebih jelas.
