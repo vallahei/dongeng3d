@@ -165,6 +165,47 @@ export function hitungPose(aksi: Aksi, t: number, seed: number, duduk?: CaraDudu
       p.naik = bob * 0.4;
       break;
     }
+    case 'terikat':
+    case 'dilontarkan': {
+      // tangan terikat rapat di sisi badan, kaki rapat; kepala menengadah tenang
+      p.depan = {bahu: 3, siku: 2};
+      p.belakang = {bahu: -3, siku: -2};
+      p.kakiDepan = {paha: 2, lutut: 0};
+      p.kakiBelakang = {paha: -2, lutut: 0};
+      p.kepala = -6 + Math.sin(t * 1.1 + fase) * 2;
+      p.badan = Math.sin(t * 1.4 + fase) * 1.5;
+      p.naik = bob * 0.3;
+      break;
+    }
+    case 'berdoa': {
+      // menengadahkan kedua tangan di depan dada/wajah, kepala sedikit mendongak
+      const k = mudah(t / 0.6);
+      p.depan = {bahu: 10 + 32 * k, siku: 10 + 92 * k + Math.sin(t * 1.5 + fase) * 2};
+      p.belakang = {bahu: 8 + 22 * k, siku: 8 + 100 * k};
+      p.kakiDepan = {paha: 3, lutut: 0};
+      p.kakiBelakang = {paha: -3, lutut: 0};
+      p.kepala = -12 * k;
+      p.badan = -2 * k;
+      p.aura = 0.35 * k + 0.1 * Math.sin(t * 2);
+      p.naik = bob * 0.4;
+      break;
+    }
+    case 'melempar': {
+      // mengayun ke belakang lalu melempar ke depan (kayu bakar ke api), berulang
+      const periode = 1.4;
+      const u = ((t + fase * 0.3) % periode) / periode;
+      let bahu: number;
+      if (u < 0.45) bahu = 20 - 85 * mudah(u / 0.45);
+      else if (u < 0.6) bahu = -65 + 215 * mudah((u - 0.45) / 0.15);
+      else bahu = 150 - 100 * mudah((u - 0.6) / 0.4);
+      p.depan = {bahu, siku: u < 0.45 ? 50 : 15};
+      p.belakang = {bahu: -20 + (u > 0.45 && u < 0.7 ? -25 : 0), siku: -30};
+      p.kakiDepan = {paha: 20, lutut: -10};
+      p.kakiBelakang = {paha: -20, lutut: 8};
+      p.badan = u < 0.45 ? -8 * mudah(u / 0.45) : u < 0.6 ? -8 + 24 * mudah((u - 0.45) / 0.15) : 16 - 16 * mudah((u - 0.6) / 0.4);
+      p.naik = 10;
+      break;
+    }
     case 'jatuh': {
       const k = mudah(t / 0.5);
       p.kakiDepan = {paha: 70 * k, lutut: -100 * k};

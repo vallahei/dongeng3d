@@ -12,6 +12,7 @@ import {ambilJson, tebakGenre, tulisLokal} from './penulis';
 import {daftarDesainPustaka} from './proyek';
 import {ejaan, tokohIslamDalam, tokohIslamDisebut} from '../shared/tokohIslam';
 import {ATURAN_EJAAN, betulkanEjaan, jarak1} from '../shared/ejaan';
+import {ID_TOKOH_DIGANTI} from '../shared/storyboard';
 import {PRESET} from '../shared/preset';
 import {GAYA_MUSIK, MUSIK_PER_ID} from '../shared/musik';
 import {SKEMA_DESAIN, latarDariTeks, rancangKarakter, senjataVarianAdat} from '../shared/desainOtomatis';
@@ -147,7 +148,8 @@ export function normalisasiNaskah(input: Partial<Naskah>): Naskah {
   const tokoh: TokohNaskah[] = [];
   for (const t of input.tokoh ?? []) {
     if (!t || !(t.nama || t.id)) continue;
-    const id = slugTokoh(t.id || t.nama);
+    const idMentah = slugTokoh(t.id || t.nama);
+    const id = ID_TOKOH_DIGANTI[idMentah] ?? idMentah;
     if (id === 'narator' || tokoh.some((x) => x.id === id)) continue;
     tokoh.push({id, nama: (t.nama || t.id).toString().trim(), peran: t.peran?.toString().trim() || undefined, deskripsi: t.deskripsi?.toString().trim() || undefined, suara: t.suara?.toString().trim().slice(0, 120) || undefined});
   }
@@ -159,6 +161,7 @@ export function normalisasiNaskah(input: Partial<Naskah>): Naskah {
     while (ids.has(id)) id = idBaris();
     ids.add(id);
     let pembicara = (b.pembicara ?? 'narator').toString().trim() || 'narator';
+    pembicara = ID_TOKOH_DIGANTI[pembicara] ?? pembicara;
     if (/^(narator|narasi|narrator)$/i.test(pembicara)) pembicara = 'narator';
     if (pembicara !== 'narator') {
       const cocok = tokoh.find((t) => t.id === pembicara || t.id === slugTokoh(pembicara) || t.nama.toLowerCase() === pembicara.toLowerCase());
@@ -223,8 +226,9 @@ export const teksBalasan = (m: Anthropic.Message) => m.content.map((b) => (b.typ
 
 export const DUNIA_VISUAL = `Dunia visual Kamar Editor (animasi 2D, karakter bersendi) TERBATAS pada:
 - Latar: desa, gua, hutan-bambu, hutan-tropis, puncak (di atas awan), pegunungan (lembah/gunung berapi), istana, pantai, sungai (air terjun), sawah, padang (medan perang), candi, kota, pasar, rumah (dalam ruangan), kuburan, gurun, salju, kota-arab (Makkah/Madinah kuno: rumah tanah liat, kurma, sumur), kabah (Ka'bah di lembah Makkah), istana-arab (balairung raja Arab penyembah berhala), perkemahan (tenda-tenda, api unggun, orang duduk di depan kemah), kemah-gurun (kemah bulu hitam kafilah/Badui, unta, api unggun). Waktu: pagi, siang, sore, senja, malam. Cuaca: cerah, terik, berawan, mendung, gerimis, hujan, badai (petir), kabut — sebutkan di catatan bila penting.
-- Properti: pedang tertancap di batu, pedang tergeletak, api unggun, gubuk terbakar, cahaya ilahi/ajaib, singgasana, lapak, berhala (batu/emas/kayu/deretan berhala), pohon kurma.
-- Kisah para nabi (zaman Arab kuno): busana gamis, bisht (jubah luar berlis emas), abaya, imamah/sorban, keffiyeh dengan igal, cadar, sorban raja bertahta permata; pedang Arab (saif) di pinggang, khanjar, tombak. NABI, RASUL & MALAIKAT TIDAK DIGAMBAR WUJUDNYA — mereka tampil sebagai cahaya (deskripsi: "tampil sebagai cahaya"), suaranya tetap terdengar. Bila pengguna meminta nabi yang tubuhnya terlihat tetapi wajahnya ditutup sinar, tulis deskripsi "wajah ditutup sinar bertuliskan نبي". Tokoh lain (raja penyembah berhala, pembesar Quraisy, sahabat, warga) digambar biasa.
+- Properti: pedang tertancap di batu, pedang tergeletak, api unggun, gubuk terbakar, cahaya ilahi/ajaib, singgasana, lapak, berhala (batu/emas/kayu/deretan berhala), berhala berkalung kapak, berhala hancur, puing berhala, kobaran api besar berasap tebal, pelontar (manjaniq), pohon kurma.
+- Aksi khusus: terikat (tubuh terikat tali), berdoa (menengadahkan tangan), melempar (melempar kayu ke api), dilontarkan (dilempar pelontar ke api); menyerang + memegang kapak = menghancurkan berhala.
+- Kisah para nabi (zaman Arab kuno): busana gamis, bisht (jubah luar berlis emas), abaya, imamah/sorban, keffiyeh dengan igal, cadar, sorban raja bertahta permata; pedang Arab (saif) di pinggang, khanjar, tombak. WAJAH NABI & RASUL TIDAK DIGAMBAR — tubuhnya tampil, wajahnya ditutup sinar bertuliskan نبي (deskripsi: "wajah ditutup sinar bertuliskan نبي"). MALAIKAT tampil sebagai cahaya terang tanpa wujud (deskripsi: "tampil sebagai cahaya"). Suara mereka tetap terdengar. Tokoh lain (raja penyembah berhala, pembesar Quraisy, sahabat, warga) digambar biasa.
 - Zaman bebas: kerajaan, dongeng, maupun modern. Profesi modern punya seragam sendiri (polisi, TNI, satpam, pemadam, dokter, perawat, guru, murid, PNS, karyawan kantoran, direktur, kuli bangunan, montir, petani, nelayan, pedagang, koki, ojol, sopir, pilot, astronot, wartawan, programmer, dll.).
 - Kendaraan yang bisa dinaiki: ${KENDARAAN_ID.join(', ')}. Tulis "naik/mengendarai/menunggangi …" agar tokoh tampak menaikinya.
 - Alat kerja yang bisa dipegang: ${ALAT.map((a) => a.id).join(', ')}.
@@ -262,7 +266,7 @@ function bentukJson(): string {
   "gaya": salah satu ${JSON.stringify(Object.keys(PRESET))},
   "hook": teks layar besar di 3 detik pertama, maks 7 kata, memancing penasaran (boleh berbeda dari baris 1, mis. "DIA TIDAK PERNAH PULANG LAGI"),
   "musik": salah satu id musik pengiring yang paling cocok dengan suasana & budaya cerita: ${GAYA_MUSIK.map((g) => g.id).join(', ')},
-  "tokoh": [{"id": kebab-case, "nama": string, "peran": string singkat yang menyebut profesi/kedudukan (mis. "polisi lalu lintas", "dokter puskesmas", "raja Majapahit", "nelayan tua"), "deskripsi": "Pakaian: … WAJIB sesuai peran & zaman cerita (warna & jenis: seragam polisi/loreng TNI/jas putih dokter/kemeja & dasi/rompi oranye & helm proyek/kaos/jaket/batik/jubah/kebaya/beskap/zirah/sarung…). Aksesoris: … (topi dinas/baret/helm/caping/kacamata/stetoskop/kalung/mahkota/blangkon/peci/sorban/imamah/keffiyeh/cadar/selendang/senjata adat/pedang di pinggang/alat kerja…). Ciri: usia, rambut (pendek/cepak/gondrong/keriting/ikal/kuncir/kepang dua/sanggul), jenggot (tipis/pendek/lebat/runcing/panjang), kumis (tipis/tebal/melintang). Nabi/rasul/malaikat: tulis \"tampil sebagai cahaya\".", "suara": "gambaran suara: berat/lembut/serak/tegas/ceria, muda/tua, laki-laki/perempuan"}],
+  "tokoh": [{"id": kebab-case, "nama": string, "peran": string singkat yang menyebut profesi/kedudukan (mis. "polisi lalu lintas", "dokter puskesmas", "raja Majapahit", "nelayan tua"), "deskripsi": "Pakaian: … WAJIB sesuai peran & zaman cerita (warna & jenis: seragam polisi/loreng TNI/jas putih dokter/kemeja & dasi/rompi oranye & helm proyek/kaos/jaket/batik/jubah/kebaya/beskap/zirah/sarung…). Aksesoris: … (topi dinas/baret/helm/caping/kacamata/stetoskop/kalung/mahkota/blangkon/peci/sorban/imamah/keffiyeh/cadar/selendang/senjata adat/pedang di pinggang/alat kerja…). Ciri: usia, rambut (pendek/cepak/gondrong/keriting/ikal/kuncir/kepang dua/sanggul), jenggot (tipis/pendek/lebat/runcing/panjang), kumis (tipis/tebal/melintang). Nabi/rasul: tulis \"wajah ditutup sinar bertuliskan نبي\". Malaikat: tulis \"tampil sebagai cahaya\".", "suara": "gambaran suara: berat/lembut/serak/tegas/ceria, muda/tua, laki-laki/perempuan"}],
   "baris": [{"pembicara": "narator" | id tokoh, "teks": string, "catatan": string, "emosi": salah satu ${JSON.stringify(Object.keys(EMOSI))} atau "" bila biasa}]
 }
 Isi "emosi" pada SETIAP baris yang punya rasa (dialog marah, bisikan, tangisan, ketakutan, tawa, narasi mencekam/misterius) — termasuk baris hook. Emosi mengatur nada suara ElevenLabs & ekspresi wajah tokoh.`;

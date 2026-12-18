@@ -14,6 +14,9 @@ import {pilihFiguran, dudukOtomatis, dudukManual, tataFiguran} from '../shared/f
 import {alatOtomatis} from '../shared/alat';
 import {kendaraanOtomatis, KENDARAAN_PER_ID, PINGGUL_DUDUK} from '../shared/kendaraan';
 import {Kendaraan} from './efek/Kendaraan';
+import {PELONTAR, mangkukPelontar} from './efek/Kisah';
+import {kisahOtomatis} from '../shared/kisah';
+import {GARIS} from './warna';
 
 /** Titik poros saat latar diperbesar/diperkecil: sekitar garis tanah, agar lantai tetap di bawah kaki tokoh. */
 const POROS_LATAR = 0.84;
@@ -85,8 +88,10 @@ export const AdeganView: React.FC<{
   f: number; // frame lokal adegan
   fps: number;
   denganTransisi?: boolean;
-}> = ({adegan: a, info, desain, preset, f, fps, denganTransisi = true}) => {
+}> = ({adegan: aAsli, info, desain, preset, f, fps, denganTransisi = true}) => {
   const t = f / fps;
+  // Sutradara kisah: adegan diperkaya otomatis dari narasinya (api, tali, kapak, pelontar, doa, …).
+  const a = React.useMemo(() => (aAsli.sutradaraOtomatis === false ? aAsli : kisahOtomatis(aAsli, desain)), [aAsli, desain]);
   const kamera = hitungKamera(a, f, info.durasiFrame, a.id);
   const iAudio = f - info.offsetAudioFrame;
 
@@ -165,6 +170,34 @@ export const AdeganView: React.FC<{
       </g>
     );
   };
+  // Kayu bakar yang dilempar ke kobaran api oleh tokoh/figuran beraksi "melempar".
+  const kayuTerbang = () => {
+    const api = properti.find((p) => p.jenis === 'kobaran-api' || p.jenis === 'api-unggun');
+    if (!api) return null;
+    const fx = api.x * W;
+    const fy = (api.y ?? 0.8) * H - 160 * (api.skala ?? 1);
+    const pelempar = [
+      ...karakter.filter((k) => k.aksi === 'melempar').map((k, i) => ({x: k.x * W, y: (k.y ?? 0.86) * H, s: 1.55 * (k.skala ?? 1), tt: t, seed: i * 7 + k.id.length})),
+      ...figuran.filter((fg) => fg.aksi === 'melempar').map((fg) => ({x: fg.x * W, y: fg.y * H, s: 1.55 * fg.skala * (a.skalaFiguran ?? 1), tt: t + fg.seed * 0.13, seed: fg.seed})),
+    ];
+    return pelempar.map((p, i) => {
+      const periode = 1.4;
+      const u = (((p.tt + p.seed * 1.7 * 0.3) % periode) + periode) % periode / periode;
+      const v = ((u - 0.56) * periode) / 0.6;
+      if (v < 0 || v > 1) return null;
+      const arah = fx >= p.x ? 1 : -1;
+      const sx = p.x + arah * 60 * p.s;
+      const sy = p.y - 430 * p.s;
+      const x = sx + (fx - sx) * v;
+      const y = sy + (fy - sy) * v - 260 * 4 * v * (1 - v);
+      return (
+        <g key={`kayu-${i}`} transform={`translate(${x} ${y}) rotate(${v * 540 * arah}) scale(${0.8 + 0.4 * p.s / 1.55})`}>
+          <rect x={-60} y={-14} width={120} height={28} rx={13} fill="#6e4a2e" stroke={GARIS} strokeWidth={4} />
+          <circle cx={56} cy={0} r={11} fill="#a8794a" stroke={GARIS} strokeWidth={3} />
+        </g>
+      );
+    });
+  };
   return (
     <AbsoluteFill style={{background: '#000', overflow: 'hidden'}}>
       <svg
@@ -218,6 +251,43 @@ export const AdeganView: React.FC<{
             }
             const balik = k.menghadap === 'kiri' ? -1 : 1;
             const mulut = k.bicara ? bukaanMulut(info.amplitudo, iAudio) : 0;
+            let yKaki = (k.y ?? 0.86) * H;
+            let putar = 0;
+            let sTerbang = s;
+            if (k.aksi === 'dilontarkan') {
+              // duduk terikat di mangkuk pelontar → dilontarkan melengkung → jatuh ke tengah kobaran api
+              const pl = properti.find((p) => p.jenis === 'pelontar');
+              const api = properti.find((p) => p.jenis === 'kobaran-api');
+              const plx = (pl?.x ?? 0.2) * W;
+              const ply = (pl?.y ?? 0.84) * H;
+              const pls = pl?.skala ?? 1;
+              const arah = pl?.balik ? -1 : 1;
+              const titik = (tt: number) => {
+                const [mx, my] = mangkukPelontar(tt);
+                return [plx + mx * pls * arah, ply + my * pls] as const;
+              };
+              const tujuanX = (api?.x ?? 0.72) * W;
+              const tujuanY = (k.y ?? 0.86) * H;
+              const lepas = PELONTAR.lepas;
+              const terbang = 1.5;
+              sTerbang = s * 0.7;
+              if (t < lepas) {
+                [x, yKaki] = titik(t);
+                putar = -20;
+              } else if (t < lepas + terbang) {
+                const u = (t - lepas) / terbang;
+                const [sx, sy] = titik(lepas);
+                const cx = (sx + tujuanX) / 2;
+                const cy = Math.min(sy, tujuanY) - 520;
+                x = (1 - u) * (1 - u) * sx + 2 * (1 - u) * u * cx + u * u * tujuanX;
+                yKaki = (1 - u) * (1 - u) * sy + 2 * (1 - u) * u * cy + u * u * tujuanY;
+                putar = -20 + 50 * u;
+                sTerbang = s * (0.7 + 0.3 * u);
+              } else {
+                x = tujuanX;
+                sTerbang = s;
+              }
+            }
             const ekspresi = k.id === a.pembicara && (!k.ekspresi || k.ekspresi === 'netral') ? infoEmosi(a.emosi)?.ekspresi ?? k.ekspresi : k.ekspresi;
             const seed = i * 7 + k.id.length;
             const kd = k.naik ? KENDARAAN_PER_ID[k.naik] : undefined;
@@ -243,7 +313,7 @@ export const AdeganView: React.FC<{
               );
             }
             return (
-              <g key={`${k.id}-${i}`} transform={`translate(${x} ${(k.y ?? 0.86) * H}) scale(${s * balik} ${s})`}>
+              <g key={`${k.id}-${i}`} transform={`translate(${x} ${yKaki}) rotate(${putar}) scale(${sTerbang * balik} ${sTerbang})`}>
                 {k.duduk === 'singgasana' ? (
                   <g transform={`scale(${0.82 * skalaPerabot} ${skalaPerabot})`}>
                     <Singgasana t={t} arab={d.adat === 'arab' || ['kota-arab', 'kabah', 'istana-arab'].includes(a.latar)} />
@@ -258,6 +328,7 @@ export const AdeganView: React.FC<{
             );
           })}
           {figuran.filter((fg) => fg.y >= 0.86).map(gambarFiguran)}
+          {kayuTerbang()}
           {properti.filter((p) => p.depan).map(gambarProperti)}
         </Lapisan>
         <LatarDepan jenis={a.latar} waktu={a.waktu} cuaca={a.cuaca} t={t} kamera={kamera} />

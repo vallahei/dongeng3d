@@ -188,6 +188,7 @@ const KATA_FIGURAN: Record<string, string> = {
   santri: 'santri, para murid, jamaah, pengajian, pesantren, mengaji, berguru',
   penonton: 'penonton, bersorak, menyaksikan, sayembara, pertunjukan, arena, gelanggang',
   perkemah: 'otomatis di latar perkemahan & kemah gurun (duduk bersila di depan kemah / mengelilingi api unggun); atau kata: berkemah, di depan tenda, mengelilingi api unggun',
+  penyulut: 'otomatis bila adegan menyebut menyalakan/memperbesar api, kayu bakar, atau api untuk membakar (kisah Nabi Ibrahim)',
 };
 const figuranBaris = PERAN_FIGURAN.map((p) => `<tr class="cari"><td><b>${esc(NAMA_FIGURAN[p])}</b><br><code>${p}</code> · ${JUMLAH_BAWAAN[p]} orang</td><td>${esc(KATA_FIGURAN[p])}</td></tr>`).join('\n');
 

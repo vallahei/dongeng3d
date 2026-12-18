@@ -19,6 +19,10 @@ export const AKSI = [
   'jatuh',
   'duduk',
   'berjaga',
+  'terikat',
+  'berdoa',
+  'melempar',
+  'dilontarkan',
 ] as const;
 export type Aksi = (typeof AKSI)[number];
 
@@ -52,7 +56,7 @@ export const KENDARAAN_ID = [
 ] as const;
 export type JenisKendaraan = (typeof KENDARAAN_ID)[number];
 
-export const PROPERTI = ['pedang-batu', 'pedang-tergeletak', 'api-unggun', 'gubuk-terbakar', 'cahaya-ilahi', 'singgasana', 'payung-kebesaran', 'lapak', 'berhala-batu', 'berhala-emas', 'berhala-kayu', 'deretan-berhala', 'pohon-kurma', 'kemah', 'kemah-badui', 'batang-duduk', ...KENDARAAN_ID] as const;
+export const PROPERTI = ['pedang-batu', 'pedang-tergeletak', 'api-unggun', 'gubuk-terbakar', 'cahaya-ilahi', 'singgasana', 'payung-kebesaran', 'lapak', 'berhala-batu', 'berhala-emas', 'berhala-kayu', 'deretan-berhala', 'pohon-kurma', 'kemah', 'kemah-badui', 'batang-duduk', 'kobaran-api', 'kobaran-api-depan', 'berhala-kapak', 'berhala-hancur', 'puing-berhala', 'pelontar', ...KENDARAAN_ID] as const;
 export type JenisProperti = (typeof PROPERTI)[number];
 
 export const TUTUP_KEPALA = [
@@ -137,7 +141,7 @@ export interface KarakterDiAdegan {
 }
 
 /** Peran figuran (pemeran latar): digambar otomatis lebih kecil di belakang tokoh utama. */
-export const PERAN_FIGURAN = ['pengawal', 'dayang', 'pasukan', 'pejabat', 'warga', 'pedagang', 'petani', 'santri', 'penonton', 'perkemah'] as const;
+export const PERAN_FIGURAN = ['pengawal', 'dayang', 'pasukan', 'pejabat', 'warga', 'pedagang', 'petani', 'santri', 'penonton', 'perkemah', 'penyulut'] as const;
 export type PeranFiguran = (typeof PERAN_FIGURAN)[number];
 
 export interface FiguranDiAdegan {

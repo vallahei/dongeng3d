@@ -242,10 +242,11 @@ export function rancangKarakter(nama: string, petunjuk = '', id?: string, kontek
   if (sejarah) terapkanTokohIslam(d, sejarah);
   if (tokohCahaya(nama, petunjukAsli, adat?.id === 'arab')) {
     // "wajahnya ditutup sinar / bertuliskan nabi": tubuh digambar, wajah tertutup cahaya bertulisan Arab
-    if (!/malaikat|jibril|jibrail|mikail|israfil|izrail/i.test(`${nama} ${petunjukAsli}`) && WAJAH_BERSINAR.test(`${petunjukAsli} ${konteks}`)) terapkanWajahCahaya(d);
+    // Nabi/rasul: tubuh digambar, wajah ditutup sinar bertuliskan "نبي". Malaikat: cahaya terang tanpa wujud.
+    if (!tokohMalaikat(`${nama} ${petunjukAsli}`)) terapkanWajahCahaya(d);
     else {
       d.cahaya = true;
-      d.deskripsi = 'Nabi/rasul/malaikat: tidak digambar wujudnya, tampil sebagai cahaya.';
+      d.deskripsi = 'Malaikat: tidak digambar wujudnya, tampil sebagai cahaya terang.';
     }
   }
   if (d.tutupKepala === 'tidak') delete d.tutupKepala;
@@ -318,7 +319,27 @@ function terapkanTokohIslam(d: DesainKarakter, t: TokohIslam) {
   d.deskripsi = `${t.ket} (${t.kelompok})`;
 }
 
-const WAJAH_BERSINAR = /wajah(nya)? (di ?tutup|tertutup|bersinar|bercahaya|bercadar)|(tutup|cadar) (sinar|cahaya)|bertulis(an|kan)? (arab )?["“']?(nabi|نبي)|tulisan (arab )?["“']?(nabi|نبي)/i;
+/** Malaikat (bukan nabi): tampil sebagai cahaya terang. */
+export const tokohMalaikat = (teks: string) => /malaikat|jibril|jibrail|mikail|mikal|israfil|izrail|izroil|ruhul qudus/i.test(teks);
+
+/**
+ * Desain lama "Nabi (cahaya)" → nabi berwajah bersinar (tubuh digambar, wajah ditutup sinar "نبي").
+ * Malaikat & tokoh cahaya lain (bukan nabi) tidak diubah. Dipakai saat desain dibaca & saat digambar.
+ */
+export function perbaruiDesainNabi(d: DesainKarakter): DesainKarakter {
+  if (!d?.cahaya || tokohMalaikat(d.nama ?? '')) return d;
+  if (!(tokohCahaya(d.nama ?? '') || /^(nabi|rasul)\b/i.test(d.deskripsi ?? ''))) return d;
+  const {cahaya: _c, ...sisa} = d;
+  return {
+    ...sisa,
+    wajahCahaya: d.wajahCahaya || 'نبي',
+    jubahBesar: d.jubahBesar ?? '#1f4a35',
+    nama: (d.nama ?? 'Nabi').replace(/\s*\(cahaya\)/i, ' (wajah bersinar)'),
+    deskripsi: 'Nabi: tubuh digambar, wajah ditutup sinar bertuliskan "نبي" (nabi).',
+  };
+}
+
+export const WAJAH_BERSINAR = /wajah(nya)? (di ?tutup|tertutup|bersinar|bercahaya|bercadar)|(tutup|cadar) (sinar|cahaya)|bertulis(an|kan)? (arab )?["“']?(nabi|نبي)|tulisan (arab )?["“']?(nabi|نبي)/i;
 /** Nabi yang tubuhnya digambar tetapi wajahnya ditutup sinar bertuliskan "نبي" (gaya lukisan miniatur). */
 export function terapkanWajahCahaya(d: DesainKarakter) {
   for (const k of ['cahaya', 'tembus', 'topeng', 'tambalan', 'ikatKepala', 'profesi', 'alat', 'senjata', 'pinggang', 'kacamata', 'kalung'] as const) delete d[k];

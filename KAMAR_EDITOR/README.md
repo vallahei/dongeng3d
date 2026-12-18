@@ -294,7 +294,16 @@ Cerita yang menyebut Makkah, Madinah, Quraisy, Ka'bah, berhala, Namrud, nabi, ra
 - **Berhala**: batu, emas, kayu, deretan berhala — muncul bila narasi menyebut berhala/Hubal/Lata/Uzza/Manat.
 - **Rambut, jenggot, kumis**: gondrong, keriting, kuncir, ikal, kepang dua, cepak; jenggot pendek/lebat/runcing/panjang; kumis tipis/tebal/melintang.
 - **Musik**: Gurun Arab (hijaz) & Renungan Hijaz.
-- **Nabi, rasul & malaikat tidak digambar wujudnya** — tampil sebagai cahaya, suaranya tetap terdengar. Bisa juga dicentang di Pustaka → "Tampil sebagai cahaya".
+- **Nabi & rasul** selalu tampil dengan **wajah bersinar bertuliskan نبي** (tokoh lama "Nabi (cahaya)" sudah dihapus; video yang memakainya otomatis beralih ke *Nabi (wajah bersinar)*). **Malaikat** tampil sebagai **cahaya terang**.
+- **Sutradara kisah otomatis saat render** (juga di pratinjau), dibaca dari narasi tiap adegan:
+  - dibakar / api unggun → kobaran api besar + asap tebal; nabi **terikat tali** di tengah api;
+  - "kayu" / menyalakan api → prajurit Namrud **melempar kayu** ke api unggun;
+  - "dilontarkan / manjaniq / pelontar" → nabi diletakkan di **alat pelontar** lalu terlempar ke api;
+  - "menghancurkan berhala" → nabi **mengayunkan kapak**, berhala retak → runtuh → jadi **puing**;
+  - "kapak di leher berhala" → berhala besar dengan **kapak tergantung di lehernya**, di antara puing;
+  - "berdoa" → nabi **menengadahkan tangan** dengan cahaya dari langit.
+  Cukup sekali klik **Render**; matikan per adegan dengan "sutradaraOtomatis": false.
+- **Menghapus video tidak menghapus datanya**: storyboard (aksi), tampilan tokoh (disalin ke `aset/karakter`), suara, naskah & teks disimpan di **Arsip** dan bisa dipulihkan; hanya file mp4-nya yang dihapus.
 - **Nabi dengan wajah ditutup sinar**: tubuh dan busananya digambar (gamis, jubah hijau, imamah putih), tetapi wajahnya tertutup cakram cahaya bertuliskan **نبي** ("nabi"), dengan api cahaya di belakang kepala — seperti lukisan miniatur Islam. Pakai tokoh pustaka *Nabi (wajah bersinar)*, tulis di deskripsi tokoh "wajahnya ditutup sinar bertuliskan nabi", atau centang Pustaka → **Wajah ditutup sinar** (tulisannya bisa diganti, mis. رسول).
 
 ### 📜 Tokoh sejarah Islam (225 tokoh)

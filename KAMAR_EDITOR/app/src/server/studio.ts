@@ -11,7 +11,7 @@ import {logError, logKeputusan} from '../lib/log';
 import {adaGemini, cekKunciGemini} from '../lib/gemini';
 import {mesinAI} from '../lib/ai';
 import * as el from '../lib/elevenlabs';
-import {bacaStoryboard, daftarDesainPustaka, daftarProyek, daftarArsip, eksporSubtitle, hapusFileVideo, hapusProyek, pulihkanProyek, siapkanProps, simpanStoryboard, statusSuara} from '../lib/proyek';
+import {bacaStoryboard, bersihkanPustakaLama, daftarDesainPustaka, daftarProyek, daftarArsip, eksporSubtitle, hapusFileVideo, hapusProyek, pulihkanProyek, siapkanProps, simpanStoryboard, statusSuara} from '../lib/proyek';
 import {buatVideo, generateSuara, generateSfx, siapkanMusik, type Log} from '../lib/pipeline';
 import {renderProyek} from '../lib/render';
 import {cekFfmpeg} from '../lib/audio';
@@ -457,6 +457,7 @@ async function main() {
   });
   app.use(vite.middlewares);
 
+  bersihkanPustakaLama();
   const srv = app.listen(PORT_AKTIF, () => {
     const url = `http://localhost:${PORT_AKTIF}`;
     console.log(`\n🎬 KAMAR EDITOR siap di  ${url}\n   (biarkan jendela ini terbuka; tekan Ctrl+C untuk berhenti)\n`);

@@ -7,6 +7,7 @@ import {hitungPose, type Lengan, type Kaki, type CaraDuduk} from './pose';
 import {Senjata} from '../efek/Senjata';
 import {SENJATA_PER_ID} from '../../shared/senjata';
 import {Pendar} from '../efek/Pendar';
+import {perbaruiDesainNabi} from '../../shared/desainOtomatis';
 
 const RAD = Math.PI / 180;
 const arah = (deg: number): [number, number] => [Math.sin(deg * RAD), Math.cos(deg * RAD)];
@@ -1158,8 +1159,32 @@ function CadarCahaya({t, bicara, tulisan, balik}: {t: number; bicara: number; tu
   );
 }
 
+/** Tali yang mengikat tubuh (lengan rapat ke badan) & pergelangan kaki. */
+function TaliIkat({hipY, badan, g}: {hipY: number; badan: number; g: number}) {
+  const tali = '#b88a4e';
+  const lilit = (y: number, w: number, i: number) => (
+    <g key={i}>
+      <path d={`M ${-w} ${y + 6} Q 0 ${y + 20} ${w} ${y + 4}`} fill="none" stroke={GARIS} strokeWidth={16 + g} strokeLinecap="round" />
+      <path d={`M ${-w} ${y + 6} Q 0 ${y + 20} ${w} ${y + 4}`} fill="none" stroke={tali} strokeWidth={14} strokeLinecap="round" />
+      <path d={`M ${-w + 20} ${y + 8} Q 0 ${y + 18} ${w - 20} ${y + 6}`} fill="none" stroke="#d9b277" strokeWidth={3} strokeDasharray="10 12" />
+    </g>
+  );
+  return (
+    <g>
+      <g transform={`translate(0 ${hipY}) rotate(${badan})`}>
+        {[-150, -105, -60].map((y, i) => lilit(y, 82, i))}
+        {/* simpul */}
+        <circle cx={70} cy={-96} r={12} fill={tali} stroke={GARIS} strokeWidth={4} />
+        <path d="M 70 -86 L 78 -50 M 70 -86 L 60 -54" stroke={tali} strokeWidth={8} strokeLinecap="round" />
+      </g>
+      {lilit(-52, 52, 9)}
+    </g>
+  );
+}
+
 // ───────── Karakter lengkap ─────────
-export const Karakter: React.FC<PropsKarakter> = ({desain: d, ekspresi, aksi, t, mulut, memegangPedang, senjata, garis = 5, seed = 1, duduk, balik = false}) => {
+export const Karakter: React.FC<PropsKarakter> = ({desain: dAsli, ekspresi, aksi, t, mulut, memegangPedang, senjata, garis = 5, seed = 1, duduk, balik = false}) => {
+  const d = perbaruiDesainNabi(dAsli);
   const tulisanWajah = d.wajahCahaya?.trim();
   const dipegang = senjata && senjata !== 'tidak' ? senjata : memegangPedang ? 'pedang' : undefined;
   const p = hitungPose(aksi, t, seed, duduk);
@@ -1220,6 +1245,7 @@ export const Karakter: React.FC<PropsKarakter> = ({desain: d, ekspresi, aksi, t,
       <g transform={`rotate(${p.badan} 0 ${hipY})`}>
         <LenganSvg x={50} y={hipY - 160} l={p.depan} d={d} g={g} pedang={dipegang} t={t} />
       </g>
+      {aksi === 'terikat' || aksi === 'dilontarkan' ? <TaliIkat hipY={hipY} badan={p.badan} g={g} /> : null}
     </g>
   );
 

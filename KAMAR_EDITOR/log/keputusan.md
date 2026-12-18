@@ -197,3 +197,10 @@ Keputusan yang diambil selama membangun aplikasi (tanpa bertanya ke user). Entri
 - Permintaan: semua ejaan yang diketik harus dipahami. Modul `shared/ejaan.ts`: kamus singkatan chat, ejaan tidak baku, istilah Islam, nama nabi/sahabat/tempat/legenda; gelar AS/SAW/RA dibuang setelah nama; kata ulang "x2"; tebakan salah ketik 1 huruf (kata ≥6 huruf, hanya bila calonnya tunggal) agar nama diri yang tak dikenal tidak dirusak.
 - Dipakai di Penulis Naskah (judul dibetulkan & dicatat di log), Cari inspirasi (tema) dan `npm run buat` (ide). Prompt AI diberi ATURAN_EJAAN. Pemeriksaan kesetiaan judul toleran salah ketik 1 huruf. Pencarian Wikipedia kosong diulang dengan saran ejaan Wikipedia (srinfo=suggestion); "Pertempuran X" dihitung cocok dengan "perang X".
 - `npm run buat` kini juga mencoba semua mesin AI (Gemini → Claude → AI gratis) sebelum penulis lokal.
+
+## 2026-12-19 — Kisah Nabi Ibrahim realistis & arsip lengkap
+- Tokoh "Nabi (cahaya)" (`arab-nabi`) dihapus dari pustaka beserta filenya (juga di PC saat studio dibuka); id lama dipetakan ke `arab-nabi-wajah-bersinar` di storyboard & naskah. Desain nabi yang masih `cahaya` dimigrasi ke wajah bersinar نبي; malaikat tetap cahaya terang.
+- Aksi baru: terikat, berdoa, melempar, dilontarkan. Properti baru: kobaran-api(+depan, asap tebal), berhala-kapak, berhala-hancur, puing-berhala, pelontar. Figuran baru: penyulut (prajurit melempar kayu).
+- `shared/kisah.ts` dijalankan saat render/pratinjau: menata adegan dari kata kunci narasi, jadi video lama ikut berubah tanpa disusun ulang.
+- Wajah nabi tertutup sinar, jadi ekspresi tersenyum di dalam api diatur 'senang' tetapi tidak terlihat (wajah tidak digambar).
+- Hapus video: salinan desain semua tokoh yang dipakai disimpan ke `aset/karakter` di arsip sebelum dipindah.

@@ -3,10 +3,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {PROYEK, PUSTAKA, bacaJson, folderProyek, tulisJson, pastikan} from './jalur';
 import type {DesainKarakter, KataWaktu, PropsVideo, Storyboard} from '../shared/tipe';
-import {normalisasi} from '../shared/storyboard';
+import {ID_TOKOH_DIGANTI, normalisasi} from '../shared/storyboard';
 import {susunProps, perkiraanKata, JEDA_AWAL, potongKata} from '../shared/waktu';
 import {hashTTS} from './elevenlabs';
 import {setelanEmosi} from '../shared/emosi';
+import {perbaruiDesainNabi} from '../shared/desainOtomatis';
 
 export function fileStoryboard(nama: string) {
   return path.join(folderProyek(nama), 'storyboard.json');
@@ -43,23 +44,38 @@ export function daftarProyek(): Array<{nama: string; judul: string; adegan: numb
 }
 
 // ───────── Desain karakter (pustaka + salinan proyek) ─────────
+/** Hapus tokoh pustaka lama yang sudah diganti ("Nabi (cahaya)"); video yang memakainya otomatis memakai penggantinya. */
+export function bersihkanPustakaLama() {
+  for (const id of Object.keys(ID_TOKOH_DIGANTI)) {
+    for (const ext of ['json', 'svg']) {
+      const f = path.join(PUSTAKA, 'karakter', `${id}.${ext}`);
+      try {
+        if (fs.existsSync(f)) fs.rmSync(f, {force: true});
+      } catch {
+        /* abaikan */
+      }
+    }
+  }
+}
+
 export function daftarDesainPustaka(): DesainKarakter[] {
   const dir = path.join(PUSTAKA, 'karakter');
   if (!fs.existsSync(dir)) return [];
   return fs
     .readdirSync(dir)
-    .filter((f) => f.endsWith('.json'))
-    .map((f) => bacaJson<DesainKarakter>(path.join(dir, f)));
+    .filter((f) => f.endsWith('.json') && !ID_TOKOH_DIGANTI[f.slice(0, -5)])
+    .map((f) => perbaruiDesainNabi(bacaJson<DesainKarakter>(path.join(dir, f))));
 }
 
 export function bacaDesain(nama: string, ids: string[]): Record<string, DesainKarakter> {
   const hasil: Record<string, DesainKarakter> = {};
   const dirProyek = path.join(folderProyek(nama), 'aset', 'karakter');
   for (const id of ids) {
+    if (ID_TOKOH_DIGANTI[id]) continue;
     const lokal = path.join(dirProyek, `${id}.json`);
     const pustaka = path.join(PUSTAKA, 'karakter', `${id}.json`);
-    if (fs.existsSync(lokal)) hasil[id] = bacaJson<DesainKarakter>(lokal);
-    else if (fs.existsSync(pustaka)) hasil[id] = bacaJson<DesainKarakter>(pustaka);
+    if (fs.existsSync(lokal)) hasil[id] = perbaruiDesainNabi(bacaJson<DesainKarakter>(lokal));
+    else if (fs.existsSync(pustaka)) hasil[id] = perbaruiDesainNabi(bacaJson<DesainKarakter>(pustaka));
   }
   return hasil;
 }
@@ -197,6 +213,18 @@ export interface HasilHapusVideo {
 export function hapusProyek(nama: string): HasilHapusVideo {
   const asal = folderProyek(nama);
   if (!fs.existsSync(asal)) throw new Error(`Proyek "${nama}" tidak ditemukan.`);
+  // Simpan salinan tampilan semua tokoh yang dipakai ke dalam data video, agar tampilannya tetap utuh
+  // walau tokoh itu kelak diubah/dihapus dari pustaka.
+  try {
+    const sb = bacaStoryboard(nama);
+    const dirAset = pastikan(path.join(asal, 'aset', 'karakter'));
+    for (const [id, d] of Object.entries(bacaDesain(nama, idKarakterDipakai(sb)))) {
+      const f = path.join(dirAset, `${id}.json`);
+      if (!fs.existsSync(f)) tulisJson(f, d);
+    }
+  } catch {
+    /* storyboard rusak: tetap arsipkan apa adanya */
+  }
   const tokohDisimpan = amankanTokoh(nama);
   const {dihapus} = hapusFileVideo(nama);
   const dirSuara = path.join(asal, 'suara');

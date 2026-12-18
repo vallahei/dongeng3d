@@ -106,5 +106,15 @@ export function normalisasi(input: Partial<Storyboard>): Storyboard {
     };
   });
   sb.thumbnail.adegan = Math.min(Math.max(0, sb.thumbnail.adegan), Math.max(0, sb.adegan.length - 1));
+  // Tokoh pustaka yang sudah dihapus diganti penggantinya ("Nabi (cahaya)" → Nabi berwajah bersinar).
+  const ganti = (id: string) => ID_TOKOH_DIGANTI[id] ?? id;
+  if (Array.isArray(sb.karakter)) sb.karakter = [...new Set(sb.karakter.map(ganti))];
+  for (const a of sb.adegan) {
+    a.pembicara = ganti(a.pembicara);
+    for (const k of a.karakter) k.id = ganti(k.id);
+  }
   return sb;
 }
+
+/** id tokoh pustaka yang dihapus → id penggantinya. */
+export const ID_TOKOH_DIGANTI: Record<string, string> = {'arab-nabi': 'arab-nabi-wajah-bersinar'};

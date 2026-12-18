@@ -12,6 +12,7 @@ import {Kendaraan} from './Kendaraan';
 import {KENDARAAN_PER_ID} from '../../shared/kendaraan';
 import {Berhala, DeretanBerhala} from './Berhala';
 import {Kurma, PALET} from '../latar/Latar';
+import {BerhalaHancur, BerhalaKapak, KobaranApi, Pelontar, PuingBerhala} from './Kisah';
 
 export const Properti: React.FC<{jenis: JenisProperti; t: number}> = ({jenis, t}) => {
   switch (jenis) {
@@ -94,6 +95,18 @@ export const Properti: React.FC<{jenis: JenisProperti; t: number}> = ({jenis, t}
       return <Berhala jenis="kayu" t={t} />;
     case 'deretan-berhala':
       return <DeretanBerhala t={t} />;
+    case 'kobaran-api':
+      return <KobaranApi t={t} />;
+    case 'kobaran-api-depan':
+      return <KobaranApi t={t} depan />;
+    case 'berhala-kapak':
+      return <BerhalaKapak t={t} />;
+    case 'berhala-hancur':
+      return <BerhalaHancur t={t} />;
+    case 'puing-berhala':
+      return <PuingBerhala t={t} />;
+    case 'pelontar':
+      return <Pelontar t={t} />;
     case 'pohon-kurma':
       return <Kurma x={0} y={0} s={1} p={PALET.siang} t={t} seed={11} />;
     case 'lapak':

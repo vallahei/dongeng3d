@@ -17,9 +17,10 @@ export const NAMA_FIGURAN: Record<PeranFiguran, string> = {
   santri: 'Santri / murid (bersila)',
   penonton: 'Kerumunan penonton',
   perkemah: 'Perkemah (duduk di depan kemah)',
+  penyulut: 'Prajurit penyulut api (melempar kayu bakar)',
 };
 
-export const JUMLAH_BAWAAN: Record<PeranFiguran, number> = {pengawal: 2, dayang: 2, pasukan: 6, pejabat: 3, warga: 4, pedagang: 2, petani: 3, santri: 4, penonton: 5, perkemah: 4};
+export const JUMLAH_BAWAAN: Record<PeranFiguran, number> = {pengawal: 2, dayang: 2, pasukan: 6, pejabat: 3, warga: 4, pedagang: 2, petani: 3, santri: 4, penonton: 5, perkemah: 4, penyulut: 4};
 
 const ARKETIPE_DIKENAL = new Set(['raja', 'ratu', 'pangeran', 'putri', 'patih', 'prajurit', 'pendekar', 'ulama', 'pertapa', 'petani', 'nelayan', 'saudagar', 'penjahat', 'roh', 'rakyat']);
 
@@ -166,6 +167,7 @@ const PETUNJUK: Record<PeranFiguran, (i: number) => [string, string]> = {
   petani: (i) => ['Petani', i % 3 === 1 ? 'petani perempuan' : 'petani'],
   santri: () => ['Santri', 'santri'],
   perkemah: (i) => (i % 2 ? ['Pengembara', 'perempuan pengembara'] : ['Pengembara', i % 4 === 2 ? 'kakek pengembara' : 'pemuda pengembara']),
+  penyulut: () => ['Prajurit', 'prajurit pasukan raja'],
 };
 
 /** Figuran untuk cerita zaman sekarang (kota, kantor, tokoh berprofesi modern). */
@@ -221,7 +223,7 @@ export function desainFiguran(peran: PeranFiguran, i: number, adat?: string, mod
 
 /** Hitung posisi, pose & senjata setiap figuran (koordinat 0..1 seperti tokoh utama). */
 export function tataFiguran(
-  a: Pick<Adegan, 'id' | 'karakter'> & {latar?: Adegan['latar']},
+  a: Pick<Adegan, 'id' | 'karakter'> & {latar?: Adegan['latar']; properti?: Adegan['properti']},
   daftar: FiguranDiAdegan[],
   desain: Record<string, DesainKarakter>,
   duduk: CaraDuduk[] = [],
@@ -321,6 +323,19 @@ export function tataFiguran(
             menghadap: f.peran === 'penonton' ? hadapTengah(x, 0.5) : pasangan,
           });
         });
+        break;
+      }
+      case 'penyulut': {
+        // prajurit di sekeliling api besar, bergantian melempar kayu bakar ke dalam kobaran
+        const api = (a.properti ?? []).find((p) => p.jenis === 'kobaran-api' || p.jenis === 'api-unggun');
+        const fx = api?.x ?? 0.5;
+        const xs = [fx - 0.3, fx + 0.3, fx - 0.44, fx + 0.44, fx - 0.18, fx + 0.18].map((x) => Math.min(0.96, Math.max(0.04, x)));
+        for (let i = 0; i < Math.min(jumlah, xs.length); i++) {
+          const d = desainFiguran('penyulut', i, adat, modern);
+          d.senjata = undefined;
+          d.pinggang = undefined;
+          push('penyulut', i, {x: xs[i], y: i < 2 ? 0.8 : 0.76, skala: i < 2 ? 0.7 : 0.6, aksi: 'melempar', ekspresi: i % 2 ? 'marah' : 'licik', menghadap: hadapTengah(xs[i], fx), desain: d});
+        }
         break;
       }
       case 'petani': {
