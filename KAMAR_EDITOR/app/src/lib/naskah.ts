@@ -7,8 +7,7 @@ import path from 'node:path';
 import Anthropic from '@anthropic-ai/sdk';
 import {CACHE, PUSTAKA, ROOT, bacaJson, pastikan, slug, tulisJson} from './jalur';
 import {logError} from './log';
-import {adaAI, adaKunciClaude, denganMesin, mesinAI, namaAI, tanyaAI, type MesinAI, type PesanAI} from './ai';
-import {adaGemini} from './gemini';
+import {adaAI, denganMesin, mesinAI, namaAI, tanyaAI, urutanMesin, type PesanAI} from './ai';
 import {ambilJson, tebakGenre, tulisLokal} from './penulis';
 import {daftarDesainPustaka} from './proyek';
 import {ejaan, tokohIslamDalam, tokohIslamDisebut} from '../shared/tokohIslam';
@@ -191,7 +190,7 @@ export function normalisasiNaskah(input: Partial<Naskah>): Naskah {
     musik: cariMusik(input.musik),
     tokoh,
     baris,
-    sumber: input.sumber === 'claude' || input.sumber === 'gemini' || input.sumber === 'lokal' ? input.sumber : 'manual',
+    sumber: input.sumber === 'claude' || input.sumber === 'gemini' || input.sumber === 'gratis' || input.sumber === 'lokal' ? input.sumber : 'manual',
     dibuat: input.dibuat || kini,
     diubah: input.diubah || kini,
     proyek: input.proyek || undefined,
@@ -454,7 +453,7 @@ export async function tulisNaskah(o: OpsiTulisNaskah, log: Log): Promise<Naskah>
   }
   let n: Naskah | null = null;
   const galat: string[] = [];
-  const mesin = [mesinAI(), mesinAI() === 'gemini' && adaKunciClaude() ? 'claude' : mesinAI() === 'claude' && adaGemini() ? 'gemini' : null].filter(Boolean) as MesinAI[];
+  const mesin = urutanMesin();
   for (const m of mesin) {
     try {
       const bahan = o.bahan ?? (rujukan ? [`Judul rujukan: ${rujukan.judul}`, `Ringkasan: ${rujukan.ringkasan}`, `Alur/isi:\n${rujukan.alur.slice(0, 40).map((x, i) => `${i + 1}. ${x}`).join('\n')}`].join('\n') : undefined);
@@ -463,7 +462,7 @@ export async function tulisNaskah(o: OpsiTulisNaskah, log: Log): Promise<Naskah>
       break;
     } catch (e) {
       logError(`penulis naskah ${m}`, e);
-      const pesan = e instanceof Error ? e.message : String(e);
+      const pesan = (e instanceof Error ? e.message : String(e)).replace(/[.\s]+$/, '');
       galat.push(`${namaAI(m)}: ${pesan}`);
       log(`${namaAI(m)} tidak bisa dipakai (${pesan}).`, 'peringatan');
     }
@@ -478,7 +477,7 @@ export async function tulisNaskah(o: OpsiTulisNaskah, log: Log): Promise<Naskah>
   if (!n) {
     n = tulisLokalNaskah(o, r);
     n.judul = ide;
-    n.peringatan = `⚠ Naskah ini dibuat PENULIS LOKAL (kerangka cerita umum) karena ${galat.length ? `AI gagal: ${galat.join('; ')}` : 'belum ada kunci AI di .env'}. Isinya BELUM tentu sesuai judul. Perbaiki/isi GEMINI_API_KEY (gratis) di .env lalu klik tulis lagi agar naskah persis sesuai judul.`;
+    n.peringatan = `⚠ Naskah ini dibuat PENULIS LOKAL (kerangka cerita umum) karena ${galat.length ? `AI gagal: ${galat.join('; ')}` : 'belum ada kunci AI di .env'}. Isinya BELUM tentu sesuai judul. Pastikan internet tersambung (AI gratis cadangan butuh internet, kecuali Ollama terpasang) atau isi GEMINI_API_KEY (gratis) di .env, lalu klik tulis ulang.`;
     const e = estimasiNaskah(n);
     log(`Penulis lokal: ${n.baris.length} baris, ${e.karakter} karakter (±${fmtDurasi(e.detik)}).`);
     log(n.peringatan, 'peringatan');
@@ -604,7 +603,7 @@ function perpanjangLokal(n: Naskah, r: RencanaDurasi, log: Log): Naskah {
 export interface HasilArahan {
   storyboard: Storyboard;
   desainBaru: DesainKarakter[];
-  sumber: 'gemini' | 'claude' | 'lokal';
+  sumber: 'gemini' | 'claude' | 'gratis' | 'lokal';
 }
 
 const GELAR = 'teuku|teungku|tengku|tuanku|daeng|andi|opu|karaeng|raja|ratu|prabu|patih|mahapatih|putri|puteri|pangeran|sang|sunan|syekh|kyai|kiai|nyai|nyi|ki|mbok|resi|empu|mpu|adipati|tumenggung|raden|dewi|dewa|sultan|baginda|panglima|senopati|pendekar|kakek|nenek|si|pak|bu|ibu|ayah|tuan|datuk|dayang|permaisuri|begawan|eyang|mbah|haji|bapak';

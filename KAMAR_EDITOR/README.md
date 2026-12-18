@@ -330,6 +330,13 @@ Di tab **Adegan**:
   "melenceng": `GEMINI_API_KEY` di `.env` belum diisi/salah — isi dengan kunci gratis dari
   https://aistudio.google.com/apikey.
 
+### 🆓 AI gratis cadangan (tanpa kunci)
+Bila `GEMINI_API_KEY`/`ANTHROPIC_API_KEY` kosong atau gagal, naskah otomatis ditulis **AI gratis**:
+1. **Ollama** di komputer sendiri bila terpasang (https://ollama.com, lalu misalnya `ollama pull qwen2.5:7b`) —
+   offline & tanpa batas;
+2. kalau tidak ada, **Pollinations.ai** lewat internet — gratis tanpa daftar.
+Tidak perlu diatur apa pun. Matikan dengan `KAMAR_AI_GRATIS=mati` di `.env`. Hasil Gemini tetap lebih bagus.
+
 ### Mengatur ukuran (biar tampak realistis)
 Di tab **Adegan**: tiap **tokoh** dan **properti** punya penggeser *Ukuran* dan *Posisi Y* (properti juga bisa dicerminkan atau ditaruh di depan tokoh). Di kotak **🎬 Panggung** ada *Ukuran figuran*, *Ukuran singgasana / kursi*, dan *Ukuran latar* (besar = bangunan tampak dekat, kecil = tampak jauh).
 

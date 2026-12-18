@@ -75,7 +75,7 @@ export interface Naskah {
   musik?: string;
   tokoh: TokohNaskah[];
   baris: BarisNaskah[];
-  sumber: 'gemini' | 'claude' | 'lokal' | 'manual';
+  sumber: 'gemini' | 'claude' | 'gratis' | 'lokal' | 'manual';
   dibuat: string;
   diubah: string;
   proyek?: string; // nama proyek video terakhir yang dibuat dari naskah ini

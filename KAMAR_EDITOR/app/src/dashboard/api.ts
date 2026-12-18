@@ -50,7 +50,7 @@ export interface Status {
   galatKuota: string | null;
   claude: boolean;
   gemini?: boolean;
-  penulis?: 'gemini' | 'claude' | null;
+  penulis?: 'gemini' | 'claude' | 'gratis' | null;
   ffmpeg: boolean;
   root: string;
 }

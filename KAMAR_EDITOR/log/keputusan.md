@@ -183,3 +183,7 @@ Keputusan yang diambil selama membangun aplikasi (tanpa bertanya ke user). Entri
 - Perbaikan: aturan kesetiaan judul di prompt; judul pengguna dipakai apa adanya (juga untuk id file); pemeriksaan otomatis kata-kata judul di isi naskah (`kesetiaanJudul`) + tulis ulang maks. 2×; mesin AI cadangan (Gemini ↔ Claude); rujukan Wikipedia untuk kisah yang dikenal (artikel film/album/lagu diabaikan) dan dipakai sebagai naskah narator bila AI gagal.
 - Penulis lokal kini memakai unsur judul: tokoh utama (bagian sebelum "dan/melawan/vs"), lawan sebagai musuh, nama diri tetap berhuruf besar. Hasil lokal selalu diberi peringatan (`peringatan`) yang tampil di dashboard dengan tombol tulis ulang.
 - Pengujian memakai server tiruan (`KAMAR_WIKI_API`, `KAMAR_GEMINI_API`) karena jaringan sandbox memblokir Wikipedia/Google.
+
+## 2026-12-18 — AI gratis cadangan
+- Permintaan: penulis naskah cadangan gratis, tanpa ribet. Dipilih mesin `gratis` (lib/gratis.ts) tanpa kunci: Ollama lokal (otomatis terdeteksi di 127.0.0.1:11434, model terbesar/OLLAMA_MODEL) lalu Pollinations.ai (endpoint gaya OpenAI, tanpa kunci). Groq/OpenRouter ditolak karena butuh daftar & kunci.
+- Urutan mesin: Gemini → Claude → AI gratis → penulis lokal. Instruksi tambahan "balas hanya hasil" agar model gratis tidak berbasa-basi. Gagal jaringan cepat jatuh ke penulis lokal (±5 detik).

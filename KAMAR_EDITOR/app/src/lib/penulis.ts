@@ -18,7 +18,7 @@ export interface HasilPenulis {
   storyboard: Storyboard;
   naskah: string; // markdown
   desainBaru: DesainKarakter[];
-  sumber: 'gemini' | 'claude' | 'lokal';
+  sumber: 'gemini' | 'claude' | 'gratis' | 'lokal';
 }
 
 // ───────────────────────── Target durasi ─────────────────────────

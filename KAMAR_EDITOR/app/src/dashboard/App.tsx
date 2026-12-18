@@ -269,7 +269,7 @@ export const App: React.FC = () => {
         </nav>
         <div className="chips">
           <Chip ok={elOk} label={status?.kuota ? `ElevenLabs · sisa ${status.kuota.sisa.toLocaleString('id')} karakter` : status?.kuotaTakTerbaca ? 'ElevenLabs · siap' : status?.elevenlabs ? 'ElevenLabs · kunci bermasalah' : 'ElevenLabs · isi .env'} judul={status?.galatKuota ?? (status?.kuota?.reset ? `Kuota terisi ulang ${status.kuota.reset}` : '')} />
-          <Chip ok={Boolean(status?.penulis)} label={status?.penulis === 'gemini' ? 'Gemini · aktif' : status?.penulis === 'claude' ? 'Claude · aktif' : 'Penulis lokal'} judul={status?.penulis ? `Naskah & arahan visual ditulis oleh ${status.penulis === 'gemini' ? 'Google Gemini' : 'Claude'}` : 'Isi GEMINI_API_KEY (gratis, aistudio.google.com/apikey) di .env agar AI yang menulis naskah'} />
+          <Chip ok={Boolean(status?.penulis)} label={status?.penulis === 'gemini' ? 'Gemini · aktif' : status?.penulis === 'claude' ? 'Claude · aktif' : status?.penulis === 'gratis' ? 'AI gratis · aktif' : 'Penulis lokal'} judul={status?.penulis ? `Naskah & arahan visual ditulis oleh ${status.penulis === 'gemini' ? 'Google Gemini' : status.penulis === 'claude' ? 'Claude' : 'AI gratis tanpa kunci (Ollama di komputer ini bila terpasang, atau Pollinations.ai lewat internet). Isi GEMINI_API_KEY agar lebih bagus.'}` : 'Isi GEMINI_API_KEY (gratis, aistudio.google.com/apikey) di .env agar AI yang menulis naskah'} />
           <Chip ok={Boolean(status?.ffmpeg)} label={status?.ffmpeg ? 'FFmpeg siap' : 'FFmpeg belum terpasang'} />
         </div>
         <div className="simpan">{mode === 'naskah' ? (menyimpan === 'tersimpan' ? '● tersimpan' : menyimpan === 'menyimpan' ? '○ menyimpan…' : '✕ gagal menyimpan') : aktif ? (menyimpan === 'tersimpan' ? '● tersimpan' : menyimpan === 'menyimpan' ? '○ menyimpan…' : '✕ gagal menyimpan') : ''}</div>
@@ -631,7 +631,7 @@ const ModalBaru: React.FC<{
           <input type="checkbox" checked={tanpaSuara} onChange={(e) => setTanpaSuara(e.target.checked)} /> Tanpa suara dulu (hemat kredit — bisa generate suara nanti)
         </label>
         <p className="catatan">
-          {status?.penulis ? `Naskah & storyboard akan ditulis oleh ${status.penulis === 'gemini' ? 'Gemini' : 'Claude'}.` : 'Belum ada kunci AI (GEMINI_API_KEY gratis / ANTHROPIC_API_KEY): naskah memakai penulis lokal (kerangka cerita). Anda tetap bisa mengedit setiap adegan setelahnya.'}
+          {status?.penulis ? `Naskah & storyboard akan ditulis oleh ${status.penulis === 'gemini' ? 'Gemini' : status.penulis === 'claude' ? 'Claude' : 'AI gratis (tanpa kunci)'}.` : 'Belum ada kunci AI (GEMINI_API_KEY gratis / ANTHROPIC_API_KEY): naskah memakai penulis lokal (kerangka cerita). Anda tetap bisa mengedit setiap adegan setelahnya.'}
           {` Perkiraan narasi: ±${perkiraanKredit.toLocaleString('id')} kredit ElevenLabs`}
           {status?.kuota ? ` (sisa kuota ${status.kuota.sisa.toLocaleString('id')}${status.kuota.sisa < perkiraanKredit ? ' — TIDAK CUKUP, video akan dibuat tanpa suara dulu' : ''}).` : '.'}
           {durasi > 60 ? ' Video panjang butuh waktu render lebih lama (±4 menit per menit video).' : ''}

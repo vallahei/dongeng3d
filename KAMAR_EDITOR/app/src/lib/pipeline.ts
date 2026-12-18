@@ -277,7 +277,7 @@ export async function buatVideo(o: OpsiBuat): Promise<Laporan> {
     }
     fs.writeFileSync(path.join(dir, 'naskah.md'), hasil.naskah);
     simpanStoryboard(nama, hasil.storyboard);
-    log(`Naskah (${o.storyboardAwal ? 'dari Penulis Naskah' : hasil.sumber === 'claude' ? 'ditulis Claude' : hasil.sumber === 'gemini' ? 'ditulis Gemini' : 'penulis lokal'}): ${hasil.storyboard.adegan.length} adegan → naskah.md, storyboard.json`, 'ok');
+    log(`Naskah (${o.storyboardAwal ? 'dari Penulis Naskah' : hasil.sumber === 'claude' ? 'ditulis Claude' : hasil.sumber === 'gemini' ? 'ditulis Gemini' : hasil.sumber === 'gratis' ? 'ditulis AI gratis' : 'penulis lokal'}): ${hasil.storyboard.adegan.length} adegan → naskah.md, storyboard.json`, 'ok');
     logKeputusan(`Proyek ${nama}: naskah ditulis oleh ${hasil.sumber}.`);
   }
   let sb = bacaStoryboard(nama);

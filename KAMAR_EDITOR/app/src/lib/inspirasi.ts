@@ -395,7 +395,7 @@ export async function cariInspirasiDanTulis(o: OpsiInspirasi, log: Log): Promise
       const pesan = e instanceof Error ? e.message : String(e);
       log(`Riset dengan Claude gagal (${pesan}).${/web.?search|not enabled|disabled/i.test(pesan) ? ' Pastikan fitur Web search diizinkan di pengaturan organisasi Claude Console.' : ''} Beralih ke Wikipedia.`, 'peringatan');
     }
-  } else if (!adaAI()) log('Belum ada kunci AI → mencari bahan di Wikipedia bahasa Indonesia (gratis). Isi GEMINI_API_KEY (gratis) agar riset memakai Google.');
+  } else if (!riset) log('Mencari bahan di Wikipedia bahasa Indonesia (gratis). Isi GEMINI_API_KEY (gratis) agar riset memakai Google.');
   if (!riset) riset = await risetWikipedia(o, log);
 
   let n: Naskah | null = null;
