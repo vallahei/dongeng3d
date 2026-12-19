@@ -450,3 +450,10 @@ AI video berbayar (Runway, Kling, Pika) tidak dipasang karena aplikasi ini memak
 
 ### ⧉ Duplikat adegan
 Di timeline, pilih adegan lalu klik **⧉ Duplikat**: salinan persis (narasi, suara, SFX, tokoh, aksi, properti, kamera, figuran) muncul tepat setelahnya. Suara asli dipakai bersama tanpa membuat ulang; bila narasi salinan diubah, suaranya dibuat sebagai file baru sehingga adegan asli tidak terganggu.
+
+### 🐦 Tokoh burung & latar di atas awan
+- Tokoh **burung** di Pustaka: *Burung Hudhud*, *Merpati*, *Gagak*, *Elang*, *Nuri*. Tokoh bernama "burung …", "hudhud", "merpati", dll. otomatis digambar sebagai burung (juga tokoh lama yang dulu tergambar seperti manusia).
+- Aksi **terbang**: sayap mengepak dan tubuh melayang. Selain itu burung bertengger, menoleh, dan paruhnya bergerak saat bicara.
+- **Membawa benda di paruh**: pilih di *Memegang* (Surat / gulungan pesan, Ranting zaitun, Bunga, Kurma, Cincin, atau alat lain).
+- Latar baru **Di atas awan (langit)**: lautan awan, awan melintas cepat, burung kecil di kejauhan.
+- Otomatis dari narasi: "burung hudhud terbang ke negeri Saba membawa pesan Raja Sulaiman" → latar di atas awan, hudhud terbang membawa gulungan surat di paruhnya (cukup sekali Render). Hudhud yang disebut di narasi otomatis diambil dari Pustaka bila belum jadi tokoh.

@@ -10,7 +10,66 @@ const Batang = ({dari, ke, lebar = 14, warna = KAYU}: {dari: number; ke: number;
   <rect x={-lebar / 2} y={Math.min(dari, ke)} width={lebar} height={Math.abs(ke - dari)} rx={lebar / 2} fill={warna} stroke={GARIS} strokeWidth={G} />
 );
 
+export const BARANG_KECIL = new Set(['surat', 'ranting', 'bunga', 'kurma', 'cincin']);
+
+/** Benda kecil (dibawa di paruh burung atau digenggam); titik (0,0) = titik pegang/gigit. */
+export const BarangKecil: React.FC<{id: string; t: number}> = ({id, t}) => {
+  const ayun = Math.sin(t * 3.2) * 6;
+  switch (id) {
+    case 'surat':
+    case 'map':
+      return (
+        <g transform={`rotate(${ayun}) translate(-6 6)`}>
+          {/* gulungan surat dengan pita & segel merah */}
+          <rect x={-58} y={0} width={116} height={30} rx={14} fill="#f3e6c4" stroke={GARIS} strokeWidth={4} />
+          <ellipse cx={-58} cy={15} rx={9} ry={15} fill="#e2cfa0" stroke={GARIS} strokeWidth={4} />
+          <ellipse cx={58} cy={15} rx={9} ry={15} fill="#e2cfa0" stroke={GARIS} strokeWidth={4} />
+          <rect x={-10} y={-2} width={20} height={34} fill="#b8302a" stroke={GARIS} strokeWidth={3} />
+          <circle cx={0} cy={36} r={11} fill="#c0392b" stroke={GARIS} strokeWidth={3} />
+          <circle cx={0} cy={36} r={4} fill="#8e231c" />
+        </g>
+      );
+    case 'ranting':
+      return (
+        <g transform={`rotate(${ayun})`}>
+          <path d="M -60 4 Q 0 -4 60 8" stroke="#6e4a2e" strokeWidth={8} fill="none" strokeLinecap="round" />
+          {[-40, -12, 18, 44].map((x, i) => (
+            <ellipse key={x} cx={x} cy={i % 2 ? 16 : -6} rx={16} ry={7} fill="#6f9a3f" stroke={GARIS} strokeWidth={3} transform={`rotate(${i % 2 ? 25 : -25} ${x} ${i % 2 ? 16 : -6})`} />
+          ))}
+        </g>
+      );
+    case 'bunga':
+      return (
+        <g transform={`rotate(${ayun})`}>
+          <path d="M 0 0 Q 6 30 0 60" stroke="#3f7d32" strokeWidth={6} fill="none" />
+          {[0, 72, 144, 216, 288].map((a) => (
+            <ellipse key={a} cx={0} cy={-16} rx={10} ry={16} fill="#e8507a" stroke={GARIS} strokeWidth={3} transform={`rotate(${a})`} />
+          ))}
+          <circle r={8} fill="#ffd54f" stroke={GARIS} strokeWidth={3} />
+        </g>
+      );
+    case 'kurma':
+      return (
+        <g transform={`rotate(${ayun})`}>
+          <path d="M 0 0 L 0 14" stroke="#8a5a32" strokeWidth={4} />
+          <ellipse cx={0} cy={30} rx={12} ry={18} fill="#7a3418" stroke={GARIS} strokeWidth={3} />
+        </g>
+      );
+    case 'cincin':
+      return (
+        <g transform={`rotate(${ayun})`}>
+          <circle cx={0} cy={18} r={16} fill="none" stroke="#e6b422" strokeWidth={7} />
+          <circle cx={0} cy={18} r={16} fill="none" stroke={GARIS} strokeWidth={2} />
+          <circle cx={0} cy={0} r={7} fill="#5ad1e6" stroke={GARIS} strokeWidth={3} />
+        </g>
+      );
+    default:
+      return null;
+  }
+};
+
 export const ALAT_DIGAMBAR = new Set([
+  'surat', 'ranting', 'bunga', 'kurma', 'cincin',
   'cangkul', 'sabit', 'keranjang', 'pikulan', 'jala', 'pancing', 'dayung', 'tongkat', 'kapak-kayu', 'palu', 'sekop', 'gergaji', 'kunci-inggris', 'obeng', 'kuas',
   'laptop', 'ponsel', 'map', 'tas-kerja', 'buku', 'mikrofon', 'kamera', 'gitar', 'seruling', 'wajan', 'nampan', 'sapu', 'ember', 'gunting', 'suntik', 'payung',
   'senter', 'obor', 'lentera', 'pentungan', 'peluit', 'selang', 'senapan', 'bendera', 'tongkat-sihir', 'lampu-ajaib', 'cermin-ajaib', 'tongkat-gembala',
@@ -18,6 +77,12 @@ export const ALAT_DIGAMBAR = new Set([
 
 export const Alat: React.FC<{id: string; t: number}> = ({id, t}) => {
   const kelip = 0.85 + Math.sin(t * 11) * 0.1;
+  if (BARANG_KECIL.has(id))
+    return (
+      <g transform="translate(0 6) scale(1.3)">
+        <BarangKecil id={id} t={t * 0} />
+      </g>
+    );
   switch (id) {
     case 'cangkul':
       return (

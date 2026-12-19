@@ -30,7 +30,51 @@ const nabi = (d?: DesainKarakter) => {
 
 const batas = (x: number) => Math.min(0.92, Math.max(0.08, x));
 
-export function kisahOtomatis(a: Adegan, desain: Record<string, DesainKarakter>): Adegan {
+// ───────── Burung (hudhud, merpati, …): terbang di atas awan & membawa benda di paruh ─────────
+const RE_BURUNG = {
+  terbang: /\b(terbang|mengepak|melayang|melesat|mengudara|mengangkasa)\b/,
+  pergi: /(terbang|melesat|melayang)\s+(\S+\s+){0,2}?(ke|menuju|melintasi|mengarungi|pergi|kembali|jauh|tinggi|membawa|meninggalkan)\b|di atas awan|di angkasa|menembus awan/,
+  bawa: /\b(membawa|mengantar(kan)?|mengirim(kan)?|menggigit|mematuk|menjatuhkan|memberikan)\s+(\S+\s+){0,3}?(surat|pesan|warkah|ranting|daun zaitun|bunga|kurma|cincin)/,
+};
+const BARANG: Record<string, string> = {surat: 'surat', pesan: 'surat', warkah: 'surat', ranting: 'ranting', 'daun zaitun': 'ranting', bunga: 'bunga', kurma: 'kurma', cincin: 'cincin'};
+
+export function burungOtomatis(a: Adegan, desain: Record<string, DesainKarakter>): Adegan {
+  const s = (a.narasi ?? '').toLowerCase();
+  const burung = Object.keys(desain).filter((id) => desain[id]?.wujud === 'burung');
+  if (!burung.length) return a;
+  const kata = (id: string) => (desain[id].nama ?? id).toLowerCase().replace(/[()]/g, ' ').split(/\s+/).filter((w) => w.length > 3 && w !== 'burung');
+  const disebut = burung.filter((id) => kata(id).some((w) => s.includes(w)) || (desain[id].jenisBurung === 'hudhud' && /hud\s*-?\s*hud/.test(s)));
+  const diAdegan = a.karakter.filter((k) => burung.includes(k.id));
+  const pakai = disebut.length ? disebut : diAdegan.map((k) => k.id);
+  if (!pakai.length) return a;
+  const terbang = RE_BURUNG.terbang.test(s);
+  const mBawa = RE_BURUNG.bawa.exec(s);
+  if (!terbang && !mBawa && !disebut.some((id) => !diAdegan.some((k) => k.id === id))) return a;
+  const b: Adegan = {...a, karakter: a.karakter.map((k) => ({...k}))};
+  for (const id of pakai) {
+    let k = b.karakter.find((x) => x.id === id);
+    if (!k) {
+      k = {id, x: 0.62, y: 0.8, ekspresi: 'netral', aksi: 'diam', menghadap: 'kiri'} as KarakterDiAdegan;
+      b.karakter.push(k);
+    }
+    if (terbang) k.aksi = 'terbang';
+    if (mBawa && (!k.memegang || k.memegang === 'tidak')) k.memegang = BARANG[mBawa[mBawa.length - 1]] ?? 'surat';
+    if (b.pembicara === id) k.bicara = true;
+  }
+  if (terbang && RE_BURUNG.pergi.test(s)) {
+    // terbang jauh: burung saja, melintasi langit di atas awan
+    b.latar = 'langit';
+    b.karakter = b.karakter.filter((k) => pakai.includes(k.id));
+    b.karakter.forEach((k, i) => Object.assign(k, {x: 0.56 + i * 0.2, y: 0.84 - i * 0.04, skala: Math.max(k.skala ?? 1, 1.6), menghadap: 'kanan', masuk: 'tidak', duduk: undefined}));
+    b.properti = [];
+    if (!a.figuranManual) b.figuran = [];
+    if (!b.partikel || b.partikel === 'debu') b.partikel = 'tidak-ada';
+  }
+  return b;
+}
+
+export function kisahOtomatis(aMentah: Adegan, desain: Record<string, DesainKarakter>): Adegan {
+  const a = burungOtomatis(aMentah, desain);
   const s = (a.narasi ?? '').toLowerCase();
   const cocok = {
     api: RE.api.test(s),

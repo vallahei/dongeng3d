@@ -1718,6 +1718,65 @@ function KemahGurun({p, t, k, id}: {p: Palet; t: number; k: Kamera; id: string})
   );
 }
 
+
+// ───────────────────────── DI ATAS AWAN (langit) ─────────────────────────
+/** Awan yang melintas ke kiri (kesan terbang ke kanan); posisi berulang tanpa putus. */
+function AwanMelintas({n, y0, y1, v, s0, s1, warna, op, seed, t}: {n: number; y0: number; y1: number; v: number; s0: number; s1: number; warna: string; op: number; seed: number; t: number}) {
+  const r = acak(seed);
+  const span = W + 1400;
+  return (
+    <g>
+      {Array.from({length: n}).map((_, i) => {
+        const bx = r() * span;
+        const y = y0 + r() * (y1 - y0);
+        const sk = s0 + r() * (s1 - s0);
+        const x = ((((bx - t * v * (0.8 + r() * 0.4)) % span) + span) % span) - 700;
+        return <Awan key={i} x={x} y={y} s={sk} warna={i % 3 ? warna : nada(warna, -0.05)} op={op} />;
+      })}
+    </g>
+  );
+}
+
+function DiAtasAwan({p, t, k, id}: {p: Palet; t: number; k: Kamera; id: string}) {
+  const putih = sesuai('#ffffff', p, 0.15);
+  const bayang = sesuai('#d9e6f2', p, 0.3);
+  const jauh = campur(putih, p.langit[2], 0.45);
+  const r = acak(77);
+  return (
+    <g>
+      <Lapisan d={0.05} k={k}>
+        <Langit p={{...p, awan: 0}} t={t} id={id} />
+        {/* burung-burung kecil di kejauhan */}
+        {Array.from({length: 5}).map((_, i) => {
+          const x = ((((r() * (W + 600) - t * (22 + i * 6)) % (W + 600)) + W + 600) % (W + 600)) - 300;
+          const y = 380 + r() * 420;
+          const kp = Math.sin(t * 7 + i) * 10;
+          return <path key={i} d={`M ${x - 22} ${y + kp} Q ${x - 10} ${y - 8} ${x} ${y} Q ${x + 10} ${y - 8} ${x + 22} ${y + kp}`} stroke={sesuai('#3a4250', p, 0.4)} strokeWidth={4} fill="none" strokeLinecap="round" />;
+        })}
+      </Lapisan>
+      {/* lautan awan jauh di cakrawala */}
+      <Lapisan d={0.12} k={k}>
+        <rect x={-700} y={1180} width={W + 1400} height={H} fill={jauh} />
+        <AwanMelintas n={14} y0={1100} y1={1220} v={14} s0={1.4} s1={2.4} warna={jauh} op={1} seed={3} t={t} />
+      </Lapisan>
+      {/* awan tipis yang melintas di langit */}
+      <Lapisan d={0.25} k={k}>
+        <AwanMelintas n={6} y0={150} y1={900} v={70} s0={0.8} s1={1.6} warna={putih} op={0.55} seed={11} t={t} />
+      </Lapisan>
+      <Lapisan d={0.45} k={k}>
+        <rect x={-700} y={1380} width={W + 1400} height={H} fill={bayang} />
+        <AwanMelintas n={12} y0={1290} y1={1420} v={60} s0={1.8} s1={2.8} warna={bayang} op={1} seed={5} t={t} />
+      </Lapisan>
+      {/* hamparan awan dekat — tokoh berdiri / melayang di atasnya */}
+      <Lapisan d={1} k={k}>
+        <rect x={-700} y={1600} width={W + 1400} height={H} fill={putih} />
+        <AwanMelintas n={12} y0={1520} y1={1640} v={150} s0={2.2} s1={3.2} warna={putih} op={1} seed={9} t={t} />
+        <rect x={-700} y={1760} width={W + 1400} height={H} fill={nada(putih, -0.03)} />
+      </Lapisan>
+    </g>
+  );
+}
+
 export const Latar: React.FC<{jenis: JenisLatar; waktu: Waktu; cuaca?: Cuaca; t: number; kamera: Kamera; id: string}> = ({jenis, waktu, cuaca, t, kamera, id}) => {
   const p = paletCuaca(waktu, cuaca);
   switch (jenis) {
@@ -1765,6 +1824,8 @@ export const Latar: React.FC<{jenis: JenisLatar; waktu: Waktu; cuaca?: Cuaca; t:
       return <Perkemahan p={p} t={t} k={kamera} id={id} />;
     case 'kemah-gurun':
       return <KemahGurun p={p} t={t} k={kamera} id={id} />;
+    case 'langit':
+      return <DiAtasAwan p={p} t={t} k={kamera} id={id} />;
     case 'desa':
     default:
       return <Desa p={p} t={t} k={kamera} id={id} />;
@@ -1778,6 +1839,13 @@ export const LatarDepan: React.FC<{jenis: JenisLatar; waktu: Waktu; cuaca?: Cuac
     return (
       <Lapisan d={1.25} k={kamera}>
         <Rumput y={H + 40} warna={nada(sesuai('#3f6b2a', p), -0.25)} seed={99} t={t} padat={36} tinggi={110} />
+      </Lapisan>
+    );
+  if (jenis === 'langit')
+    return (
+      <Lapisan d={1.4} k={kamera}>
+        {/* gumpalan awan yang sesekali melintas cepat di depan (kesan kecepatan terbang) */}
+        <AwanMelintas n={2} y0={1800} y1={1950} v={420} s0={2.6} s1={3.4} warna={sesuai('#ffffff', p, 0.1)} op={0.55} seed={21} t={t} />
       </Lapisan>
     );
   if (jenis === 'gua')

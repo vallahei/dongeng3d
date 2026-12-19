@@ -1,0 +1,17 @@
+{
+  "id": "burung-merpati",
+  "nama": "Burung Merpati",
+  "deskripsi": "Burung merpati: bisa terbang (aksi \"terbang\") dan membawa benda di paruhnya (pilih di \"Memegang\").",
+  "wujud": "burung",
+  "jenisBurung": "merpati",
+  "kulit": "#d98a4a",
+  "rambut": "#1d1a18",
+  "gayaRambut": "pendek",
+  "baju": "#d98a4a",
+  "bajuAksen": "#24201d",
+  "celana": "#24201d",
+  "sepatu": "#7d6b5c",
+  "sabuk": "#24201d",
+  "mata": "#1b1512",
+  "tinggi": 0.8
+}

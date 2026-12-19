@@ -23,6 +23,7 @@ export const AKSI = [
   'berdoa',
   'melempar',
   'dilontarkan',
+  'terbang',
 ] as const;
 export type Aksi = (typeof AKSI)[number];
 
@@ -35,7 +36,7 @@ export type Transisi = (typeof TRANSISI)[number];
 export const PARTIKEL = ['tidak-ada', 'debu', 'api', 'salju', 'cahaya', 'daun', 'hujan', 'kunang', 'energi'] as const;
 export type Partikel = (typeof PARTIKEL)[number];
 
-export const LATAR = ['desa', 'gua', 'hutan-bambu', 'puncak', 'istana', 'pantai', 'padang', 'candi', 'hutan-tropis', 'pegunungan', 'kota', 'sawah', 'sungai', 'pasar', 'rumah', 'kuburan', 'gurun', 'salju', 'kota-arab', 'kabah', 'istana-arab', 'perkemahan', 'kemah-gurun'] as const;
+export const LATAR = ['desa', 'gua', 'hutan-bambu', 'puncak', 'istana', 'pantai', 'padang', 'candi', 'hutan-tropis', 'pegunungan', 'kota', 'sawah', 'sungai', 'pasar', 'rumah', 'kuburan', 'gurun', 'salju', 'kota-arab', 'kabah', 'istana-arab', 'perkemahan', 'kemah-gurun', 'langit'] as const;
 export type JenisLatar = (typeof LATAR)[number];
 
 export const WAKTU = ['pagi', 'siang', 'sore', 'senja', 'malam'] as const;
@@ -121,7 +122,13 @@ export interface DesainKarakter {
   gantungan?: (typeof GANTUNGAN)[number]; // stetoskop, kamera, peluit, kartu identitas
   reflektif?: boolean; // garis pemantul cahaya (pemadam, petugas jalan)
   alat?: string; // alat kerja bawaan (id di shared/alat.ts) — dipegang otomatis saat bekerja
+  /** Wujud tokoh selain manusia: 'burung' digambar sebagai burung (bisa terbang & membawa benda di paruh). */
+  wujud?: 'burung';
+  jenisBurung?: JenisBurung;
 }
+
+export const JENIS_BURUNG = ['hudhud', 'merpati', 'gagak', 'elang', 'nuri'] as const;
+export type JenisBurung = (typeof JENIS_BURUNG)[number];
 
 export interface KarakterDiAdegan {
   id: string;

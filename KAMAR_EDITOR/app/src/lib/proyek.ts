@@ -80,9 +80,13 @@ export function bacaDesain(nama: string, ids: string[]): Record<string, DesainKa
   return hasil;
 }
 
+export const ID_HUDHUD = 'arab-burung-hudhud';
+
 export function idKarakterDipakai(sb: Storyboard): string[] {
   const s = new Set<string>(sb.karakter);
   for (const a of sb.adegan) for (const k of a.karakter) s.add(k.id);
+  // burung hudhud disebut di narasi tetapi belum jadi tokoh → ambil dari pustaka agar bisa tampil
+  if (sb.adegan.some((a) => /hud\s*-?\s*hud/i.test(a.narasi ?? '')) && ![...s].some((id) => /hud-?hud|burung/i.test(id))) s.add(ID_HUDHUD);
   return [...s];
 }
 

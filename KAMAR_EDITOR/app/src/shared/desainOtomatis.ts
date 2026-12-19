@@ -1,7 +1,7 @@
 // Perancang karakter otomatis: dari nama + peran/petunjuk (mis. "patih", "putri", "nelayan")
 // dibuat DesainKarakter baru — pakaian, tutup kepala, rambut & warna berbeda untuk tiap tokoh.
 // Deterministik: nama yang sama selalu menghasilkan desain yang sama (konsisten antar video).
-import type {DesainKarakter, JenisLatar} from './tipe';
+import type {DesainKarakter, JenisBurung, JenisLatar} from './tipe';
 import {PAKAIAN, TUTUP_KEPALA} from './tipe';
 import {tebakProfesi, profesiDariKonteks, terapkanProfesi, PROFESI} from './profesi';
 import {ALAT} from './alat';
@@ -136,7 +136,33 @@ export function slugNama(s: string): string {
  * @param nama nama tokoh (mis. "Gajah Mada")
  * @param petunjuk peran/deskripsi/konteks kalimat (mis. "mahapatih Majapahit, prajurit")
  */
+/** Tokoh burung dari nama/peran: "Burung Hudhud", "merpati pembawa pesan", "Gagak", … */
+export function jenisBurungDari(teks: string): JenisBurung | undefined {
+  const s = teks.toLowerCase();
+  if (/hud\s*-?\s*hud/.test(s)) return 'hudhud';
+  if (/\b(merpati|dara)\b/.test(s)) return 'merpati';
+  if (/\b(gagak)\b/.test(s)) return 'gagak';
+  if (/\b(elang|rajawali|alap-alap)\b/.test(s)) return 'elang';
+  if (/\b(nuri|beo|kakatua|parkit)\b/.test(s)) return 'nuri';
+  if (/^\s*(si\s+|sang\s+)?burung\b/.test(s)) return 'merpati';
+  return undefined;
+}
+
+export function desainBurung(nama: string, jenis: JenisBurung, id?: string): DesainKarakter {
+  return {
+    id: id ?? slugNama(nama),
+    nama,
+    deskripsi: `Burung ${jenis}: bisa terbang (aksi "terbang") dan membawa benda di paruhnya (pilih di "Memegang").`,
+    wujud: 'burung',
+    jenisBurung: jenis,
+    kulit: '#d98a4a', rambut: '#1d1a18', gayaRambut: 'pendek', baju: '#d98a4a', bajuAksen: '#24201d', celana: '#24201d', sepatu: '#7d6b5c', sabuk: '#24201d', mata: '#1b1512',
+    tinggi: 0.8,
+  };
+}
+
 export function rancangKarakter(nama: string, petunjuk = '', id?: string, konteks = '', adatCerita?: Adat): DesainKarakter {
+  const burung = jenisBurungDari(nama) ?? (/^\s*(seekor\s+)?burung\b/i.test(petunjuk) ? jenisBurungDari(petunjuk) ?? 'merpati' : undefined);
+  if (burung) return desainBurung(nama, burung, id);
   // petunjuk = peran/deskripsi (diutamakan); konteks = kalimat naskah yang menyebut tokoh (cadangan)
   const petunjukAsli = petunjuk;
   let arketipe = tebakArketipe(`${nama} ${petunjuk}`);
@@ -334,6 +360,11 @@ export function tulisanArab(s?: string): string | undefined {
 }
 
 export function perbaruiDesainNabi(d: DesainKarakter): DesainKarakter {
+  // tokoh burung lama (dirancang sebagai manusia) → wujud burung
+  if (d && !d.wujud && !d.cahaya) {
+    const jb = jenisBurungDari(d.nama ?? '');
+    if (jb) d = {...d, wujud: 'burung', jenisBurung: jb, tinggi: d.tinggi ?? 0.8};
+  }
   if (d?.wajahCahaya !== undefined && tulisanArab(d.wajahCahaya) !== d.wajahCahaya) d = {...d, wajahCahaya: tulisanArab(d.wajahCahaya)};
   if (!d?.cahaya || tokohMalaikat(d.nama ?? '')) return d;
   if (!(tokohCahaya(d.nama ?? '') || /^(nabi|rasul)\b/i.test(d.deskripsi ?? ''))) return d;
@@ -491,6 +522,7 @@ export function senjataVarianAdat(id: string, adat: Adat | undefined): string {
 
 // ───────── Latar dari teks ─────────
 export const POLA_LATAR: Array<[JenisLatar, RegExp]> = [
+  ['langit', /(di atas awan|menembus awan|melintasi awan|di antara awan|di angkasa|mengangkasa|mengudara|terbang (tinggi|jauh|melintasi|menuju|ke|kembali|membawa|pergi|melesat|mengarungi))/i],
   ['kemah-gurun', /\b(kemah|tenda|berkemah|perkemahan)\b[^.]{0,50}\b(gurun|badui|kafilah|padang pasir|arab|unta)|\b(gurun|badui|kafilah|padang pasir)\b[^.]{0,50}\b(kemah|tenda|berkemah|perkemahan)\b/i],
   ['kabah', /(ka'?bah|kakbah|baitullah|masjidil haram|\bthawaf|\btawaf)/i],
   ['istana-arab', /(istana|balairung|singgasana) (raja |penguasa |kaisar )?(arab|quraisy|namrud|namrudz|firaun|fir'aun|abrahah|yaman|persia|romawi)|istana (namrud|firaun|fir'aun|abrahah)/i],
@@ -509,7 +541,7 @@ export const POLA_LATAR: Array<[JenisLatar, RegExp]> = [
   ['sungai', /\b(sungai|air terjun|curug|danau|telaga|sendang|jeram|rakit|tepi sungai|hulu|hilir)\b/i],
   ['hutan-bambu', /\b(bambu|hutan bambu|rumpun bambu)\b/i],
   ['hutan-tropis', /\b(hutan|rimba|belantara|pepohonan|tropis|harimau|orang ?utan|liana|semak belukar)\b/i],
-  ['puncak', /\b(puncak|kawah|tebing|di atas awan)\b/i],
+  ['puncak', /\b(puncak|kawah|tebing)\b/i],
   ['pegunungan', /\b(gunung|pegunungan|bukit|lereng|lembah|dataran tinggi|gunung berapi|merapi|mendaki)\b/i],
   ['padang', /\b(perang|pertempuran|medan|bertempur|menyerbu|menyerang kerajaan|ekspedisi|menaklukkan|penaklukan|pemberontakan|memberontak|padang|sabana|lapangan|alun-alun|pasukan)\b/i],
   ['sawah', /\b(sawah|padi|bertani|ladang|panen|pematang|kerbau|membajak|menanam padi)\b/i],

@@ -1,5 +1,6 @@
 // Karakter SVG bersendi: kepala, mata, alis, mulut, lengan (2 ruas), kaki (2 ruas) terpisah
 // sehingga bisa digerakkan per frame. Semua digambar sebagai kode (gratis, tanpa layanan gambar).
+import {Burung} from './Burung';
 import React from 'react';
 import type {Aksi, DesainKarakter, Ekspresi} from '../../shared/tipe';
 import {GARIS, nada, alfa} from '../warna';
@@ -1187,6 +1188,7 @@ export const Karakter: React.FC<PropsKarakter> = ({desain: dAsli, ekspresi, aksi
   const d = perbaruiDesainNabi(dAsli);
   const tulisanWajah = d.wajahCahaya?.trim();
   const dipegang = senjata && senjata !== 'tidak' ? senjata : memegangPedang ? 'pedang' : undefined;
+  if (d.wujud === 'burung') return <Burung d={d} ekspresi={ekspresi} aksi={aksi} t={t} mulut={mulut} bawa={dipegang} garis={garis} seed={seed} />;
   const p = hitungPose(aksi, t, seed, duduk);
   const sedangDuduk = Boolean(duduk || aksi === 'duduk') && !['berjalan', 'berlari', 'melompat', 'jatuh', 'meditasi'].includes(aksi);
   // jubah kebesaran: dari desain, atau otomatis untuk tokoh bermahkota (raja, ratu, pangeran)

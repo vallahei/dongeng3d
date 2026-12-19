@@ -212,3 +212,9 @@ Keputusan yang diambil selama membangun aplikasi (tanpa bertanya ke user). Entri
 - `lib/halus.ts`: mode gerak per video (sb.gerak): standar 30 fps, halus 60 fps (render asli 60 fps — animasi prosedural jadi tepat), sinematik 60 fps + tmix (motion blur 1/30 s, bawaan), ai = RIFE (rife-ncnn-vulkan 20221029, MIT, unduh otomatis ke alat/rife) 30→60 fps + blur, cadangan FFmpeg minterpolate.
 - Tidak memakai AI video berbayar (aturan alat gratis). AI generatif video lokal (Wan/AnimateDiff) butuh GPU NVIDIA besar, tidak dipasang.
 - RIFE tidak diuji di sandbox (tanpa GPU/unduhan); sinematik & standar diuji render 2 detik (60/1, 120 frame).
+
+## 2026-12-19 — Burung hudhud & latar di atas awan
+- DesainKarakter.wujud = 'burung' + jenisBurung (hudhud, merpati, gagak, elang, nuri) → `remotion/karakter/Burung.tsx`. Aksi baru 'terbang'. Benda di paruh lewat slot "memegang" (BarangKecil: surat, ranting, bunga, kurma, cincin; alat lain diperkecil). Burung tidak didudukkan/dinaikkan kendaraan.
+- Latar 'langit' (DiAtasAwan). POLA_LATAR: terbang ke/menuju/di atas awan → langit ("di atas awan" dipindah dari puncak).
+- `burungOtomatis` (shared/kisah.ts): narasi menyebut burung + terbang jauh → latar langit, hanya burung, membawa benda yang disebut. Hudhud disebut di narasi → `arab-burung-hudhud` dimuat dari pustaka.
+- Tokoh lama bernama burung/hudhud dimigrasi ke wujud burung di perbaruiDesainNabi.

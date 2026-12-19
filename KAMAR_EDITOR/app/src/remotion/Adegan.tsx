@@ -153,6 +153,8 @@ export const AdeganView: React.FC<{
   const rencana = otomatis ? kendaraanOtomatis(a, desain) : {naik: a.karakter.map((k) => k.naik), bergerak: false, properti: undefined};
   const karakter = a.karakter
     .map((k, i) => ({...k, duduk: duduk[i], memegang: alat[i] ?? k.memegang, naik: rencana.naik[i] && KENDARAAN_PER_ID[rencana.naik[i] as string] ? rencana.naik[i] : undefined}))
+    // tokoh burung tidak duduk & tidak menaiki kendaraan
+    .map((k) => (desain[k.id]?.wujud === 'burung' ? {...k, duduk: undefined, naik: undefined} : k))
     .sort((x, y) => (x.y ?? 0.86) - (y.y ?? 0.86));
   const propKendaraan = rencana.properti && KENDARAAN_PER_ID[rencana.properti.id] ? rencana.properti : undefined;
   const gambarPropKendaraan = () => {
@@ -247,7 +249,7 @@ export const AdeganView: React.FC<{
               const dari = k.masuk === 'kiri' ? -300 : W + 300;
               const pm = interpolate(f, [0, fps * 1.2], [0, 1], {extrapolateRight: 'clamp', easing: Easing.out(Easing.quad)});
               x = dari + (x - dari) * pm;
-              if (pm < 1) aksi = 'berjalan';
+              if (pm < 1) aksi = d.wujud === 'burung' ? 'terbang' : 'berjalan';
             }
             const balik = k.menghadap === 'kiri' ? -1 : 1;
             const mulut = k.bicara ? bukaanMulut(info.amplitudo, iAudio) : 0;
