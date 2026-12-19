@@ -1890,6 +1890,119 @@ function IstanaSaba({p, t, k}: {p: Palet; t: number; k: Kamera; id: string}) {
 }
 
 
+// ───────────────────────── ISTANA KACA NABI SULAIMAN (ash-sharh) ─────────────────────────
+function Ikan({x, y, s, warna, t, arah, f}: {x: number; y: number; s: number; warna: string; t: number; arah: number; f: number}) {
+  const ekor = Math.sin(t * 9 + f) * 10;
+  return (
+    <g transform={`translate(${x} ${y}) scale(${s * arah} ${s})`}>
+      <path d={`M -46 0 L -80 ${-22 + ekor} L -74 0 L -80 ${22 + ekor} Z`} fill={nada(warna, -0.15)} stroke={GARIS} strokeWidth={3} strokeLinejoin="round" />
+      <path d="M -52 0 Q -20 -30 30 -10 Q 48 0 30 10 Q -20 30 -52 0 Z" fill={warna} stroke={GARIS} strokeWidth={3.5} />
+      <path d="M -10 -18 Q 0 -34 14 -16" fill={nada(warna, -0.1)} stroke={GARIS} strokeWidth={2.5} />
+      <path d="M -24 -8 Q -14 0 -24 10 M -8 -12 Q 2 0 -8 14" fill="none" stroke={nada(warna, -0.25)} strokeWidth={2.5} />
+      <circle cx={22} cy={-3} r={5} fill="#fff" stroke={GARIS} strokeWidth={2} />
+      <circle cx={23} cy={-3} r={2.5} fill={GARIS} />
+    </g>
+  );
+}
+
+function IstanaKaca({p, t, k}: {p: Palet; t: number; k: Kamera; id: string}) {
+  const malam = p.bulan || p.cahaya < 0.8;
+  const terang = malam ? 0.6 : 1;
+  const gelap = '#0a1424';
+  const marmer = campur('#f5f2ea', gelap, 1 - terang);
+  const marmer2 = nada(marmer, -0.08);
+  const emas = campur('#e0b245', gelap, 1 - terang);
+  const kristal = campur('#bfe6f5', gelap, 1 - terang);
+  const air = campur('#2f8fc4', gelap, (1 - terang) * 0.8);
+  const airDalam = nada(air, -0.22);
+  const LANTAI = 1490;
+  const IKAN: Array<[number, number, number, string, number]> = [
+    [0, 1580, 0.9, '#ff8a2a', 70], [500, 1660, 0.75, '#ffd23a', -55], [900, 1760, 1, '#e84a3a', 45], [200, 1840, 0.8, '#7ad0ff', -65],
+    [700, 1610, 0.6, '#ffffff', 80], [1100, 1700, 0.85, '#ff9ab0', -40], [350, 1730, 0.7, '#ffb347', 60], [800, 1880, 0.9, '#9adf6a', -50],
+  ];
+  return (
+    <g>
+      <Lapisan d={0.2} k={k}>
+        <rect x={-700} y={-600} width={W + 1400} height={H + 1200} fill={marmer} />
+        {Array.from({length: 26}).map((_, i) => (
+          <line key={i} x1={-700} x2={W + 700} y1={-200 + i * 70} y2={-200 + i * 70} stroke={marmer2} strokeWidth={3} opacity={0.6} />
+        ))}
+        {/* jendela-jendela lengkung tinggi ke taman & langit */}
+        {[-240, 540, 1320].map((cx, i) => (
+          <g key={i}>
+            <path d={`M ${cx - 180} 1300 L ${cx - 180} 620 Q ${cx} 360 ${cx + 180} 620 L ${cx + 180} 1300 Z`} fill={p.langit[1]} stroke={GARIS} strokeWidth={8} />
+            <path d={`M ${cx - 180} 1300 L ${cx - 180} 1000 L ${cx + 180} 1000 L ${cx + 180} 1300 Z`} fill={p.langit[2]} />
+            <path d={`M ${cx - 180} 1300 L ${cx - 180} 1170 Q ${cx - 90} 1110 ${cx} 1160 Q ${cx + 90} 1100 ${cx + 180} 1170 L ${cx + 180} 1300 Z`} fill={campur('#4f9a50', gelap, 1 - terang)} />
+            {p.bulan && i === 1 ? <circle cx={cx + 60} cy={720} r={40} fill="#f7f3d6" /> : null}
+            <path d={`M ${cx - 200} 1300 L ${cx - 200} 620 Q ${cx} 330 ${cx + 200} 620 L ${cx + 200} 1300`} fill="none" stroke={emas} strokeWidth={10} />
+            <line x1={cx} x2={cx} y1={470} y2={1300} stroke={emas} strokeWidth={5} opacity={0.7} />
+          </g>
+        ))}
+        <rect x={-700} y={170} width={W + 1400} height={44} fill={emas} stroke={GARIS} strokeWidth={5} />
+        {Array.from({length: 30}).map((_, i) => (
+          <path key={i} d={`M ${-680 + i * 84} 214 l 42 36 l 42 -36`} fill={campur('#2a6aa8', gelap, 1 - terang)} stroke={GARIS} strokeWidth={3} />
+        ))}
+      </Lapisan>
+      <Lapisan d={0.6} k={k}>
+        {/* pilar kristal bening berbingkai emas */}
+        {[130, 950].map((x, i) => (
+          <g key={i}>
+            <rect x={x - 50} y={250} width={100} height={1240} fill={kristal} opacity={0.85} stroke={GARIS} strokeWidth={6} />
+            <rect x={x - 30} y={250} width={14} height={1240} fill="#fff" opacity={0.6} />
+            <rect x={x + 18} y={250} width={8} height={1240} fill="#fff" opacity={0.35} />
+            <path d={`M ${x - 78} 250 L ${x + 78} 250 L ${x + 62} 206 L ${x - 62} 206 Z`} fill={emas} stroke={GARIS} strokeWidth={5} />
+            <rect x={x - 70} y={1446} width={140} height={44} fill={emas} stroke={GARIS} strokeWidth={5} />
+          </g>
+        ))}
+      </Lapisan>
+      <Lapisan d={1} k={k}>
+        {/* sungai yang mengalir DI BAWAH lantai kaca */}
+        <rect x={-700} y={LANTAI} width={W + 1400} height={H} fill={air} />
+        <rect x={-700} y={LANTAI + 260} width={W + 1400} height={H} fill={airDalam} opacity={0.6} />
+        {/* dasar sungai: kerikil & rumput air */}
+        {Array.from({length: 26}).map((_, i) => (
+          <ellipse key={i} cx={-200 + ((i * 97) % 1500)} cy={1880 + (i % 3) * 14} rx={22 + (i % 4) * 6} ry={10} fill={campur(['#c8b89a', '#9a8a70', '#d8cfb8'][i % 3], air, 0.35)} stroke={GARIS} strokeWidth={2} />
+        ))}
+        {Array.from({length: 9}).map((_, i) => {
+          const x = -60 + i * 150;
+          const g = Math.sin(t * 1.6 + i) * 14;
+          return <path key={i} d={`M ${x} 1910 Q ${x - 14 + g} 1830 ${x + g} 1760 M ${x + 14} 1910 Q ${x + 24 + g} 1850 ${x + 18 + g * 1.2} 1790`} fill="none" stroke={campur('#3f9a5a', air, 0.25)} strokeWidth={9} strokeLinecap="round" />;
+        })}
+        {/* arus air */}
+        {Array.from({length: 12}).map((_, i) => {
+          const y = LANTAI + 40 + (i % 6) * 62;
+          const x = -300 + (((i * 233) + t * 90) % 1700);
+          return <path key={i} d={`M ${x} ${y} q 40 -12 80 0 t 80 0`} fill="none" stroke="#ffffff" strokeWidth={4} opacity={0.35} strokeLinecap="round" />;
+        })}
+        {/* ikan-ikan berenang */}
+        {IKAN.map(([x0, y, s, w, v], i) => {
+          const x = -200 + ((((x0 + t * v) % 1500) + 1500) % 1500);
+          return <Ikan key={i} x={x} y={y + Math.sin(t * 1.5 + i) * 10} s={s} warna={w} t={t} arah={v > 0 ? 1 : -1} f={i} />;
+        })}
+        {/* lantai kaca bening: sambungan ubin kaca & kilau pantulan */}
+        <rect x={-700} y={LANTAI} width={W + 1400} height={H} fill="#e8f7ff" opacity={0.16} />
+        {Array.from({length: 7}).map((_, r) => {
+          const y = LANTAI + r * r * 8 + r * 34;
+          return <line key={r} x1={-700} x2={W + 700} y1={y} y2={y} stroke="#ffffff" strokeWidth={3} opacity={0.55} />;
+        })}
+        {Array.from({length: 17}).map((_, c) => (
+          <line key={c} x1={540 + (c - 8) * 120} y1={LANTAI} x2={540 + (c - 8) * 120 * 3.4} y2={H + 200} stroke="#ffffff" strokeWidth={3} opacity={0.5} />
+        ))}
+        {[0, 1, 2].map((i) => {
+          const x = -300 + ((i * 520 + t * 30) % 1700);
+          return <path key={i} d={`M ${x} ${LANTAI + 10} L ${x + 90} ${LANTAI + 10} L ${x - 60} ${H} L ${x - 150} ${H} Z`} fill="#ffffff" opacity={0.14} />;
+        })}
+        <path d={`M -700 ${LANTAI} L ${W + 700} ${LANTAI}`} stroke={emas} strokeWidth={10} />
+        {Array.from({length: 8}).map((_, i) => (
+          <Kilau key={i} x={(i * 173 + 60) % 1080} y={LANTAI + 40 + ((i * 89) % 360)} r={20} k={Math.max(0, Math.sin(t * 2.4 + i * 1.7)) * 0.8} />
+        ))}
+        {malam ? <Pendar cx={540} cy={1400} rx={600} warna="#bfe6ff" op={0.12} /> : null}
+      </Lapisan>
+    </g>
+  );
+}
+
+
 // ───────────────────────── PERKEMAHAN ─────────────────────────
 /** Api unggun lengkap: lingkar batu + kayu + nyala + pendar di tanah. */
 function ApiUnggun({x, y, s, t, malam, poci = false}: {x: number; y: number; s: number; t: number; malam: boolean; poci?: boolean}) {
@@ -2147,6 +2260,8 @@ export const Latar: React.FC<{jenis: JenisLatar; waktu: Waktu; cuaca?: Cuaca; t:
       return <NegeriSaba p={p} t={t} k={kamera} id={id} />;
     case 'istana-saba':
       return <IstanaSaba p={p} t={t} k={kamera} id={id} />;
+    case 'istana-kaca':
+      return <IstanaKaca p={p} t={t} k={kamera} id={id} />;
     case 'desa':
     default:
       return <Desa p={p} t={t} k={kamera} id={id} />;

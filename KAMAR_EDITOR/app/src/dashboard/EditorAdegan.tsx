@@ -20,6 +20,8 @@ const NAMA_WAKTU: Record<string, string> = {pagi: '🌅 pagi', siang: '☀️ si
 const NAMA_DUDUK: Record<string, string> = {singgasana: '👑 duduk di singgasana', kursi: '🪑 duduk di kursi', lantai: '🧘 duduk bersila', berdiri: '🧍 berdiri'};
 const NAMA_CUACA: Record<string, string> = {cerah: '☀️ cerah', terik: '🔥 terik / panas menyengat', berawan: '⛅ berawan', mendung: '☁️ mendung', gerimis: '🌦 gerimis', hujan: '🌧 hujan', badai: '⛈ badai petir', kabut: '🌫 berkabut'};
 
+const NAMA_PROPERTI: Record<string, string> = {singgasana: 'singgasana (raja)', 'singgasana-balqis': 'singgasana Ratu Balqis (zamrud & berlian)'};
+
 export const Pilih: React.FC<{nilai: string; opsi: string[]; ubah: (v: string) => void; label?: string; kosong?: string; nama?: Record<string, string>}> = ({nilai, opsi, ubah, label, kosong, nama}) => (
   <label>
     {label}
@@ -295,7 +297,7 @@ export const EditorAdegan: React.FC<{
       {(a.properti ?? []).map((p, i) => (
         <div className="kartu" key={i}>
           <div className="dua">
-            <Pilih label="Jenis" nilai={p.jenis} opsi={meta.properti} ubah={(v) => setP(i, {jenis: v as typeof p.jenis})} />
+            <Pilih label="Jenis" nilai={p.jenis} opsi={meta.properti} nama={NAMA_PROPERTI} ubah={(v) => setP(i, {jenis: v as typeof p.jenis})} />
             <Geser label="Posisi X" nilai={p.x} min={-0.2} maks={1.2} ubah={(v) => setP(i, {x: v})} />
           </div>
           <div className="dua">

@@ -77,7 +77,7 @@ export function pilihFiguran(a: Pick<Adegan, 'narasi' | 'latar' | 'waktu' | 'kar
     if (/pengawal|penjaga|dikawal/.test(s)) tambah('pengawal');
     return [...hasil].map(([peran, jumlah]) => ({peran, jumlah}));
   }
-  const istana = a.latar === 'istana' || a.latar === 'istana-arab' || a.latar === 'istana-saba';
+  const istana = a.latar === 'istana' || a.latar === 'istana-arab' || a.latar === 'istana-saba' || a.latar === 'istana-kaca';
   if (perang && !istana && a.latar !== 'rumah') tambah('pasukan', /ribuan|besar|seluruh|bala ?tentara|armada/.test(s) ? 8 : 6);
   if (istana) {
     tambah('pengawal');
@@ -120,7 +120,7 @@ function dudukOtomatisMentah(a: Pick<Adegan, 'narasi' | 'latar' | 'karakter'>, d
   const bergerak = RE.bergerak.test(s);
   // singgasana
   const takhtaDisebut = RE.takhta.test(s);
-  if (((a.latar === 'istana' || a.latar === 'istana-arab' || a.latar === 'istana-saba') && !bergerak) || takhtaDisebut) {
+  if (((a.latar === 'istana' || a.latar === 'istana-arab' || a.latar === 'istana-saba' || a.latar === 'istana-kaca') && !bergerak) || takhtaDisebut) {
     let terbaik = -1;
     let pangkat = 0;
     a.karakter.forEach((k, i) => {
@@ -135,7 +135,7 @@ function dudukOtomatisMentah(a: Pick<Adegan, 'narasi' | 'latar' | 'karakter'>, d
     }
   }
   if (RE.bersila.test(s) && a.karakter[0] && diam(a.karakter[0])) hasil[0] = 'lantai';
-  else if (RE.duduk.test(s) && a.karakter[0] && diam(a.karakter[0])) hasil[0] = ['rumah', 'istana', 'istana-arab', 'istana-saba', 'kota'].includes(a.latar) ? 'kursi' : 'lantai';
+  else if (RE.duduk.test(s) && a.karakter[0] && diam(a.karakter[0])) hasil[0] = ['rumah', 'istana', 'istana-arab', 'istana-saba', 'istana-kaca', 'kota'].includes(a.latar) ? 'kursi' : 'lantai';
   return hasil;
 }
 
@@ -229,7 +229,7 @@ export function tataFiguran(
   duduk: CaraDuduk[] = [],
 ): FiguranTampil[] {
   const hasil: FiguranTampil[] = [];
-  const latarArab = ['kota-arab', 'kabah', 'istana-arab', 'kemah-gurun', 'negeri-saba', 'istana-saba'].includes(a.latar ?? '');
+  const latarArab = ['kota-arab', 'kabah', 'istana-arab', 'kemah-gurun', 'negeri-saba', 'istana-saba', 'istana-kaca'].includes(a.latar ?? '');
   const adat = a.karakter.map((k) => desain[k.id]?.adat).find(Boolean) ?? (latarArab ? 'arab' : undefined);
   const modern = a.latar === 'kota' || (!latarArab && adat !== 'arab' && a.karakter.some((k) => {
     const p = desain[k.id]?.profesi;

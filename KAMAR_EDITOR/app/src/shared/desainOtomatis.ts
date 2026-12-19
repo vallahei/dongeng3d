@@ -523,7 +523,8 @@ export function senjataVarianAdat(id: string, adat: Adat | undefined): string {
 // ───────── Latar dari teks ─────────
 export const POLA_LATAR: Array<[JenisLatar, RegExp]> = [
   ['langit', /(di atas awan|menembus awan|melintasi awan|di antara awan|di angkasa|mengangkasa|mengudara|terbang (tinggi|jauh|melintasi|menuju|ke|kembali|membawa|pergi|melesat|mengarungi))/i],
-  ['istana-saba', /(istana|singgasana|takhta|tahta|balairung)\s+(sang\s+)?(ratu\s+)?(balqis|bilqis|saba'?\b)|\bratu\s+(balqis|bilqis|(negeri\s+|negri\s+)?saba'?\b)(?![^.]*\b(istana|hadapan|menghadap|negeri|negri|kerajaan)\s+(nabi\s+|raja\s+)?sulaiman)/i],
+  ['istana-kaca', /(lantai(nya)?\s+(dari\s+|terbuat dari\s+)?(kaca|kristal|beling)|istana\s+kaca|telaga\s+air|kolam\s+(air\s+)?yang\s+dalam|(menyangka|mengira)\s+(lantai(nya)?\s+)?(itu\s+)?(adalah\s+)?(air|kolam|telaga|sungai)|mengangkat\s+(ujung\s+)?(gaun|kain|pakaian|jubah)|menyingkap(kan)?\s+(kedua\s+)?(betis|gaun|kain)|bukanlah\s+air|bukan\s+air)/i],
+  ['istana-saba', /(istana|balairung|takhta|tahta)\s+(sang\s+)?(ratu\s+)?(balqis|bilqis|saba'?\b)|\bratu\s+(balqis|bilqis)\s+(duduk|bersemayam|bermusyawarah|mengumpulkan|memanggil|bertahta|bertakhta|memerintah|bersabda)|pembesar(-pembesar|nya)?\s+(negeri\s+|negri\s+)?saba|(rakyat|kaum|penduduk)\s+saba'?\b[^.]*menyembah\s+matahari/i],
   ['negeri-saba', /\b(negeri|negri|kota|kerajaan|tanah|penduduk|kaum|rakyat|bangsa|lembah|bendungan|kebun)\s+saba'?\b|\bma'?rib\b|\bke\s+saba'?\b/i],
   ['kemah-gurun', /\b(kemah|tenda|berkemah|perkemahan)\b[^.]{0,50}\b(gurun|badui|kafilah|padang pasir|arab|unta)|\b(gurun|badui|kafilah|padang pasir)\b[^.]{0,50}\b(kemah|tenda|berkemah|perkemahan)\b/i],
   ['kabah', /(ka'?bah|kakbah|baitullah|masjidil haram|\bthawaf|\btawaf)/i],

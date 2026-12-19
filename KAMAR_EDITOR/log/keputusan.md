@@ -224,3 +224,8 @@ Keputusan yang diambil selama membangun aplikasi (tanpa bertanya ke user). Entri
 - Singgasana({saba}) → SinggasanaSaba (zamrud + emas + berlian + matahari). Dipakai bila latar istana-saba, tokoh bernama Balqis/Bilqis/Ratu Saba, atau properti singgasana dengan narasi "singgasana Balqis".
 - POLA_LATAR: istana-saba & negeri-saba sebelum istana-arab. `sabaOtomatis` (shared/kisah.ts) mengganti latar umum (istana/istana-arab/kota-arab/…) saat render; kalimat "istana/hadapan Sulaiman" tidak diganti.
 - figuran.ts: istana-saba diperlakukan sebagai istana (pengawal, singgasana); negeri/istana Saba = latar Arab.
+
+## 2026-12-19 — Singgasana Balqis sebagai properti & istana kaca Sulaiman
+- PROPERTI += 'singgasana-balqis' (label editor: "singgasana Ratu Balqis (zamrud & berlian)").
+- LATAR += 'istana-kaca' (IstanaKaca: lantai kaca di atas sungai berikan). POLA_LATAR istana-kaca paling depan; istana-saba dipersempit (hanya "istana/takhta Balqis", "Ratu Balqis duduk/bermusyawarah…", pembesar Saba) karena adegan Balqis di istana Sulaiman sempat salah jadi istana Saba.
+- sabaOtomatis: aturan "ada tokoh Balqis → istana Saba" dihapus; tambah singgasana-balqis saat dipindahkan/dikenali; Balqis berdiri bila bersama Sulaiman/di istana kaca.

@@ -81,6 +81,12 @@ export const Properti: React.FC<{jenis: JenisProperti; t: number; saba?: boolean
           <Singgasana t={t} saba={saba} />
         </g>
       );
+    case 'singgasana-balqis':
+      return (
+        <g transform="scale(1.55)">
+          <Singgasana t={t} saba />
+        </g>
+      );
     case 'payung-kebesaran':
       return (
         <g transform="scale(1.55)">

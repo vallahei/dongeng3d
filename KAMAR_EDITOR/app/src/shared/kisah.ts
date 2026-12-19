@@ -73,22 +73,45 @@ export function burungOtomatis(a: Adegan, desain: Record<string, DesainKarakter>
   return b;
 }
 
-// ───────── Negeri Saba & istana Ratu Balqis ─────────
+// ───────── Negeri Saba, istana Ratu Balqis & istana kaca Nabi Sulaiman ─────────
 const LATAR_UMUM = ['istana', 'istana-arab', 'kota-arab', 'kota', 'desa', 'rumah', 'candi', 'pasar', 'gurun', 'sawah', 'padang', 'kabah'];
+const RE_SINGGASANA_BALQIS =
+  /(memindahkan(nya)?|dipindahkan|didatangkan|mendatangkan|membawa(kan|nya)?|dibawa)\b[^.]{0,60}(singgasana|takhta|tahta)|(singgasana|takhta|tahta)[^.]{0,60}(dipindahkan|didatangkan|dibawa|tiba|terletak|berada)|sekejap mata|kedipan mata|sebelum (matamu|mata(mu)? )?berkedip|(singgasana|takhta)(ku|nya)?[^.]{0,40}(mirip|serupa|seperti|sama)|(inikah|seperti inikah|seakan-akan|seolah) [^.]{0,20}singgasana|singgasana(ku|nya)? (ratu )?(balqis|bilqis)|(singgasana|takhta)(ku|nya)?[^.]{0,30}(ada di sini|di sini|berada di)/;
 export function sabaOtomatis(a: Adegan, desain: Record<string, DesainKarakter>): Adegan {
-  if (a.latar === 'langit' || a.latar === 'negeri-saba' || a.latar === 'istana-saba') return a;
-  if (!LATAR_UMUM.includes(a.latar)) return a;
+  if (a.latar === 'langit' || a.latar === 'negeri-saba') return a;
   const s = (a.narasi ?? '').toLowerCase();
   const lain = latarDariTeks(s);
-  // di istana Nabi Sulaiman (mis. singgasana Balqis dibawa ke sana) → tetap istana Sulaiman
-  if (/(istana|hadapan|menghadap|negeri|kerajaan|kepada)\s+(nabi\s+|raja\s+)?sulaiman/.test(s)) return a;
-  if (lain === 'istana-saba' || ((a.latar === 'istana' || a.latar === 'istana-arab') && lain === 'negeri-saba')) return {...a, latar: 'istana-saba'};
-  if (lain === 'negeri-saba') return {...a, latar: 'negeri-saba'};
-  // Ratu Balqis tampil di istananya (bukan di istana Sulaiman)
-  const balqis = a.karakter.some((k) => /balqis|bilqis|ratu saba/i.test(desain[k.id]?.nama ?? ''));
-  const adaSulaiman = a.karakter.some((k) => /sulaiman|solomon/i.test(desain[k.id]?.nama ?? '')) || /sulaiman/.test(s);
-  if (balqis && !adaSulaiman && (a.latar === 'istana' || a.latar === 'istana-arab')) return {...a, latar: 'istana-saba'};
-  return a;
+  let b = a;
+  // lantai kaca di atas sungai: Balqis menyangka air
+  if (lain === 'istana-kaca' && (LATAR_UMUM.includes(a.latar) || a.latar === 'istana-saba')) b = {...b, latar: 'istana-kaca'};
+  else if (/(istana|hadapan|menghadap|negeri|kerajaan|kepada)\s+(nabi\s+|raja\s+)?sulaiman/.test(s)) b = a.latar === 'istana-saba' ? {...b, latar: 'istana-arab'} : b;
+  else if (LATAR_UMUM.includes(a.latar)) {
+    if (lain === 'istana-saba' || ((a.latar === 'istana' || a.latar === 'istana-arab') && lain === 'negeri-saba')) b = {...b, latar: 'istana-saba'};
+    else if (lain === 'negeri-saba') b = {...b, latar: 'negeri-saba'};
+  }
+  // tamu di istana Sulaiman / di lantai kaca: Balqis berdiri; Sulaiman yang bersemayam
+  if (b.latar !== 'istana-saba' && b.latar !== 'negeri-saba') {
+    const nama = (id: string) => desain[id]?.nama ?? '';
+    const iB = b.karakter.findIndex((k) => /balqis|bilqis/i.test(nama(k.id)));
+    const iS = b.karakter.findIndex((k) => /sulaiman|solomon/i.test(nama(k.id)));
+    if (iB >= 0 && (iS >= 0 || b.latar === 'istana-kaca') && !b.karakter[iB].duduk) {
+      b = {...b, karakter: b.karakter.map((k, i) => (i === iB ? {...k, duduk: 'berdiri'} : i === iS && !k.duduk && b.latar !== 'istana-kaca' ? {...k, duduk: 'singgasana'} : k))};
+    }
+  }
+  // singgasana Balqis dipindahkan ke istana Sulaiman / dikenali Balqis
+  const adaBalqis = Object.values(desain).some((d) => /balqis|bilqis/i.test(d?.nama ?? '')) || /balqis|bilqis|saba/.test(s);
+  const props = b.properti ?? [];
+  if (adaBalqis && b.latar !== 'istana-saba' && RE_SINGGASANA_BALQIS.test(s) && !props.some((p) => p.jenis === 'singgasana-balqis' || p.jenis === 'singgasana')) {
+    // di sisi yang berlawanan dengan Sulaiman (yang bersemayam) / tokoh utama; tokoh di sisi itu bergeser
+    const acuan = b.karakter.find((k) => k.duduk === 'singgasana') ?? b.karakter.find((k) => /sulaiman|solomon/i.test(desain[k.id]?.nama ?? '')) ?? b.karakter[0];
+    const x = !acuan || acuan.x >= 0.5 ? 0.24 : 0.76;
+    b = {
+      ...b,
+      karakter: b.karakter.map((k) => (k !== acuan && Math.abs(k.x - x) < 0.2 ? {...k, x: x < 0.5 ? 0.42 : 0.58} : k)),
+      properti: [...props, {jenis: 'singgasana-balqis', x, y: 0.84, skala: 0.5}],
+    };
+  }
+  return b;
 }
 
 export function kisahOtomatis(aMentah: Adegan, desain: Record<string, DesainKarakter>): Adegan {
