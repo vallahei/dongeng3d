@@ -14,7 +14,7 @@ import {Berhala, DeretanBerhala} from './Berhala';
 import {Kurma, PALET} from '../latar/Latar';
 import {BerhalaHancur, BerhalaKapak, KobaranApi, Pelontar, PuingBerhala} from './Kisah';
 
-export const Properti: React.FC<{jenis: JenisProperti; t: number}> = ({jenis, t}) => {
+export const Properti: React.FC<{jenis: JenisProperti; t: number; saba?: boolean}> = ({jenis, t, saba}) => {
   switch (jenis) {
     case 'pedang-batu':
       return (
@@ -78,7 +78,7 @@ export const Properti: React.FC<{jenis: JenisProperti; t: number}> = ({jenis, t}
     case 'singgasana':
       return (
         <g transform="scale(1.55)">
-          <Singgasana t={t} />
+          <Singgasana t={t} saba={saba} />
         </g>
       );
     case 'payung-kebesaran':

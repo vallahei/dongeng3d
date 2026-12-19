@@ -130,7 +130,7 @@ export const AdeganView: React.FC<{
     const s = p.skala ?? 1;
     return (
       <g key={`p${p.i}`} transform={`translate(${p.x * W} ${(p.y ?? 0.8) * H}) scale(${p.balik ? -s : s} ${s})`}>
-        <Properti jenis={p.jenis} t={t} />
+        <Properti jenis={p.jenis} t={t} saba={a.latar === 'istana-saba' || /(singgasana|takhta|tahta) (sang )?(ratu )?(balqis|bilqis|saba)/i.test(a.narasi ?? '')} />
       </g>
     );
   };
@@ -318,7 +318,7 @@ export const AdeganView: React.FC<{
               <g key={`${k.id}-${i}`} transform={`translate(${x} ${yKaki}) rotate(${putar}) scale(${sTerbang * balik} ${sTerbang})`}>
                 {k.duduk === 'singgasana' ? (
                   <g transform={`scale(${0.82 * skalaPerabot} ${skalaPerabot})`}>
-                    <Singgasana t={t} arab={d.adat === 'arab' || ['kota-arab', 'kabah', 'istana-arab'].includes(a.latar)} />
+                    <Singgasana t={t} arab={d.adat === 'arab' || ['kota-arab', 'kabah', 'istana-arab'].includes(a.latar)} saba={a.latar === 'istana-saba' || /balqis|bilqis|ratu saba/i.test(d.nama ?? '')} />
                   </g>
                 ) : k.duduk === 'kursi' ? (
                   <g transform={`scale(${skalaPerabot})`}>

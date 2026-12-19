@@ -8,6 +8,7 @@ import {DeretanBerhala} from '../efek/Berhala';
 import {KemahKanvas, KemahBadui, LingkarBatu} from '../efek/Kemah';
 import {Api} from '../efek/Api';
 import {Unta} from '../efek/Kendaraan';
+import {Berlian, Kilau, CakramMatahari} from '../efek/Singgasana';
 
 export const W = 1080;
 export const H = 1920;
@@ -1573,6 +1574,322 @@ function IstanaArab({p, t, k}: {p: Palet; t: number; k: Kamera; id: string}) {
   );
 }
 
+// ───────────────────────── NEGERI SABA (Yaman kuno) ─────────────────────────
+/** Rumah menara khas Yaman: bata lumpur bertingkat, bingkai jendela kapur putih, jendela bulat kaca warna. */
+function RumahMenara({x, y, w, tingkat, p, seed, lampu}: {x: number; y: number; w: number; tingkat: number; p: Palet; seed: number; lampu: boolean}) {
+  const tembok = sesuai(['#a8683e', '#b87a48', '#9a5c36', '#c08a58'][seed % 4], p);
+  const putih = sesuai('#f4eee2', p);
+  const kaca = lampu ? '#ffd27a' : sesuai('#3a2a22', p);
+  const tl = 92;
+  const h = tingkat * tl;
+  const nj = Math.max(1, Math.floor(w / 54));
+  return (
+    <g>
+      <path d={`M ${x} ${y} L ${x + 5} ${y - h} L ${x + w - 5} ${y - h} L ${x + w} ${y} Z`} fill={tembok} stroke={GARIS} strokeWidth={4} strokeLinejoin="round" />
+      {/* pagar atap berkapur */}
+      <rect x={x + 2} y={y - h - 14} width={w - 4} height={16} fill={putih} stroke={GARIS} strokeWidth={3} />
+      {Array.from({length: Math.max(2, Math.floor(w / 30))}).map((_, i, a) => (
+        <path key={i} d={`M ${x + 6 + (i * (w - 12)) / a.length} ${y - h - 14} l ${(w - 12) / a.length / 2} -14 l ${(w - 12) / a.length / 2} 14`} fill={putih} stroke={GARIS} strokeWidth={2} />
+      ))}
+      {Array.from({length: tingkat}).map((_, lt) => (
+        <g key={lt}>
+          <line x1={x + 4} x2={x + w - 4} y1={y - lt * tl - tl + 6} y2={y - lt * tl - tl + 6} stroke={putih} strokeWidth={5} opacity={0.85} />
+          {Array.from({length: nj}).map((_, j) => {
+            const cx = x + ((j + 0.5) * w) / nj;
+            const cy = y - lt * tl - tl * 0.5;
+            if (lt === 0 && j === Math.floor(nj / 2)) return null;
+            return (
+              <g key={j}>
+                <rect x={cx - 15} y={cy - 18} width={30} height={34} fill={putih} stroke={GARIS} strokeWidth={3} />
+                <rect x={cx - 9} y={cy - 10} width={18} height={24} fill={kaca} />
+                {/* qamariya: jendela setengah lingkaran berkaca warna */}
+                <path d={`M ${cx - 13} ${cy - 20} A 13 13 0 0 1 ${cx + 13} ${cy - 20} Z`} fill={lampu ? '#ffb347' : sesuai('#4fa0c8', p)} stroke={GARIS} strokeWidth={2.5} />
+              </g>
+            );
+          })}
+        </g>
+      ))}
+      {/* pintu kayu */}
+      <path d={`M ${x + w / 2 - 18} ${y} L ${x + w / 2 - 18} ${y - 56} Q ${x + w / 2} ${y - 74} ${x + w / 2 + 18} ${y - 56} L ${x + w / 2 + 18} ${y} Z`} fill={sesuai('#5a3a22', p)} stroke={GARIS} strokeWidth={3} />
+    </g>
+  );
+}
+
+/** Pohon kemenyan (frankincense) yang meliuk, khas Saba. */
+function PohonKemenyan({x, y, s, p, seed}: {x: number; y: number; s: number; p: Palet; seed: number}) {
+  const r = acak(seed);
+  const daun = sesuai('#5e8a3a', p);
+  const batang = sesuai('#8a6a4a', p);
+  return (
+    <g transform={`translate(${x} ${y}) scale(${s})`}>
+      <path d="M -10 0 Q -18 -60 -4 -110 Q 10 -150 -20 -190 M 0 -110 Q 30 -140 46 -180 M -6 -150 Q -50 -170 -60 -200" fill="none" stroke={GARIS} strokeWidth={22} strokeLinecap="round" />
+      <path d="M -10 0 Q -18 -60 -4 -110 Q 10 -150 -20 -190 M 0 -110 Q 30 -140 46 -180 M -6 -150 Q -50 -170 -60 -200" fill="none" stroke={batang} strokeWidth={14} strokeLinecap="round" />
+      {[[-20, -200], [46, -190], [-62, -208], [10, -230]].map(([cx, cy], i) => (
+        <ellipse key={i} cx={cx} cy={cy} rx={38 + r() * 14} ry={20 + r() * 6} fill={nada(daun, (i % 2) * 0.08)} stroke={GARIS} strokeWidth={3} />
+      ))}
+    </g>
+  );
+}
+
+/** Pilar-pilar Mahram Bilqis (kuil matahari) di tanah Saba. */
+function KuilMatahari({x, y, s, p, t}: {x: number; y: number; s: number; p: Palet; t: number}) {
+  const batu = sesuai('#e2c896', p);
+  return (
+    <g transform={`translate(${x} ${y}) scale(${s})`}>
+      <path d="M -330 0 L -330 -60 Q 0 -110 330 -60 L 330 0 Z" fill={nada(batu, -0.12)} stroke={GARIS} strokeWidth={5} />
+      {Array.from({length: 8}).map((_, i) => (
+        <g key={i} transform={`translate(${-280 + i * 80} 0)`}>
+          <rect x={-18} y={-360} width={36} height={300} fill={batu} stroke={GARIS} strokeWidth={4} />
+          <rect x={-18} y={-360} width={12} height={300} fill="#000" opacity={0.1} />
+          <rect x={-26} y={-376} width={52} height={18} fill={nada(batu, -0.08)} stroke={GARIS} strokeWidth={3} />
+        </g>
+      ))}
+      <rect x={-306} y={-394} width={612} height={20} fill={nada(batu, -0.05)} stroke={GARIS} strokeWidth={4} />
+      <CakramMatahari x={0} y={-450} r={40} t={t} />
+    </g>
+  );
+}
+
+function NegeriSaba({p, t, k, id}: {p: Palet; t: number; k: Kamera; id: string}) {
+  const malam = p.bulan || p.cahaya < 0.8;
+  const hijau = sesuai('#5fa040', p);
+  const hijauTua = nada(hijau, -0.18);
+  const air = sesuai('#4f9fc8', p);
+  const batu = sesuai('#b8946a', p);
+  const tanah = sesuai('#c9a46e', p);
+  const alir = (t * 60) % 40;
+  return (
+    <g>
+      <Lapisan d={0.05} k={k}>
+        <Langit p={p} t={t} id={id} />
+      </Lapisan>
+      <Lapisan d={0.1} k={k}>
+        <Pegunungan y={1080} tinggi={520} warna={sesuai('#8a6a58', p, 0.5)} seed={311} puncak={6} />
+      </Lapisan>
+      <Lapisan d={0.18} k={k}>
+        <BukitCadas y={1120} tinggi={300} warna={sesuai('#9c7552', p, 0.32)} seed={312} />
+        {/* Bendungan Ma'rib: tembok batu raksasa membendung danau */}
+        <rect x={-700} y={960} width={W + 1400} height={70} fill={nada(air, 0.05)} />
+        <path d={`M -700 975 Q 540 965 ${W + 700} 975`} stroke="#fff" strokeWidth={4} opacity={0.4} fill="none" />
+        <rect x={-300} y={1010} width={1680} height={110} fill={batu} stroke={GARIS} strokeWidth={6} />
+        {Array.from({length: 4}).map((_, r) => (
+          <line key={r} x1={-300} x2={1380} y1={1035 + r * 24} y2={1035 + r * 24} stroke={nada(batu, -0.18)} strokeWidth={3} />
+        ))}
+        {Array.from({length: 30}).map((_, i) => (
+          <line key={i} x1={-290 + i * 58 + ((i % 2) * 20)} x2={-290 + i * 58 + ((i % 2) * 20)} y1={1012} y2={1118} stroke={nada(batu, -0.14)} strokeWidth={2} opacity={0.6} />
+        ))}
+        {/* pintu air: air tercurah ke kanal */}
+        {[180, 900].map((x, i) => (
+          <g key={i}>
+            <rect x={x - 40} y={1000} width={80} height={120} fill={nada(batu, -0.25)} stroke={GARIS} strokeWidth={5} />
+            <rect x={x - 26} y={1030} width={52} height={150} fill={air} opacity={0.9} />
+            {[0, 1, 2].map((j) => (
+              <line key={j} x1={x - 18 + j * 18} x2={x - 18 + j * 18} y1={1030 + ((alir + j * 13) % 40)} y2={1060 + ((alir + j * 13) % 40)} stroke="#fff" strokeWidth={4} opacity={0.7} />
+            ))}
+          </g>
+        ))}
+      </Lapisan>
+      <Lapisan d={0.3} k={k}>
+        {/* dua kebun di kanan & kiri: sawah bertingkat (terasering) yang hijau subur */}
+        {[-1, 1].map((sisi) =>
+          Array.from({length: 5}).map((_, i) => {
+            const x0 = sisi < 0 ? -700 : 640 + i * 40;
+            const x1 = sisi < 0 ? 440 - i * 40 : W + 700;
+            const y = 1130 + i * 46;
+            return (
+              <g key={`${sisi}-${i}`}>
+                <rect x={x0} y={y} width={x1 - x0} height={50} fill={i % 2 ? hijau : nada(hijau, 0.06)} stroke={GARIS} strokeWidth={3} />
+                <rect x={x0} y={y + 40} width={x1 - x0} height={10} fill={nada(tanah, -0.1)} />
+                {Array.from({length: 6}).map((_, j) => (
+                  <ellipse key={j} cx={sisi < 0 ? x1 - 60 - j * 150 : x0 + 60 + j * 150} cy={y + 18} rx={30} ry={16} fill={hijauTua} stroke={GARIS} strokeWidth={2} />
+                ))}
+              </g>
+            );
+          }),
+        )}
+        {/* kanal irigasi dari bendungan */}
+        <path d={`M 160 1120 Q 300 1260 470 1330 L 610 1330 Q 780 1260 920 1120 L 880 1120 Q 760 1240 600 1300 L 480 1300 Q 330 1240 200 1120 Z`} fill={air} stroke={GARIS} strokeWidth={3} />
+      </Lapisan>
+      <Lapisan d={0.45} k={k}>
+        {/* kota Ma'rib: rumah-rumah menara & kuil matahari */}
+        <KuilMatahari x={540} y={1360} s={0.62} p={p} t={t} />
+        {[[-360, 130, 5], [-210, 110, 4], [-90, 100, 6], [80, 0, 0], [860, 110, 5], [990, 130, 6], [1140, 120, 4], [1270, 110, 5]].map(([x, w, tk], i) =>
+          tk ? <RumahMenara key={i} x={x} y={1380} w={w} tingkat={tk} p={p} seed={i + 5} lampu={malam && i % 2 === 0} /> : null,
+        )}
+        <rect x={-700} y={1378} width={W + 1400} height={40} fill={sesuai('#b8925c', p, 0.1)} />
+      </Lapisan>
+      <Lapisan d={0.7} k={k}>
+        <RumahMenara x={-300} y={1500} w={200} tingkat={6} p={p} seed={21} lampu={malam} />
+        <RumahMenara x={1150} y={1500} w={210} tingkat={7} p={p} seed={22} lampu={malam} />
+        <Kurma x={-40} y={1500} s={0.8} p={p} t={t} seed={31} />
+        <Kurma x={1110} y={1495} s={0.85} p={p} t={t} seed={32} />
+        <PohonKemenyan x={200} y={1500} s={0.9} p={p} seed={41} />
+        <PohonKemenyan x={880} y={1500} s={1} p={p} seed={42} />
+      </Lapisan>
+      <Lapisan d={1} k={k}>
+        <path d={`M -700 1490 Q 540 1460 ${W + 700} 1500 L ${W + 700} ${H + 600} L -700 ${H + 600} Z`} fill={tanah} />
+        {/* jalan batu menuju kota */}
+        <path d={`M 360 1490 L 720 1490 L 980 ${H + 100} L 100 ${H + 100} Z`} fill={nada(tanah, -0.12)} />
+        {Array.from({length: 8}).map((_, r) =>
+          Array.from({length: 6}).map((_, c) => {
+            const y = 1510 + r * 52;
+            const lebar = 360 + (r / 8) * 560;
+            const x = 540 - lebar / 2 + ((c + 0.5 + (r % 2) * 0.5) * lebar) / 6.5;
+            return <rect key={`${r}-${c}`} x={x - 26 - r * 3} y={y} width={52 + r * 6} height={34} rx={8} fill={nada(tanah, -0.04)} stroke={nada(tanah, -0.25)} strokeWidth={3} />;
+          }),
+        )}
+        {/* rumput di tepi */}
+        <path d={`M -700 1600 Q 100 1560 300 1600 L 160 ${H + 600} L -700 ${H + 600} Z`} fill={hijau} opacity={0.85} />
+        <path d={`M ${W + 700} 1600 Q 980 1560 780 1600 L 920 ${H + 600} L ${W + 700} ${H + 600} Z`} fill={hijau} opacity={0.85} />
+        <Gentong x={160} y={1640} s={0.8} p={p} />
+        {malam ? <Pendar cx={540} cy={1400} rx={520} warna="#ffb25a" op={0.14} /> : null}
+      </Lapisan>
+    </g>
+  );
+}
+
+// ───────────────────────── ISTANA RATU BALQIS (Saba) ─────────────────────────
+/** Balairung Ratu Balqis: marmer zamrud & emas, jendela matahari, tirai hijau, pedupaan kemenyan, bertabur berlian. */
+function IstanaSaba({p, t, k}: {p: Palet; t: number; k: Kamera; id: string}) {
+  const malam = p.bulan || p.cahaya < 0.8;
+  const terang = malam ? 0.62 : 1;
+  const gelap = '#081a14';
+  const zamrud = campur('#127a54', gelap, 1 - terang);
+  const zamrud2 = nada(zamrud, -0.16);
+  const marmer = campur('#f2efe6', gelap, 1 - terang);
+  const emas = campur('#e0b245', gelap, 1 - terang);
+  const asap = (i: number) => {
+    const f = (t * 0.5 + i * 0.33) % 1;
+    return {y: -200 - f * 260, op: 0.45 * (1 - f), r: 14 + f * 30, x: Math.sin(t * 2 + i * 2) * 16};
+  };
+  const Pedupaan = ({x, y, s}: {x: number; y: number; s: number}) => (
+    <g transform={`translate(${x} ${y}) scale(${s})`}>
+      <path d="M -16 0 L -8 -150 L 8 -150 L 16 0 Z" fill={nada(emas, -0.25)} stroke={GARIS} strokeWidth={5} />
+      <path d="M -54 -150 Q 0 -110 54 -150 L 44 -184 L -44 -184 Z" fill={emas} stroke={GARIS} strokeWidth={5} strokeLinejoin="round" />
+      <path d="M -30 -184 Q 0 -214 30 -184 Z" fill={zamrud} stroke={GARIS} strokeWidth={4} />
+      <Berlian x={0} y={-162} r={9} t={t} f={x} />
+      {[0, 1, 2].map((i) => {
+        const a = asap(i);
+        return <circle key={i} cx={a.x} cy={a.y} r={a.r} fill="#f4efe6" opacity={a.op} />;
+      })}
+      <Pendar cx={0} cy={-190} rx={200} warna="#ffcf7a" op={malam ? 0.4 : 0.15} />
+    </g>
+  );
+  const Pilar = ({x}: {x: number}) => (
+    <g transform={`translate(${x} 0)`}>
+      <rect x={-48} y={250} width={96} height={1240} fill={marmer} stroke={GARIS} strokeWidth={6} />
+      <rect x={-48} y={250} width={30} height={1240} fill="#000" opacity={0.08} />
+      {/* urat marmer hijau */}
+      <path d="M -30 400 Q 10 520 -20 640 Q 20 760 -10 900 Q 24 1050 -24 1200" fill="none" stroke={zamrud} strokeWidth={3} opacity={0.35} />
+      {[520, 900, 1280].map((y) => (
+        <g key={y}>
+          <rect x={-50} y={y} width={100} height={34} fill={zamrud} stroke={GARIS} strokeWidth={4} />
+          <Berlian x={0} y={y + 17} r={10} t={t} f={x + y} />
+        </g>
+      ))}
+      <path d="M -76 250 L 76 250 L 60 206 L -60 206 Z" fill={emas} stroke={GARIS} strokeWidth={5} />
+      <rect x={-68} y={1450} width={136} height={44} fill={emas} stroke={GARIS} strokeWidth={5} />
+    </g>
+  );
+  return (
+    <g>
+      <Lapisan d={0.2} k={k}>
+        <rect x={-700} y={-600} width={W + 1400} height={H + 1200} fill={zamrud} />
+        {/* panel marmer hijau berurat */}
+        {Array.from({length: 18}).map((_, i) => (
+          <g key={i}>
+            <rect x={-680 + i * 150} y={300} width={130} height={1180} fill={zamrud2} opacity={0.35} />
+            <path d={`M ${-660 + i * 150} ${360 + (i % 3) * 60} q 40 120 10 240 q 50 120 0 300`} fill="none" stroke="#7fdcb4" strokeWidth={2} opacity={0.25} />
+          </g>
+        ))}
+        {/* jendela lengkung ke langit */}
+        {[-180, 1260].map((cx, i) => (
+          <g key={i}>
+            <path d={`M ${cx - 150} 1250 L ${cx - 150} 700 Q ${cx} 460 ${cx + 150} 700 L ${cx + 150} 1250 Z`} fill={p.langit[1]} stroke={GARIS} strokeWidth={8} />
+            <path d={`M ${cx - 150} 1250 L ${cx - 150} 1020 L ${cx + 150} 1020 L ${cx + 150} 1250 Z`} fill={p.langit[2]} />
+            <path d={`M ${cx - 170} 1250 L ${cx - 170} 700 Q ${cx} 430 ${cx + 170} 700 L ${cx + 170} 1250`} fill="none" stroke={emas} strokeWidth={10} />
+          </g>
+        ))}
+        {/* jendela matahari besar berkaca warna di belakang singgasana */}
+        <g transform="translate(540 640)">
+          <circle r={250} fill={emas} stroke={GARIS} strokeWidth={8} />
+          <circle r={222} fill={malam ? '#2a4a6a' : '#ffe9a8'} stroke={GARIS} strokeWidth={5} />
+          <g transform={`rotate(${t * 4})`}>
+            {Array.from({length: 12}).map((_, i) => (
+              <path key={i} transform={`rotate(${i * 30})`} d="M -26 -80 L 0 -220 L 26 -80 Z" fill={i % 2 ? (malam ? '#3a6a5a' : '#7ad6a8') : malam ? '#6a5a2a' : '#ffc84a'} stroke={GARIS} strokeWidth={3} />
+            ))}
+          </g>
+          <CakramMatahari r={70} t={t} />
+          {Array.from({length: 12}).map((_, i) => {
+            const a = (i * Math.PI) / 6;
+            return <Berlian key={i} x={Math.cos(a) * 236} y={Math.sin(a) * 236} r={11} t={t} f={i} />;
+          })}
+          {malam ? null : <Pendar cx={0} cy={0} rx={520} warna="#fff2b0" op={0.25} />}
+        </g>
+        {/* pita emas atas bertabur berlian */}
+        <rect x={-700} y={170} width={W + 1400} height={44} fill={emas} stroke={GARIS} strokeWidth={5} />
+        {Array.from({length: 22}).map((_, i) => <Berlian key={i} x={-660 + i * 120} y={192} r={12} t={t} f={i * 1.3} />)}
+        {Array.from({length: 30}).map((_, i) => (
+          <path key={i} d={`M ${-680 + i * 84} 214 l 42 40 l 42 -40`} fill={zamrud2} stroke={GARIS} strokeWidth={3} />
+        ))}
+      </Lapisan>
+      <Lapisan d={0.45} k={k}>
+        {/* tirai sutra hijau berpinggir emas */}
+        {[-20, 1100].map((x, i) => (
+          <g key={i}>
+            <path d={`M ${x - 130} 214 L ${x + 130} 214 Q ${x + 96 + Math.sin(t * 1.5 + i) * 6} 900 ${x + 140} 1480 L ${x - 140} 1480 Q ${x - 96} 900 ${x - 130} 214 Z`} fill={nada(zamrud, 0.12)} stroke={GARIS} strokeWidth={6} />
+            <path d={`M ${x + (i ? -128 : 128)} 214 Q ${x + (i ? -96 : 96)} 900 ${x + (i ? -138 : 138)} 1480`} fill="none" stroke={emas} strokeWidth={12} />
+            {[400, 700, 1000, 1300].map((y, j) => <Berlian key={j} x={x + (i ? -112 : 112)} y={y} r={10} t={t} f={j + i * 5} />)}
+          </g>
+        ))}
+        {/* lampu gantung emas */}
+        {[300, 780].map((x, i) => (
+          <g key={i}>
+            <line x1={x} x2={x} y1={214} y2={420} stroke={emas} strokeWidth={5} />
+            <path d={`M ${x - 46} 420 Q ${x} 500 ${x + 46} 420 Z`} fill={emas} stroke={GARIS} strokeWidth={4} />
+            <circle cx={x} cy={452} r={16} fill="#ffe08a" />
+            <Berlian x={x} y={496} r={12} t={t} f={i * 4} />
+            <Pendar cx={x} cy={450} rx={240} warna="#ffd98a" op={malam ? 0.4 : 0.15} />
+          </g>
+        ))}
+      </Lapisan>
+      <Lapisan d={0.7} k={k}>
+        <Pilar x={130} />
+        <Pilar x={950} />
+        <Pedupaan x={300} y={1490} s={0.9} />
+        <Pedupaan x={780} y={1490} s={0.9} />
+      </Lapisan>
+      <Lapisan d={1} k={k}>
+        {/* lantai marmer mengilap kotak-kotak hijau-putih */}
+        <rect x={-700} y={1490} width={W + 1400} height={H} fill={marmer} />
+        {Array.from({length: 9}).map((_, r) =>
+          Array.from({length: 16}).map((_, c) => {
+            if ((r + c) % 2) return null;
+            const y0 = 1490 + r * r * 6 + r * 28;
+            const y1 = 1490 + (r + 1) * (r + 1) * 6 + (r + 1) * 28;
+            const sx = (y: number) => 1 + (y - 1490) / 300;
+            const xa = (cc: number, y: number) => 540 + (cc - 8) * 110 * sx(y);
+            return <path key={`${r}-${c}`} d={`M ${xa(c, y0)} ${y0} L ${xa(c + 1, y0)} ${y0} L ${xa(c + 1, y1)} ${y1} L ${xa(c, y1)} ${y1} Z`} fill={zamrud} opacity={0.85} />;
+          }),
+        )}
+        <path d={`M -700 1490 L ${W + 700} 1490`} stroke={emas} strokeWidth={8} />
+        {/* pantulan cahaya pada lantai */}
+        <ellipse cx={540} cy={1600} rx={520} ry={60} fill="#fff" opacity={0.16} />
+        {/* permadani hijau berpinggir emas */}
+        <path d="M 290 1530 L 790 1530 L 960 1900 L 120 1900 Z" fill={nada(zamrud, -0.1)} stroke={GARIS} strokeWidth={5} />
+        <path d="M 326 1560 L 754 1560 L 904 1870 L 176 1870 Z" fill="none" stroke={emas} strokeWidth={8} />
+        {[1620, 1740].map((y, i) => <Berlian key={i} x={540} y={y} r={14} t={t} f={i + 50} />)}
+        {Array.from({length: 10}).map((_, i) => {
+          const k2 = Math.max(0, Math.sin(t * 2.4 + i * 1.9));
+          return <Kilau key={i} x={(i * 197) % 1080} y={1520 + ((i * 131) % 380)} r={22} k={k2 * 0.8} />;
+        })}
+        {malam ? <Pendar cx={540} cy={1400} rx={600} warna="#ffcf7a" op={0.14} /> : null}
+      </Lapisan>
+    </g>
+  );
+}
+
+
 // ───────────────────────── PERKEMAHAN ─────────────────────────
 /** Api unggun lengkap: lingkar batu + kayu + nyala + pendar di tanah. */
 function ApiUnggun({x, y, s, t, malam, poci = false}: {x: number; y: number; s: number; t: number; malam: boolean; poci?: boolean}) {
@@ -1826,6 +2143,10 @@ export const Latar: React.FC<{jenis: JenisLatar; waktu: Waktu; cuaca?: Cuaca; t:
       return <KemahGurun p={p} t={t} k={kamera} id={id} />;
     case 'langit':
       return <DiAtasAwan p={p} t={t} k={kamera} id={id} />;
+    case 'negeri-saba':
+      return <NegeriSaba p={p} t={t} k={kamera} id={id} />;
+    case 'istana-saba':
+      return <IstanaSaba p={p} t={t} k={kamera} id={id} />;
     case 'desa':
     default:
       return <Desa p={p} t={t} k={kamera} id={id} />;

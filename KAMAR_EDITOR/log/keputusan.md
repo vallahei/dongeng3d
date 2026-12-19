@@ -218,3 +218,9 @@ Keputusan yang diambil selama membangun aplikasi (tanpa bertanya ke user). Entri
 - Latar 'langit' (DiAtasAwan). POLA_LATAR: terbang ke/menuju/di atas awan → langit ("di atas awan" dipindah dari puncak).
 - `burungOtomatis` (shared/kisah.ts): narasi menyebut burung + terbang jauh → latar langit, hanya burung, membawa benda yang disebut. Hudhud disebut di narasi → `arab-burung-hudhud` dimuat dari pustaka.
 - Tokoh lama bernama burung/hudhud dimigrasi ke wujud burung di perbaruiDesainNabi.
+
+## 2026-12-19 — Negeri Saba & singgasana Ratu Balqis
+- Latar 'negeri-saba' (NegeriSaba) & 'istana-saba' (IstanaSaba) di Latar.tsx; Berlian, Kilau, CakramMatahari diekspor dari efek/Singgasana.tsx.
+- Singgasana({saba}) → SinggasanaSaba (zamrud + emas + berlian + matahari). Dipakai bila latar istana-saba, tokoh bernama Balqis/Bilqis/Ratu Saba, atau properti singgasana dengan narasi "singgasana Balqis".
+- POLA_LATAR: istana-saba & negeri-saba sebelum istana-arab. `sabaOtomatis` (shared/kisah.ts) mengganti latar umum (istana/istana-arab/kota-arab/…) saat render; kalimat "istana/hadapan Sulaiman" tidak diganti.
+- figuran.ts: istana-saba diperlakukan sebagai istana (pengawal, singgasana); negeri/istana Saba = latar Arab.

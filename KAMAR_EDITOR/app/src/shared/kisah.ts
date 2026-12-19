@@ -4,7 +4,7 @@
 // berhala dihancurkan dengan kapak, kapak dikalungkan di leher berhala terbesar, puing berhala, berdoa.
 // Adegan dengan sutradaraOtomatis === false tidak disentuh.
 import type {Adegan, DesainKarakter, JenisProperti, KarakterDiAdegan, PropertiDiAdegan} from './tipe';
-import {perbaruiDesainNabi, tokohMalaikat} from './desainOtomatis';
+import {perbaruiDesainNabi, tokohMalaikat, latarDariTeks} from './desainOtomatis';
 import {pilihFiguran} from './figuran';
 
 const RE = {
@@ -73,8 +73,26 @@ export function burungOtomatis(a: Adegan, desain: Record<string, DesainKarakter>
   return b;
 }
 
+// ───────── Negeri Saba & istana Ratu Balqis ─────────
+const LATAR_UMUM = ['istana', 'istana-arab', 'kota-arab', 'kota', 'desa', 'rumah', 'candi', 'pasar', 'gurun', 'sawah', 'padang', 'kabah'];
+export function sabaOtomatis(a: Adegan, desain: Record<string, DesainKarakter>): Adegan {
+  if (a.latar === 'langit' || a.latar === 'negeri-saba' || a.latar === 'istana-saba') return a;
+  if (!LATAR_UMUM.includes(a.latar)) return a;
+  const s = (a.narasi ?? '').toLowerCase();
+  const lain = latarDariTeks(s);
+  // di istana Nabi Sulaiman (mis. singgasana Balqis dibawa ke sana) → tetap istana Sulaiman
+  if (/(istana|hadapan|menghadap|negeri|kerajaan|kepada)\s+(nabi\s+|raja\s+)?sulaiman/.test(s)) return a;
+  if (lain === 'istana-saba' || ((a.latar === 'istana' || a.latar === 'istana-arab') && lain === 'negeri-saba')) return {...a, latar: 'istana-saba'};
+  if (lain === 'negeri-saba') return {...a, latar: 'negeri-saba'};
+  // Ratu Balqis tampil di istananya (bukan di istana Sulaiman)
+  const balqis = a.karakter.some((k) => /balqis|bilqis|ratu saba/i.test(desain[k.id]?.nama ?? ''));
+  const adaSulaiman = a.karakter.some((k) => /sulaiman|solomon/i.test(desain[k.id]?.nama ?? '')) || /sulaiman/.test(s);
+  if (balqis && !adaSulaiman && (a.latar === 'istana' || a.latar === 'istana-arab')) return {...a, latar: 'istana-saba'};
+  return a;
+}
+
 export function kisahOtomatis(aMentah: Adegan, desain: Record<string, DesainKarakter>): Adegan {
-  const a = burungOtomatis(aMentah, desain);
+  const a = burungOtomatis(sabaOtomatis(aMentah, desain), desain);
   const s = (a.narasi ?? '').toLowerCase();
   const cocok = {
     api: RE.api.test(s),

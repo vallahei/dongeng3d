@@ -456,4 +456,8 @@ Di timeline, pilih adegan lalu klik **⧉ Duplikat**: salinan persis (narasi, su
 - Aksi **terbang**: sayap mengepak dan tubuh melayang. Selain itu burung bertengger, menoleh, dan paruhnya bergerak saat bicara.
 - **Membawa benda di paruh**: pilih di *Memegang* (Surat / gulungan pesan, Ranting zaitun, Bunga, Kurma, Cincin, atau alat lain).
 - Latar baru **Di atas awan (langit)**: lautan awan, awan melintas cepat, burung kecil di kejauhan.
+- Latar baru **Negeri Saba** (`negeri-saba`): bendungan Ma'rib dengan pintu air mengalir, kebun bertingkat hijau di kanan-kiri, rumah menara Yaman, kuil matahari berpilar, pohon kemenyan.
+- Latar baru **Istana Ratu Balqis** (`istana-saba`): balairung marmer zamrud & emas, jendela matahari berkaca warna, tirai hijau, lampu gantung & pedupaan kemenyan, bertabur berlian berkilau.
+- **Singgasana Ratu Balqis**: zamrud hijau berbingkai emas, bertabur berlian, berlambang matahari, karpet hijau. Dipakai otomatis di istana Saba, untuk tokoh bernama Balqis/Bilqis, dan untuk properti singgasana saat narasi menyebut "singgasana Balqis" (mis. saat dibawa ke istana Sulaiman).
+- Narasi yang menyebut Ratu Balqis / negeri Saba / Ma'rib otomatis memakai latar ini saat render (adegan di istana Nabi Sulaiman tetap di istana Sulaiman).
 - Otomatis dari narasi: "burung hudhud terbang ke negeri Saba membawa pesan Raja Sulaiman" → latar di atas awan, hudhud terbang membawa gulungan surat di paruhnya (cukup sekali Render). Hudhud yang disebut di narasi otomatis diambil dari Pustaka bila belum jadi tokoh.

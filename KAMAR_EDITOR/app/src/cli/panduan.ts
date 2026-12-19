@@ -92,6 +92,8 @@ const NAMA_LATAR: Record<JenisLatar, string> = {
   'istana-arab': 'Balairung raja Arab kuno (pilar batu, tirai, anglo api, berhala)',
   perkemahan: 'Perkemahan (tenda kanvas, api unggun, tali jemuran, hutan pinus)',
   'kemah-gurun': 'Kemah gurun / Badui (kemah bulu hitam, permadani, unta, api unggun)',
+  'negeri-saba': "Negeri Saba (Yaman kuno: bendungan Ma'rib, kebun bertingkat, rumah menara, kuil matahari)",
+  'istana-saba': 'Istana Ratu Balqis (balairung marmer zamrud & emas, jendela matahari, bertabur berlian)',
   langit: 'Di atas awan / langit (lautan awan, awan melintas — untuk adegan terbang)',
 };
 const NAMA_WAKTU: Record<string, string> = {pagi: '🌅 Pagi', siang: '☀️ Siang', sore: '🌇 Sore', senja: '🌆 Senja (matahari terbenam)', malam: '🌙 Malam'};
