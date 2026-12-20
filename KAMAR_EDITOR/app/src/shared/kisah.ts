@@ -114,8 +114,44 @@ export function sabaOtomatis(a: Adegan, desain: Record<string, DesainKarakter>):
   return b;
 }
 
+// ───────── Nabi Yunus: terjun ke laut, setengah badan di air, ditelan ikan paus ─────────
+const RE_LAUT = {
+  cebur: /(menyentuh (permukaan )?air|tercebur|terjun ke|terjun dari|melompat ke (laut|air|dalam laut)|melompat dari kapal|menceburkan diri|dilempar(kan)? ke (laut|air|tengah laut)|terlempar ke laut|jatuh ke (laut|air)|dibuang ke laut|ditenggelamkan|dilemparkan dari kapal|terapung|timbul tenggelam)/,
+  paus: /(ikan paus|\bpaus\b|ikan (yang )?(sangat )?(besar|raksasa|nun)|\bnun\b)/,
+  telan: /(menelan|ditelan|telan|melahap|dilahap|disambar|menyambar)/,
+  dalam: /(dalam perut|perut ikan|perut paus|di dasar laut)/,
+};
+export function lautOtomatis(a: Adegan, desain: Record<string, DesainKarakter>): Adegan {
+  const s = (a.narasi ?? '').toLowerCase();
+  const cebur = RE_LAUT.cebur.test(s);
+  const paus = RE_LAUT.paus.test(s);
+  const telan = paus && RE_LAUT.telan.test(s);
+  if (RE_LAUT.dalam.test(s) && !cebur && !telan) return a;
+  if (!cebur && !paus) return a;
+  if (!cebur && !telan && !['pantai', 'laut'].includes(a.latar)) return a;
+  const b: Adegan = {...a, karakter: a.karakter.map((k) => ({...k})), properti: [...(a.properti ?? [])]};
+  if (cebur || telan) {
+    const nama = (id: string) => desain[id]?.nama ?? '';
+    let tokoh = b.karakter.find((k) => /yunus|dzun ?nun|zun ?nun/i.test(nama(k.id))) ?? b.karakter.find((k) => k.id !== 'narator');
+    if (!tokoh) {
+      const id = Object.keys(desain).find((x) => /yunus/i.test(nama(x)));
+      if (id) tokoh = {id, x: 0.3, y: 0.88, ekspresi: 'takut', aksi: 'tercebur'} as KarakterDiAdegan;
+    }
+    b.latar = 'laut';
+    if (tokoh) {
+      Object.assign(tokoh, {aksi: 'tercebur', x: 0.3, y: 0.88, menghadap: 'kanan', masuk: 'tidak', duduk: undefined, naik: undefined, memegang: 'tidak'});
+      if (!tokoh.ekspresi || tokoh.ekspresi === 'netral' || tokoh.ekspresi === 'senang') tokoh.ekspresi = 'takut';
+      b.karakter = [tokoh];
+    }
+    if (!a.figuranManual) b.figuran = [];
+    if (!b.properti!.some((p) => p.jenis === 'kapal-layar' || p.jenis === 'kapal')) b.properti!.push({jenis: 'kapal-layar', x: 0.1, y: 0.7, skala: 0.45});
+  }
+  if (paus && !b.properti!.some((p) => p.jenis === 'paus')) b.properti!.push({jenis: 'paus', x: 0.7, y: 0.8, skala: 1});
+  return b;
+}
+
 export function kisahOtomatis(aMentah: Adegan, desain: Record<string, DesainKarakter>): Adegan {
-  const a = burungOtomatis(sabaOtomatis(aMentah, desain), desain);
+  const a = burungOtomatis(lautOtomatis(sabaOtomatis(aMentah, desain), desain), desain);
   const s = (a.narasi ?? '').toLowerCase();
   const cocok = {
     api: RE.api.test(s),

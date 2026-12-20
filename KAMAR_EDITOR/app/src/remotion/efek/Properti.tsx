@@ -8,13 +8,14 @@ import {Pendar} from './Pendar';
 import {Api} from './Api';
 import {KemahKanvas, KemahBadui, BatangDuduk} from './Kemah';
 import {Singgasana, PayungKebesaran, LapakDagang} from './Singgasana';
+import {Paus} from './Paus';
 import {Kendaraan} from './Kendaraan';
 import {KENDARAAN_PER_ID} from '../../shared/kendaraan';
 import {Berhala, DeretanBerhala} from './Berhala';
 import {Kurma, PALET} from '../latar/Latar';
 import {BerhalaHancur, BerhalaKapak, KobaranApi, Pelontar, PuingBerhala} from './Kisah';
 
-export const Properti: React.FC<{jenis: JenisProperti; t: number; saba?: boolean}> = ({jenis, t, saba}) => {
+export const Properti: React.FC<{jenis: JenisProperti; t: number; saba?: boolean; menelan?: boolean; idUnik?: string}> = ({jenis, t, saba, menelan, idUnik}) => {
   switch (jenis) {
     case 'pedang-batu':
       return (
@@ -81,6 +82,8 @@ export const Properti: React.FC<{jenis: JenisProperti; t: number; saba?: boolean
           <Singgasana t={t} saba={saba} />
         </g>
       );
+    case 'paus':
+      return <Paus t={t} menelan={menelan} id={idUnik ?? 'paus'} />;
     case 'singgasana-balqis':
       return (
         <g transform="scale(1.55)">

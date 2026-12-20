@@ -23,7 +23,7 @@ export interface StatePekerjaan {
   status: 'jalan' | 'selesai' | 'gagal';
 }
 
-const WARNA_LATAR: Record<string, string> = {desa: '#5f9c4a', gua: '#5b4f86', 'hutan-bambu': '#3f7d55', puncak: '#b0705a', istana: '#c9a441', pantai: '#3f8fc0', padang: '#b8a050', candi: '#8a8478', 'hutan-tropis': '#2f7a3a', pegunungan: '#5a7a8a', kota: '#7a88a8', sawah: '#8ccf4a', sungai: '#4aa0c8', pasar: '#d9a441', rumah: '#9a6a40', kuburan: '#4a4a5a', gurun: '#e8c080', salju: '#dfe8f4', 'kota-arab': '#c89a62', kabah: '#2a2a2a', 'istana-arab': '#8a1f24', perkemahan: '#d9822b', 'kemah-gurun': '#4a3a2e', langit: '#7cc0ee', 'negeri-saba': '#6aa048', 'istana-saba': '#127a54', 'istana-kaca': '#5fb8e0'};
+const WARNA_LATAR: Record<string, string> = {desa: '#5f9c4a', gua: '#5b4f86', 'hutan-bambu': '#3f7d55', puncak: '#b0705a', istana: '#c9a441', pantai: '#3f8fc0', padang: '#b8a050', candi: '#8a8478', 'hutan-tropis': '#2f7a3a', pegunungan: '#5a7a8a', kota: '#7a88a8', sawah: '#8ccf4a', sungai: '#4aa0c8', pasar: '#d9a441', rumah: '#9a6a40', kuburan: '#4a4a5a', gurun: '#e8c080', salju: '#dfe8f4', 'kota-arab': '#c89a62', kabah: '#2a2a2a', 'istana-arab': '#8a1f24', perkemahan: '#d9822b', 'kemah-gurun': '#4a3a2e', langit: '#7cc0ee', 'negeri-saba': '#6aa048', 'istana-saba': '#127a54', 'istana-kaca': '#5fb8e0', laut: '#24709f'};
 const LABEL_STATUS: Record<string, string> = {ok: 'Suara siap', pratinjau: 'Belum bersuara (pratinjau)', usang: 'Narasi berubah — perlu generate ulang', belum: 'Belum ada suara'};
 
 export const App: React.FC = () => {

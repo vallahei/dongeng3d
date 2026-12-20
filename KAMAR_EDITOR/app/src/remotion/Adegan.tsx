@@ -10,6 +10,7 @@ import {Partikel} from './efek/Partikel';
 import {LapisanCuaca} from './efek/Cuaca';
 import {Properti} from './efek/Properti';
 import {Singgasana, Kursi} from './efek/Singgasana';
+import {PAUS, Cipratan} from './efek/Paus';
 import {pilihFiguran, dudukOtomatis, dudukManual, tataFiguran} from '../shared/figuran';
 import {alatOtomatis} from '../shared/alat';
 import {kendaraanOtomatis, KENDARAAN_PER_ID, PINGGUL_DUDUK} from '../shared/kendaraan';
@@ -130,7 +131,7 @@ export const AdeganView: React.FC<{
     const s = p.skala ?? 1;
     return (
       <g key={`p${p.i}`} transform={`translate(${p.x * W} ${(p.y ?? 0.8) * H}) scale(${p.balik ? -s : s} ${s})`}>
-        <Properti jenis={p.jenis} t={t} saba={a.latar === 'istana-saba' || /(singgasana|takhta|tahta) (sang )?(ratu )?(balqis|bilqis|saba)/i.test(a.narasi ?? '')} />
+        <Properti jenis={p.jenis} t={t} saba={a.latar === 'istana-saba' || /(singgasana|takhta|tahta) (sang )?(ratu )?(balqis|bilqis|saba)/i.test(a.narasi ?? '')} menelan={a.karakter.some((k) => k.aksi === 'tercebur')} idUnik={`${a.id}-p${p.i}`} />
       </g>
     );
   };
@@ -290,6 +291,29 @@ export const AdeganView: React.FC<{
                 sTerbang = s;
               }
             }
+            let cebur: number | undefined;
+            if (k.aksi === 'tercebur') {
+              // melompat / terlempar dari kapal → tercebur, setengah badan di air → (bila ada paus) ditelan
+              const LOMPAT = 1;
+              const tx = x;
+              const ty = yKaki;
+              const sx = tx - 220 * balik;
+              const sy = ty - 380;
+              if (t < LOMPAT) {
+                const u = t / LOMPAT;
+                const cx = (sx + tx) / 2;
+                const cy = sy - 220;
+                x = (1 - u) * (1 - u) * sx + 2 * (1 - u) * u * cx + u * u * tx;
+                yKaki = (1 - u) * (1 - u) * sy + 2 * (1 - u) * u * cy + u * u * ty;
+                putar = (-20 + 40 * u) * balik;
+                aksi = 'melompat';
+              } else {
+                cebur = t - LOMPAT;
+                yKaki = ty + Math.sin(t * 2.3) * 8;
+              }
+              const paus = properti.find((p) => p.jenis === 'paus');
+              if (paus && t > PAUS.telan + 0.15 && Math.abs(paus.x * W - tx) < 700) return null;
+            }
             const ekspresi = k.id === a.pembicara && (!k.ekspresi || k.ekspresi === 'netral') ? infoEmosi(a.emosi)?.ekspresi ?? k.ekspresi : k.ekspresi;
             const seed = i * 7 + k.id.length;
             const kd = k.naik ? KENDARAAN_PER_ID[k.naik] : undefined;
@@ -325,7 +349,23 @@ export const AdeganView: React.FC<{
                     <Kursi />
                   </g>
                 ) : null}
-                <Karakter desain={d} ekspresi={ekspresi} aksi={aksi} t={t} mulut={mulut} senjata={k.memegang} garis={preset.garisTepi} seed={seed} duduk={k.duduk} balik={balik < 0} />
+                {cebur !== undefined ? (
+                  <>
+                    <defs>
+                      <clipPath id={`${a.id}-cebur-${i}`} clipPathUnits="userSpaceOnUse">
+                        <rect x={-700} y={-2400} width={1400} height={2400 - 172} />
+                      </clipPath>
+                    </defs>
+                    <g clipPath={`url(#${a.id}-cebur-${i})`}>
+                      <Karakter desain={d} ekspresi={ekspresi} aksi={aksi} t={t} mulut={mulut} senjata={k.memegang} garis={preset.garisTepi} seed={seed} balik={balik < 0} />
+                    </g>
+                    <g transform="translate(0 -172)">
+                      <Cipratan lebar={120} t={t} kuat={Math.max(0, 1 - cebur / 0.7)} />
+                    </g>
+                  </>
+                ) : (
+                  <Karakter desain={d} ekspresi={ekspresi} aksi={aksi} t={t} mulut={mulut} senjata={k.memegang} garis={preset.garisTepi} seed={seed} duduk={k.duduk} balik={balik < 0} />
+                )}
               </g>
             );
           })}

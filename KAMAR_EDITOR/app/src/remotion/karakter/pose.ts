@@ -206,6 +206,16 @@ export function hitungPose(aksi: Aksi, t: number, seed: number, duduk?: CaraDudu
       p.naik = 10;
       break;
     }
+    case 'tercebur': {
+      // setengah badan di air: tangan menggapai-gapai bergantian
+      const a = Math.sin(t * 5 + fase);
+      p.depan = {bahu: 120 + 35 * a, siku: 30 + 20 * a};
+      p.belakang = {bahu: -120 + 35 * a, siku: -30 + 20 * a};
+      p.badan = 4 * a;
+      p.kepala = -8 + 4 * Math.sin(t * 3 + fase);
+      p.naik = Math.sin(t * 2.3 + fase) * 6;
+      break;
+    }
     case 'jatuh': {
       const k = mudah(t / 0.5);
       p.kakiDepan = {paha: 70 * k, lutut: -100 * k};

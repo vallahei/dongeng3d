@@ -2003,6 +2003,54 @@ function IstanaKaca({p, t, k}: {p: Palet; t: number; k: Kamera; id: string}) {
 }
 
 
+// ───────────────────────── LAUT LEPAS (tengah samudra) ─────────────────────────
+function LautLepas({p, t, k, id}: {p: Palet; t: number; k: Kamera; id: string}) {
+  const badai = (p.awan ?? 0) > 0.7;
+  const amp = badai ? 1.8 : 1;
+  const laut = sesuai('#24709f', p, 0.1);
+  const lautJauh = sesuai('#3f86b4', p, 0.35);
+  const busa = sesuai('#eef8ff', p, 0.1);
+  const gelombang = (y: number, a: number, panjang: number, cepat: number, fase: number) => {
+    let d = `M -700 ${y}`;
+    for (let x = -700; x <= W + 700; x += panjang / 2) {
+      const yy = y + Math.sin((x / panjang) * Math.PI * 2 + t * cepat + fase) * a;
+      d += ` Q ${x + panjang / 4} ${yy - a * 0.9} ${x + panjang / 2} ${y + Math.sin(((x + panjang / 2) / panjang) * Math.PI * 2 + t * cepat + fase) * a}`;
+    }
+    return d;
+  };
+  return (
+    <g>
+      <Lapisan d={0.05} k={k}>
+        <Langit p={p} t={t} id={id} />
+      </Lapisan>
+      <Lapisan d={0.15} k={k}>
+        <rect x={-700} y={1000} width={W + 1400} height={H} fill={lautJauh} />
+        {p.bulan ? <rect x={680} y={1000} width={200} height={700} fill="#f7f3d6" opacity={0.1} /> : null}
+        {Array.from({length: 14}).map((_, i) => (
+          <path key={i} d={`M ${-600 + ((i * 197 + t * 25) % 2400)} ${1030 + (i % 5) * 40} q 24 -10 48 0`} stroke={nada(lautJauh, 0.3)} strokeWidth={4} fill="none" strokeLinecap="round" />
+        ))}
+      </Lapisan>
+      <Lapisan d={0.35} k={k}>
+        <path d={`${gelombang(1200, 26 * amp, 380, 1.3, 0)} L ${W + 700} ${H + 600} L -700 ${H + 600} Z`} fill={nada(laut, 0.12)} />
+        <path d={gelombang(1200, 26 * amp, 380, 1.3, 0)} fill="none" stroke={busa} strokeWidth={5} opacity={0.5} />
+      </Lapisan>
+      <Lapisan d={0.6} k={k}>
+        <path d={`${gelombang(1330, 38 * amp, 460, 1.6, 1.3)} L ${W + 700} ${H + 600} L -700 ${H + 600} Z`} fill={nada(laut, 0.04)} />
+        <path d={gelombang(1330, 38 * amp, 460, 1.6, 1.3)} fill="none" stroke={busa} strokeWidth={7} opacity={0.6} />
+      </Lapisan>
+      <Lapisan d={1} k={k}>
+        <path d={`${gelombang(1460, 30 * amp, 520, 1.9, 2.1)} L ${W + 700} ${H + 600} L -700 ${H + 600} Z`} fill={laut} />
+        <path d={gelombang(1460, 30 * amp, 520, 1.9, 2.1)} fill="none" stroke={busa} strokeWidth={8} opacity={0.7} />
+        <rect x={-700} y={1720} width={W + 1400} height={H} fill={nada(laut, -0.12)} opacity={0.6} />
+        {Array.from({length: 10}).map((_, i) => (
+          <path key={i} d={`M ${-500 + ((i * 263 + t * 60) % 2200)} ${1560 + (i % 4) * 80} q 30 -12 60 0 t 60 0`} stroke={busa} strokeWidth={5} fill="none" opacity={0.45} strokeLinecap="round" />
+        ))}
+      </Lapisan>
+    </g>
+  );
+}
+
+
 // ───────────────────────── PERKEMAHAN ─────────────────────────
 /** Api unggun lengkap: lingkar batu + kayu + nyala + pendar di tanah. */
 function ApiUnggun({x, y, s, t, malam, poci = false}: {x: number; y: number; s: number; t: number; malam: boolean; poci?: boolean}) {
@@ -2262,6 +2310,8 @@ export const Latar: React.FC<{jenis: JenisLatar; waktu: Waktu; cuaca?: Cuaca; t:
       return <IstanaSaba p={p} t={t} k={kamera} id={id} />;
     case 'istana-kaca':
       return <IstanaKaca p={p} t={t} k={kamera} id={id} />;
+    case 'laut':
+      return <LautLepas p={p} t={t} k={kamera} id={id} />;
     case 'desa':
     default:
       return <Desa p={p} t={t} k={kamera} id={id} />;

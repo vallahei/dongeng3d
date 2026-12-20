@@ -463,3 +463,10 @@ Di timeline, pilih adegan lalu klik **⧉ Duplikat**: salinan persis (narasi, su
 - Latar baru **Istana kaca Nabi Sulaiman** (`istana-kaca`): lantai kaca bening; di bawahnya sungai mengalir, ikan warna-warni berenang, rumput air bergoyang. Otomatis untuk narasi "menyangka lantainya telaga air", "mengangkat ujung gaunnya", "ini bukanlah air", "lantai kaca".
 - Narasi yang menyebut istana Balqis / pembesar Saba / negeri Saba / Ma'rib otomatis memakai latar Saba saat render. Di istana Sulaiman, Balqis berdiri sebagai tamu dan Sulaiman yang bersemayam.
 - Otomatis dari narasi: "burung hudhud terbang ke negeri Saba membawa pesan Raja Sulaiman" → latar di atas awan, hudhud terbang membawa gulungan surat di paruhnya (cukup sekali Render). Hudhud yang disebut di narasi otomatis diambil dari Pustaka bila belum jadi tokoh.
+
+### Kisah Nabi Yunus: laut lepas, tercebur & ikan paus
+- Latar baru **Laut lepas** (`laut`): tengah samudra tanpa pantai, gelombang bergulung (lebih tinggi saat badai).
+- Aksi baru **tercebur**: tokoh melompat dari kapal, tercebur, lalu setengah badannya di air (tangan menggapai, riak & cipratan).
+- Properti baru **paus**: ikan paus raksasa muncul dari laut dan menyemburkan air. Bila ada tokoh yang tercebur, paus membuka mulut lebar, menyambar, lalu menelannya (tokoh hilang).
+- Otomatis dari narasi saat Render: "menyentuh air / tercebur / terjun / dilempar ke laut" → latar laut + aksi tercebur + kapal di belakang; "ikan paus … menelannya" → ditambah paus yang menelan.
+

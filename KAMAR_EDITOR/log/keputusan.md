@@ -229,3 +229,7 @@ Keputusan yang diambil selama membangun aplikasi (tanpa bertanya ke user). Entri
 - PROPERTI += 'singgasana-balqis' (label editor: "singgasana Ratu Balqis (zamrud & berlian)").
 - LATAR += 'istana-kaca' (IstanaKaca: lantai kaca di atas sungai berikan). POLA_LATAR istana-kaca paling depan; istana-saba dipersempit (hanya "istana/takhta Balqis", "Ratu Balqis duduk/bermusyawarah…", pembesar Saba) karena adegan Balqis di istana Sulaiman sempat salah jadi istana Saba.
 - sabaOtomatis: aturan "ada tokoh Balqis → istana Saba" dihapus; tambah singgasana-balqis saat dipindahkan/dikenali; Balqis berdiri bila bersama Sulaiman/di istana kaca.
+
+## 2026-12-20 — Nabi Yunus: laut lepas, tercebur, paus
+- LATAR += 'laut' (LautLepas), AKSI += 'tercebur' (lompat 1 dtk dari belakang-atas → clip setengah badan di garis -172 + Cipratan), PROPERTI += 'paus' (efek/Paus.tsx; jadwal PAUS: muncul 0.8, buka 1.6, telan 3.0, tutup 3.35; tokoh tercebur disembunyikan setelah telan).
+- `lautOtomatis` (shared/kisah.ts) dijalankan saat render sebelum burungOtomatis.
