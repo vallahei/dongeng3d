@@ -93,6 +93,8 @@ export const api = {
   daftar: () => minta<ItemProyek[]>('/api/proyek'),
   proyek: (n: string) => minta<DataProyek>(`/api/proyek/${encodeURIComponent(n)}`),
   simpan: (n: string, sb: Storyboard) => minta<DataProyek>(`/api/proyek/${encodeURIComponent(n)}/storyboard`, {method: 'PUT', json: sb}),
+  quranProyek: (b: {surah: number; dari: number; sampai: number; qari?: string; gaya?: string; nama?: string}) => minta<{pekerjaan: string; nama: string}>('/api/quran/proyek', {method: 'POST', json: b}),
+  quranAyat: (s: number, a: number) => minta<{surah: number; ayat: number; arab: string; terjemah: string; namaSurah: string}>(`/api/quran/ayat/${s}/${a}`),
   buat: (b: {ide: string; nama?: string; gaya?: string; voice?: string; tanpaSuara?: boolean; durasi?: number}) => minta<{pekerjaan: string}>('/api/proyek', {method: 'POST', json: b}),
   suara: (n: string, ids?: string[], sfx = false) => minta<{pekerjaan: string}>(`/api/proyek/${encodeURIComponent(n)}/suara`, {method: 'POST', json: {ids, sfx}}),
   musik: (n: string) => minta<{pekerjaan: string}>(`/api/proyek/${encodeURIComponent(n)}/musik`, {method: 'POST', json: {}}),

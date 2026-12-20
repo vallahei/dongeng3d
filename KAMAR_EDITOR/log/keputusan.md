@@ -233,3 +233,10 @@ Keputusan yang diambil selama membangun aplikasi (tanpa bertanya ke user). Entri
 ## 2026-12-20 — Nabi Yunus: laut lepas, tercebur, paus
 - LATAR += 'laut' (LautLepas), AKSI += 'tercebur' (lompat 1 dtk dari belakang-atas → clip setengah badan di garis -172 + Cipratan), PROPERTI += 'paus' (efek/Paus.tsx; jadwal PAUS: muncul 0.8, buka 1.6, telan 3.0, tutup 3.35; tokoh tercebur disembunyikan setelah telan).
 - `lautOtomatis` (shared/kisah.ts) dijalankan saat render sebelum burungOtomatis.
+
+## 2026-12-20 — Lantunan ayat Al-Qur'an
+- Permintaan pengguna: animasi disandingkan dengan lantunan ayat suci. Pengecualian sadar dari aturan "suara hanya dari ElevenLabs": ayat Al-Qur'an TIDAK dibacakan suara AI, melainkan murattal qari asli (everyayah.com, gratis). Teks Arab Utsmani + terjemahan Kemenag dari api.alquran.cloud (gratis). Cache di cache/quran/.
+- Adegan.ayat {surah, ayat, arab, terjemah}; Storyboard.qari. generateSuara: adegan ayat → unduh murattal (bukan TTS), hash = hashAyat(surah, ayat, qari). susunProps: kata [] + info.ayat; musikGain dipaksa 0 (dengan redaman halus) selama adegan ayat.
+- Tampilan: remotion/SubtitleAyat.tsx (Arab RTL font Amiri via @fontsource/amiri, terjemahan dipotong bergantian, label QS). SRT berisi terjemahan.
+- Proyek ayat: POST /api/quran/proyek → storyboardAyat (satu adegan per ayat, tanpa tokoh, latar alam dari terjemahan, musik 0, tanpa SFX). Basmalah di awal ayat 1 (edisi quran-uthmani) dipisahkan agar teks cocok dengan rekaman.
+- MULAI.bat memasang ulang paket bila @fontsource/amiri belum ada.

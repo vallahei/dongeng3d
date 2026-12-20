@@ -193,8 +193,18 @@ export interface SuaraAdegan {
   perkiraan?: boolean; // true = belum ada audio asli (mode pratinjau tanpa suara)
 }
 
+/** Ayat Al-Qur'an yang dilantunkan pada adegan (murattal qari asli menggantikan narasi TTS). */
+export interface AyatAdegan {
+  surah: number; // 1..114
+  ayat: number;
+  arab?: string; // teks Arab (rasm Utsmani)
+  terjemah?: string; // terjemahan Indonesia (Kemenag)
+}
+
 export interface Adegan {
   id: string;
+  /** Diisi = adegan ini melantunkan ayat Al-Qur'an (bukan narasi TTS). */
+  ayat?: AyatAdegan;
   narasi: string;
   pembicara: string; // 'narator' atau id karakter
   voiceId?: string; // override voice untuk adegan ini
@@ -259,6 +269,8 @@ export interface Storyboard {
   thumbnail: {adegan: number; teks?: string};
   /** Teks layar pemikat di 3 detik pertama (kosong = hanya judul, seperti proyek lama). */
   hook?: string;
+  /** Qari untuk adegan ayat Al-Qur'an (id folder everyayah.com, lihat shared/quran.ts). */
+  qari?: string;
   adegan: Adegan[];
 }
 
@@ -276,6 +288,7 @@ export type PropsVideo = {
     amplitudo: number[]; // per frame (relatif awal audio), 0..1
     kata: KataWaktu[];
     sfx: Array<{src: string; mulaiFrame: number; volume: number}>;
+    ayat?: {arab: string; terjemah: string; label: string};
   }>;
   musikSrc?: string;
   musikGain: number[]; // per frame seluruh video (sudah termasuk ducking)

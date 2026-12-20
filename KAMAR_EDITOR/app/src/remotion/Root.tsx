@@ -1,6 +1,8 @@
 import React from 'react';
 import {Composition, type CalculateMetadataFunction} from 'remotion';
 import '@fontsource/baloo-2/800.css';
+import '@fontsource/amiri/400.css';
+import '@fontsource/amiri/700.css';
 import type {PropsVideo} from '../shared/tipe';
 import {VideoCerita, Thumbnail} from './VideoCerita';
 import {propsDemo} from './demo';

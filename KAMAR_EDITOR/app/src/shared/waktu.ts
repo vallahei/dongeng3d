@@ -1,5 +1,6 @@
 // Perhitungan waktu yang dipakai bersama oleh pipeline & dashboard.
 import type {KataWaktu, PropsVideo, Storyboard, DesainKarakter} from './tipe';
+import {labelAyat, perkiraanDurasiAyat} from './quran';
 
 /** Perkiraan waktu kata (dipakai bila audio ElevenLabs belum ada → mode pratinjau tanpa suara). */
 export function perkiraanKata(teks: string, kecepatan = 1): KataWaktu[] {
@@ -51,8 +52,9 @@ export function susunProps(m: MasukanProps): PropsVideo {
   const url = (rel: string) => `${m.baseUrl}/${rel.split('/').map(encodeURIComponent).join('/')}`;
   let mulai = 0;
   const adegan: PropsVideo['adegan'] = sb.adegan.map((a, i) => {
-    const kata = a.suara?.kata?.length ? a.suara.kata : perkiraanKata(a.narasi, sb.setelanSuara.speed);
-    const durasiSuara = a.suara?.durasi ?? (kata.length ? kata[kata.length - 1].akhir : 0);
+    // Adegan ayat: tanpa subtitle per kata (ditampilkan teks Arab + terjemahan), lama = murattal.
+    const kata = a.ayat ? [] : a.suara?.kata?.length ? a.suara.kata : perkiraanKata(a.narasi, sb.setelanSuara.speed);
+    const durasiSuara = a.ayat ? (a.suara?.durasi ?? perkiraanDurasiAyat(a.ayat.arab)) + 0.6 : a.suara?.durasi ?? (kata.length ? kata[kata.length - 1].akhir : 0);
     // Adegan hook: beri ruang untuk desir + dentuman pembuka sebelum kata pertama.
     const offset = Math.round((i === 0 && sb.hook ? JEDA_HOOK : JEDA_AWAL) * fps);
     const durasiFrame = Math.max(Math.round(DURASI_MIN * fps), offset + Math.ceil(durasiSuara * fps) + Math.round((JEDA_AKHIR + (a.durasiTambahan ?? 0)) * fps));
@@ -68,6 +70,7 @@ export function susunProps(m: MasukanProps): PropsVideo {
       sfx: (a.sfx ?? [])
         .filter((s) => s.file)
         .map((s) => ({src: url(s.file!), mulaiFrame: Math.round((s.pada ?? 0) * fps), volume: s.volume ?? 0.8})),
+      ayat: a.ayat ? {arab: a.ayat.arab ?? '', terjemah: a.ayat.terjemah || a.narasi, label: labelAyat(a.ayat.surah, a.ayat.ayat)} : undefined,
     };
     mulai += durasiFrame;
     return info;
@@ -82,6 +85,9 @@ export function susunProps(m: MasukanProps): PropsVideo {
       if (g < total && info.amplitudo[i] > 0.06) target[g] = 1;
     }
   }
+  // Saat ayat Al-Qur'an dilantunkan musik dibungkam penuh (adab mendengarkan tilawah).
+  const hening = new Array(total).fill(false);
+  for (const info of adegan) if (info.ayat) for (let f = info.mulaiFrame; f < Math.min(total, info.mulaiFrame + info.durasiFrame); f++) hening[f] = true;
   const env = new Array(total).fill(0);
   let e = 0;
   for (let f = 0; f < total; f++) {
@@ -90,10 +96,13 @@ export function susunProps(m: MasukanProps): PropsVideo {
     e = depan > e ? Math.min(1, e + 0.25) : Math.max(0, e - 0.05);
     env[f] = e;
   }
+  let senyap = 0;
+  const redam = hening.map((h) => (senyap = h ? Math.min(1, senyap + 0.08) : Math.max(0, senyap - 0.04)));
   const musikGain = env.map((v, f) => {
+    if (redam[f] >= 1) return 0;
     const fadeIn = Math.min(1, f / (fps * 1.5));
     const fadeOut = Math.min(1, (total - f) / (fps * 2));
-    return Math.round(dasar * (1 - sb.musik.ducking * v) * fadeIn * fadeOut * 1000) / 1000;
+    return Math.round(dasar * (1 - sb.musik.ducking * v) * (1 - redam[f]) * fadeIn * fadeOut * 1000) / 1000;
   });
   return {
     storyboard: sb,

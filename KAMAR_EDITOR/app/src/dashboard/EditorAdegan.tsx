@@ -8,6 +8,79 @@ import {kisahOtomatis} from '../shared/kisah';
 import {JUMLAH_BAWAAN, NAMA_FIGURAN, dudukOtomatis, pilihFiguran, ringkasFiguran} from '../shared/figuran';
 import type {Meta, StatusSuara, Voice} from './api';
 import {GambarTokoh, GantiTokoh, PilihTokoh, usePustaka} from './PilihTokoh';
+import {api} from './api';
+import {QARI, QARI_BAWAAN, SURAH, labelAyat} from '../shared/quran';
+
+/** Pasang ayat Al-Qur'an pada adegan: murattal qari asli + teks Arab & terjemahan di layar. */
+const BagianAyat: React.FC<{a: Adegan; sb: Storyboard; ubah: (fn: (a: Adegan) => Adegan) => void; ubahSb: (fn: (s: Storyboard) => Storyboard) => void}> = ({a, sb, ubah, ubahSb}) => {
+  const [surah, setSurah] = React.useState(a.ayat?.surah ?? 1);
+  const [ayat, setAyat] = React.useState(a.ayat?.ayat ?? 1);
+  const [proses, setProses] = React.useState(false);
+  const [galat, setGalat] = React.useState('');
+  const pasang = async () => {
+    setProses(true);
+    setGalat('');
+    try {
+      const t = await api.quranAyat(surah, ayat);
+      ubah((x) => ({...x, ayat: {surah, ayat, arab: t.arab, terjemah: t.terjemah}, narasi: t.terjemah, suara: undefined}));
+    } catch (e) {
+      setGalat(e instanceof Error ? e.message : String(e));
+    } finally {
+      setProses(false);
+    }
+  };
+  const maks = SURAH[surah - 1]?.ayat ?? 1;
+  return (
+    <details className="bagian-ayat" open={Boolean(a.ayat)}>
+      <summary>📖 Ayat Al-Qur'an {a.ayat ? `— ${labelAyat(a.ayat.surah, a.ayat.ayat)}` : '(opsional)'}</summary>
+      {a.ayat?.arab ? (
+        <p dir="rtl" lang="ar" style={{fontFamily: "'Amiri','Traditional Arabic','Segoe UI',serif", fontSize: 24, lineHeight: 1.8, margin: '6px 0'}}>
+          {a.ayat.arab}
+        </p>
+      ) : null}
+      <div className="dua">
+        <label>
+          Surah
+          <select value={surah} onChange={(e) => (setSurah(Number(e.target.value)), setAyat(1))}>
+            {SURAH.map((s) => (
+              <option key={s.nomor} value={s.nomor}>
+                {s.nomor}. {s.nama}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Ayat (1–{maks})
+          <input type="number" min={1} max={maks} value={ayat} onChange={(e) => setAyat(Math.max(1, Math.min(maks, Number(e.target.value) || 1)))} />
+        </label>
+      </div>
+      <label>
+        Qari (untuk semua adegan ayat di video ini)
+        <select value={sb.qari ?? QARI_BAWAAN} onChange={(e) => ubahSb((s) => ({...s, qari: e.target.value}))}>
+          {QARI.map((q) => (
+            <option key={q.id} value={q.id}>
+              {q.nama}
+            </option>
+          ))}
+        </select>
+      </label>
+      <div className="tombol-baris" style={{justifyContent: 'flex-start'}}>
+        <button className="tombol kecil utama" disabled={proses} onClick={pasang}>
+          {proses ? 'Mengambil ayat…' : a.ayat ? '↻ Ganti ayat' : '📖 Pasang ayat'}
+        </button>
+        {a.ayat ? (
+          <button className="tombol kecil" onClick={() => ubah((x) => ({...x, ayat: undefined, suara: undefined}))}>
+            Lepas ayat (kembali ke narasi biasa)
+          </button>
+        ) : null}
+      </div>
+      {galat ? <p className="catatan" style={{color: '#e66'}}>{galat}</p> : null}
+      <p className="catatan">
+        Adegan berayat dilantunkan murattal qari asli (bukan suara AI, tidak memakai kredit ElevenLabs); layar menampilkan teks Arab, terjemahan, dan nama surah. Musik otomatis senyap saat ayat dibaca. Setelah memasang ayat klik “Unduh Murattal”.
+      </p>
+    </details>
+  );
+};
 
 const LABEL: Record<string, string> = {
   ok: '✔ Suara siap & sinkron',
@@ -82,14 +155,15 @@ export const EditorAdegan: React.FC<{
   return (
     <div className="editor">
       <h3>Adegan {nomor}</h3>
+      <BagianAyat a={a} sb={sb} ubah={ubah} ubahSb={ubahSb} />
       <label>
-        Narasi / dialog
-        <textarea rows={4} value={a.narasi} onChange={(e) => set('narasi', e.target.value)} />
+        {a.ayat ? 'Terjemahan ayat (tampil di layar)' : 'Narasi / dialog'}
+        <textarea rows={4} value={a.narasi} onChange={(e) => (a.ayat ? ubah((x) => ({...x, narasi: e.target.value, ayat: x.ayat ? {...x.ayat, terjemah: e.target.value} : x.ayat})) : set('narasi', e.target.value))} />
       </label>
       <div className={`status-suara ${status}`}>
         <span>{LABEL[status]}</span>
-        <button className="tombol kecil utama" disabled={sibuk || status === 'ok' || !a.narasi.trim()} onClick={generateSuara} title="Hanya adegan ini yang dikirim ke ElevenLabs">
-          🎙 Generate Ulang Suara ({a.narasi.trim().length} karakter)
+        <button className="tombol kecil utama" disabled={sibuk || status === 'ok' || (!a.narasi.trim() && !a.ayat)} onClick={generateSuara} title="Hanya adegan ini yang dikirim ke ElevenLabs">
+          {a.ayat ? '📖 Unduh Murattal (gratis)' : `🎙 Generate Ulang Suara (${a.narasi.trim().length} karakter)`}
         </button>
       </div>
       <div className="dua">

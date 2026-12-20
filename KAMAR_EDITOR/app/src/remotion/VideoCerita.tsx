@@ -5,6 +5,7 @@ import type {PropsVideo} from '../shared/tipe';
 import {ambilPreset, type PresetGaya} from '../shared/preset';
 import {AdeganView} from './Adegan';
 import {Subtitle} from './Subtitle';
+import {SubtitleAyat} from './SubtitleAyat';
 
 /** Tunggu font subtitle selesai dimuat agar frame pertama tidak memakai font cadangan. */
 export function useFontSiap(font: string) {
@@ -18,7 +19,7 @@ export function useFontSiap(font: string) {
         continueRender(h);
       }
     };
-    Promise.all([document.fonts.load(`800 60px "${font}"`), document.fonts.ready]).then(lanjut, lanjut);
+    Promise.all([document.fonts.load(`800 60px "${font}"`), document.fonts.load('400 60px "Amiri"', 'بِسْمِ ٱللَّهِ'), document.fonts.ready]).then(lanjut, lanjut);
     const batas = setTimeout(lanjut, 4000);
     return () => clearTimeout(batas);
   }, [h, font]);
@@ -177,7 +178,13 @@ export const VideoCerita: React.FC<PropsVideo> = (props) => {
         );
       })}
       <Grading preset={preset} frame={frame} />
-      {aktif >= 0 ? (
+      {aktif >= 0 && props.adegan[aktif].ayat ? (
+        <SubtitleAyat
+          {...props.adegan[aktif].ayat!}
+          t={(frame - props.adegan[aktif].mulaiFrame - props.adegan[aktif].offsetAudioFrame) / fps}
+          durasi={(props.adegan[aktif].durasiFrame - props.adegan[aktif].offsetAudioFrame) / fps - 0.5}
+        />
+      ) : aktif >= 0 ? (
         <Subtitle
           kata={props.adegan[aktif].kata}
           t={(frame - props.adegan[aktif].mulaiFrame - props.adegan[aktif].offsetAudioFrame) / fps}

@@ -470,3 +470,10 @@ Di timeline, pilih adegan lalu klik **⧉ Duplikat**: salinan persis (narasi, su
 - Properti baru **paus**: ikan paus raksasa muncul dari laut dan menyemburkan air. Bila ada tokoh yang tercebur, paus membuka mulut lebar, menyambar, lalu menelannya (tokoh hilang).
 - Otomatis dari narasi saat Render: "menyentuh air / tercebur / terjun / dilempar ke laut" → latar laut + aksi tercebur + kapal di belakang; "ikan paus … menelannya" → ditambah paus yang menelan.
 
+
+### 📖 Lantunan ayat suci Al-Qur'an
+- **Video ayat baru:** klik **+ Buat Video Baru → 📖 Lantunan ayat Al-Qur'an**, pilih surah, ayat dari–sampai (maks 60 ayat), dan qari (Mishary Alafasy, Abdul Basit, Al-Husary, Al-Minshawi, As-Sudais, Maher Al-Muaiqly, Saad Al-Ghamdi).
+- Tiap ayat = satu adegan: **murattal qari asli** (bukan suara AI, tidak memakai kredit ElevenLabs) + **teks Arab** (rasm Utsmani) + **terjemahan Kemenag** + label "QS. Surah : ayat". Latar alam yang tenang dipilih dari isi terjemahan (malam/bintang → langit, laut/kapal → laut, surga/sungai → sungai, Ka'bah → Ka'bah, dst.), tanpa tokoh.
+- **Musik otomatis senyap** selama ayat dilantunkan.
+- **Menyisipkan ayat ke video cerita:** di Editor Adegan buka **📖 Ayat Al-Qur'an**, pilih surah & ayat → **Pasang ayat** → **Unduh Murattal**. Lepas ayat = kembali ke narasi biasa.
+- Teks & rekaman diunduh dari api.alquran.cloud dan everyayah.com (perlu internet sekali), lalu disimpan di `cache/quran/` sehingga ayat yang sama tidak diunduh lagi.

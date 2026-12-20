@@ -18,6 +18,8 @@ import {castingSuara} from './castingSuara';
 import {renderProyek} from './render';
 import {ambilPreset} from '../shared/preset';
 import {perkiraanKata} from '../shared/waktu';
+import {hashAyat, perkiraanDurasiAyat} from '../shared/quran';
+import {ambilAyat, unduhMurattal} from './quran';
 import type {Adegan, DesainKarakter, JenisLatar, Storyboard, Waktu} from '../shared/tipe';
 
 export type Log = (pesan: string, jenis?: 'info' | 'ok' | 'peringatan' | 'error' | 'progres') => void;
@@ -66,6 +68,7 @@ export interface HasilSuara {
 }
 
 function suaraPerkiraan(sb: Storyboard, a: Adegan, hash: string): NonNullable<Adegan['suara']> {
+  if (a.ayat) return {durasi: perkiraanDurasiAyat(a.ayat.arab), hash, kata: [], perkiraan: true};
   const kata = perkiraanKata(a.narasi, sb.setelanSuara.speed);
   return {durasi: kata.length ? kata[kata.length - 1].akhir : 0, hash, kata, perkiraan: true};
 }
@@ -88,7 +91,36 @@ export async function generateSuara(nama: string, opsi: {ids?: string[]; tanpaSu
   let karakter = 0;
   let pratinjau = 0;
 
-  const target = sb.adegan.filter((a) => (!opsi.ids || opsi.ids.includes(a.id)) && a.narasi.trim());
+  // Adegan ayat Al-Qur'an → murattal qari asli (diunduh, bukan TTS).
+  const ayatTarget = sb.adegan.filter((a) => a.ayat && (!opsi.ids || opsi.ids.includes(a.id)));
+  for (const [i, a] of ayatTarget.entries()) {
+    const ay = a.ayat!;
+    const hash = hashAyat(ay.surah, ay.ayat, sb.qari);
+    if (a.suara && a.suara.hash === hash && !a.suara.perkiraan && a.suara.file && fs.existsSync(path.join(dir, a.suara.file)) && ay.arab) continue;
+    try {
+      if (!ay.arab || !ay.terjemah) {
+        const t = await ambilAyat(ay.surah, ay.ayat);
+        ay.arab = ay.arab || t.arab;
+        ay.terjemah = ay.terjemah || t.terjemah;
+        if (!a.narasi.trim()) a.narasi = t.terjemah;
+      }
+      log(`Murattal ${i + 1}/${ayatTarget.length} (${a.id}, QS ${ay.surah}:${ay.ayat})`, 'progres');
+      const src = await unduhMurattal(ay.surah, ay.ayat, sb.qari);
+      const file = `suara/${a.id}.mp3`;
+      fs.copyFileSync(src, path.join(dir, file));
+      const durasi = await durasiAudio(path.join(dir, file));
+      amplitudo[a.id] = await amplitudoPerFrame(path.join(dir, file), sb.fps);
+      a.suara = {file, durasi, hash, kata: []};
+    } catch (e) {
+      logError(`murattal ${nama}/${a.id}`, e);
+      catatan.push(`Adegan ${a.id}: murattal QS ${ay.surah}:${ay.ayat} belum bisa diunduh — ${e instanceof Error ? e.message : e}`);
+      a.suara = suaraPerkiraan(sb, a, hash);
+      delete amplitudo[a.id];
+    }
+  }
+  if (ayatTarget.length) process.stdout.write?.('\n');
+
+  const target = sb.adegan.filter((a) => !a.ayat && (!opsi.ids || opsi.ids.includes(a.id)) && a.narasi.trim());
   const rencana = target.map((a) => {
     const voice = voiceAdegan(sb, a, desain);
     const setelan = setelanTTS(sb, a);
@@ -277,7 +309,7 @@ export async function buatVideo(o: OpsiBuat): Promise<Laporan> {
     }
     fs.writeFileSync(path.join(dir, 'naskah.md'), hasil.naskah);
     simpanStoryboard(nama, hasil.storyboard);
-    log(`Naskah (${o.storyboardAwal ? 'dari Penulis Naskah' : hasil.sumber === 'claude' ? 'ditulis Claude' : hasil.sumber === 'gemini' ? 'ditulis Gemini' : hasil.sumber === 'gratis' ? 'ditulis AI gratis' : 'penulis lokal'}): ${hasil.storyboard.adegan.length} adegan → naskah.md, storyboard.json`, 'ok');
+    log(`Naskah (${hasil.sumber === 'quran' ? "ayat Al-Qur'an" : o.storyboardAwal ? 'dari Penulis Naskah' : hasil.sumber === 'claude' ? 'ditulis Claude' : hasil.sumber === 'gemini' ? 'ditulis Gemini' : hasil.sumber === 'gratis' ? 'ditulis AI gratis' : 'penulis lokal'}): ${hasil.storyboard.adegan.length} adegan → naskah.md, storyboard.json`, 'ok');
     logKeputusan(`Proyek ${nama}: naskah ditulis oleh ${hasil.sumber}.`);
   }
   let sb = bacaStoryboard(nama);

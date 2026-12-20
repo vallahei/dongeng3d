@@ -27,6 +27,8 @@ import {bacaNaskah, daftarNaskah, amankanNaskahProyek, hapusNaskah, naskahKeStor
 import {naskahKeMarkdown, naskahKeTeks, uraiTeksNaskah, type Naskah} from '../shared/naskah';
 import {cariInspirasiDanTulis} from '../lib/inspirasi';
 import {siapkanPort} from './port';
+import {ambilAyat, storyboardAyat} from '../lib/quran';
+import {QARI, SURAH} from '../shared/quran';
 
 const PORT = Number(process.env.PORT || 3000);
 
@@ -390,6 +392,30 @@ async function main() {
     if (!b.render) log('Proyek siap. Cek di Studio Video, lalu klik Render.', 'ok');
     return laporan;
   }
+  // ───── Ayat Al-Qur'an (teks + terjemahan + murattal qari asli) ─────
+  api.get('/quran/surah', bungkus(() => ({surah: SURAH, qari: QARI})));
+  api.get('/quran/ayat/:s/:a', bungkus((req) => ambilAyat(Number(req.params.s), Number(req.params.a))));
+  api.post(
+    '/quran/proyek',
+    bungkus((req) => {
+      const b = req.body ?? {};
+      const surah = Math.round(Number(b.surah));
+      const s = SURAH[surah - 1];
+      if (!s) throw new Error('Pilih surah terlebih dahulu.');
+      const dari = Math.max(1, Math.min(s.ayat, Math.round(Number(b.dari) || 1)));
+      const sampai = Math.max(dari, Math.min(s.ayat, Math.round(Number(b.sampai) || dari)));
+      if (sampai - dari + 1 > 60) throw new Error('Maksimal 60 ayat per video. Perkecil rentang ayatnya.');
+      const judulAwal = (typeof b.nama === 'string' && b.nama.trim()) || `QS ${s.nama} ${dari === sampai ? dari : `${dari}-${sampai}`}`;
+      const nama = namaProyekBaru(judulAwal);
+      const p = mulaiPekerjaan('buat', nama, async (log) => {
+        log(`Mengambil ${sampai - dari + 1} ayat QS. ${s.nama} (${dari}–${sampai}) beserta terjemahannya…`);
+        const sb = await storyboardAyat({surah, dari, sampai, qari: b.qari, gaya: b.gaya, judul: typeof b.nama === 'string' ? b.nama : undefined});
+        const naskah = [`# ${sb.judul}`, '', ...sb.adegan.map((a) => `**${a.ayat!.surah}:${a.ayat!.ayat}** ${a.ayat!.arab}\n\n_${a.ayat!.terjemah}_\n`)].join('\n');
+        return buatVideo({ide: sb.ide, nama, tanpaSfx: true, tanpaRender: !b.render, storyboardAwal: {storyboard: sb, naskah, sumber: 'quran'}, log});
+      });
+      return {pekerjaan: p.id, nama};
+    }),
+  );
   api.post(
     '/naskah/:id/video',
     bungkus((req) => {

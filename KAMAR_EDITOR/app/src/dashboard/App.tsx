@@ -2,6 +2,7 @@ import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {Player, type PlayerRef} from '@remotion/player';
 import {VideoCerita} from '../remotion/VideoCerita';
 import type {Adegan, Storyboard} from '../shared/tipe';
+import {QARI, QARI_BAWAAN, SURAH} from '../shared/quran';
 import {api, ikutiPekerjaan, type DataProyek, type ItemProyek, type Meta, type Status, type Voice, type PesanAliran} from './api';
 import {EditorAdegan} from './EditorAdegan';
 import {PanelSuara, PanelSubtitle, PanelPustaka, PanelRender} from './Panel';
@@ -509,6 +510,16 @@ export const App: React.FC = () => {
             setModalBaru(false);
             setMode('naskah');
           }}
+          mulaiQuran={(b) => {
+            setModalBaru(false);
+            jalankan(() => api.quranProyek(b), 'buat', async (p) => {
+              await muatDaftar();
+              if (p.tipe === 'selesai') {
+                const l = p.hasil as {nama?: string};
+                if (l?.nama) setAktif(l.nama);
+              }
+            });
+          }}
           mulai={(b) => {
             setModalBaru(false);
             jalankan(() => api.buat(b), 'buat', async (p) => {
@@ -577,7 +588,13 @@ const ModalBaru: React.FC<{
   tutup: () => void;
   keNaskah: () => void;
   mulai: (b: {ide: string; nama?: string; gaya?: string; voice?: string; tanpaSuara?: boolean; durasi?: number}) => void;
-}> = ({meta, voices, status, tutup, keNaskah, mulai}) => {
+  mulaiQuran: (b: {surah: number; dari: number; sampai: number; qari?: string; gaya?: string; nama?: string}) => void;
+}> = ({meta, voices, status, tutup, keNaskah, mulai, mulaiQuran}) => {
+  const [jenis, setJenis] = useState<'cerita' | 'quran'>('cerita');
+  const [surah, setSurah] = useState(1);
+  const [dari, setDari] = useState(1);
+  const [sampai, setSampai] = useState(7);
+  const [qari, setQari] = useState(QARI_BAWAAN);
   const [ide, setIde] = useState('');
   const [nama, setNama] = useState('');
   const [gaya, setGaya] = useState('');
@@ -589,6 +606,90 @@ const ModalBaru: React.FC<{
     <div className="latar-modal" onClick={tutup}>
       <div className="modal" onClick={(e) => e.stopPropagation()}>
         <h2>Buat Video Baru</h2>
+        <div className="tombol-baris" style={{justifyContent: 'flex-start', marginBottom: 8}}>
+          <button className={`tombol ${jenis === 'cerita' ? 'utama' : ''}`} onClick={() => setJenis('cerita')}>
+            🎬 Dari ide cerita
+          </button>
+          <button className={`tombol ${jenis === 'quran' ? 'utama' : ''}`} onClick={() => setJenis('quran')}>
+            📖 Lantunan ayat Al-Qur'an
+          </button>
+        </div>
+        {jenis === 'quran' ? (
+          <>
+            <p className="catatan">
+              Tiap ayat = satu adegan: murattal <b>qari asli</b> (bukan suara AI) + teks Arab + terjemahan Kemenag, dengan pemandangan alam yang tenang (tanpa tokoh) dan tanpa musik. Teks & rekaman diunduh otomatis (perlu internet, tidak memakai kredit ElevenLabs).
+            </p>
+            <label>
+              Surah
+              <select
+                value={surah}
+                onChange={(e) => {
+                  const n = Number(e.target.value);
+                  setSurah(n);
+                  setDari(1);
+                  setSampai(Math.min(SURAH[n - 1].ayat, 10));
+                }}
+              >
+                {SURAH.map((s) => (
+                  <option key={s.nomor} value={s.nomor}>
+                    {s.nomor}. {s.nama} ({s.ayat} ayat)
+                  </option>
+                ))}
+              </select>
+            </label>
+            <div className="dua">
+              <label>
+                Dari ayat
+                <input type="number" min={1} max={SURAH[surah - 1].ayat} value={dari} onChange={(e) => {
+                  const v = Math.max(1, Math.min(SURAH[surah - 1].ayat, Number(e.target.value) || 1));
+                  setDari(v);
+                  if (sampai < v) setSampai(v);
+                }} />
+              </label>
+              <label>
+                Sampai ayat
+                <input type="number" min={dari} max={SURAH[surah - 1].ayat} value={sampai} onChange={(e) => setSampai(Math.max(dari, Math.min(SURAH[surah - 1].ayat, Number(e.target.value) || dari)))} />
+              </label>
+            </div>
+            <div className="dua">
+              <label>
+                Qari
+                <select value={qari} onChange={(e) => setQari(e.target.value)}>
+                  {QARI.map((q) => (
+                    <option key={q.id} value={q.id}>
+                      {q.nama}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                Gaya
+                <select value={gaya} onChange={(e) => setGaya(e.target.value)}>
+                  <option value="">Otomatis</option>
+                  {Object.values(meta.preset).map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.nama}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+            <label>
+              Judul / nama proyek (opsional)
+              <input value={nama} onChange={(e) => setNama(e.target.value)} placeholder={`QS. ${SURAH[surah - 1].nama} : ${dari === sampai ? dari : `${dari}–${sampai}`}`} />
+            </label>
+            <p className="catatan">{sampai - dari + 1} ayat → {sampai - dari + 1} adegan. Setiap adegan tetap bisa diubah latar, waktu, properti, atau ditambah tokoh di Editor Adegan.</p>
+            <div className="tombol-baris">
+              <button className="tombol" onClick={tutup}>
+                Batal
+              </button>
+              <button className="tombol utama" disabled={sampai - dari + 1 > 60} onClick={() => mulaiQuran({surah, dari, sampai, qari, gaya: gaya || undefined, nama: nama.trim() || undefined})}>
+                📖 Buat Video Ayat
+              </button>
+            </div>
+          </>
+        ) : (
+          <>
         <p className="catatan">
           Ingin membaca & mengatur naskahnya dulu (durasi bebas 30 detik–5 menit)?{' '}
           <a href="#naskah" onClick={(e) => (e.preventDefault(), keNaskah())}>
@@ -655,6 +756,8 @@ const ModalBaru: React.FC<{
             🎬 Jalankan Pipeline
           </button>
         </div>
+          </>
+        )}
       </div>
     </div>
   );

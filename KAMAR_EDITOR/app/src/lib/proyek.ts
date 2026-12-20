@@ -1,5 +1,6 @@
 // Operasi proyek: baca/tulis storyboard, desain karakter, props render, subtitle .srt.
 import fs from 'node:fs';
+import {hashAyat, potongTerjemah} from '../shared/quran';
 import path from 'node:path';
 import {PROYEK, PUSTAKA, bacaJson, folderProyek, tulisJson, pastikan} from './jalur';
 import type {DesainKarakter, KataWaktu, PropsVideo, Storyboard} from '../shared/tipe';
@@ -118,7 +119,7 @@ export function statusSuara(sb: Storyboard, nama?: string): Record<string, 'ok' 
   // Desain proyek (aset/karakter) didahulukan — sama dengan yang dipakai saat membuat suara.
   const desain = nama ? bacaDesain(nama, idKarakterDipakai(sb)) : undefined;
   for (const a of sb.adegan) {
-    const h = hashTTS(a.narasi, voiceAdegan(sb, a, desain), setelanTTS(sb, a));
+    const h = a.ayat ? hashAyat(a.ayat.surah, a.ayat.ayat, sb.qari) : hashTTS(a.narasi, voiceAdegan(sb, a, desain), setelanTTS(sb, a));
     if (!a.suara) hasil[a.id] = 'belum';
     else if (a.suara.hash !== h) hasil[a.id] = 'usang';
     else if (a.suara.perkiraan) hasil[a.id] = 'pratinjau';
@@ -168,6 +169,13 @@ export function eksporSubtitle(nama: string): {srt: string; json: string} {
   let no = 1;
   props.adegan.forEach((info) => {
     const dasar = (info.mulaiFrame + info.offsetAudioFrame) / fps;
+    if (info.ayat) {
+      const akhir = (info.mulaiFrame + info.durasiFrame) / fps;
+      const bagian = potongTerjemah(info.ayat.terjemah);
+      const panjang = (akhir - dasar) / Math.max(1, bagian.length);
+      bagian.forEach((b, i) => baris.push(`${no++}\n${srtWaktu(dasar + i * panjang)} --> ${srtWaktu(dasar + (i + 1) * panjang - 0.05)}\n${i === 0 ? `${info.ayat!.label} — ` : ''}${b}\n`));
+      return;
+    }
     const kata = info.kata.length ? info.kata : perkiraanKata('', 1);
     for (const k of kata) semua.push({teks: k.teks, mulai: +(dasar + k.mulai).toFixed(3), akhir: +(dasar + k.akhir).toFixed(3), adegan: info.id});
     for (const p of potongKata(kata, sb.subtitle.kataPerBaris)) {

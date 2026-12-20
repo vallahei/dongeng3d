@@ -4,6 +4,22 @@ import {ALAT_PER_ID} from './alat';
 import {KENDARAAN_ID} from './tipe';
 import {AKSI, CUACA, MODE_GERAK, EKSPRESI, GERAK_KAMERA, LATAR, PARTIKEL, PERAN_FIGURAN, PROPERTI, TRANSISI, WAKTU} from './tipe';
 import {ambilPreset, PRESET_BAWAAN} from './preset';
+import {QARI, SURAH} from './quran';
+
+function rapikanAyat(v: Adegan['ayat']): Adegan['ayat'] {
+  if (!v || typeof v !== 'object') return undefined;
+  const surah = Math.round(Number(v.surah));
+  const s = SURAH[surah - 1];
+  if (!s) return undefined;
+  const ayat = Math.round(Number(v.ayat));
+  if (!(ayat >= 1 && ayat <= s.ayat)) return undefined;
+  return {
+    surah,
+    ayat,
+    arab: typeof v.arab === 'string' && v.arab.trim() ? v.arab.trim() : undefined,
+    terjemah: typeof v.terjemah === 'string' && v.terjemah.trim() ? v.terjemah.trim() : undefined,
+  };
+}
 
 // Voice "premade" ElevenLabs (bisa dipakai paket gratis lewat API).
 export const VOICE_BAWAAN = {
@@ -50,6 +66,7 @@ export function normalisasi(input: Partial<Storyboard>): Storyboard {
     thumbnail: {...dasar.thumbnail, ...(input.thumbnail ?? {})},
     adegan: [],
   } as Storyboard;
+  if (typeof sb.qari !== 'string' || !QARI.some((q) => q.id === sb.qari)) delete sb.qari;
   if (sb.gerak && !MODE_GERAK.includes(sb.gerak)) delete sb.gerak;
   if (typeof sb.hook === 'string' && sb.hook.trim()) sb.hook = sb.hook.trim().slice(0, 90);
   else delete sb.hook;
@@ -112,6 +129,7 @@ export function normalisasi(input: Partial<Storyboard>): Storyboard {
       sfx: (a.sfx ?? []).filter((s) => s && s.prompt).map((s) => ({...s, pada: angka(s.pada, 0, 0), volume: angka(s.volume, 0.8, 0, 1)})),
       durasiTambahan: a.durasiTambahan ? angka(a.durasiTambahan, 0, 0, 10) : undefined,
       suara: a.suara,
+      ayat: rapikanAyat(a.ayat),
     };
   });
   sb.thumbnail.adegan = Math.min(Math.max(0, sb.thumbnail.adegan), Math.max(0, sb.adegan.length - 1));
