@@ -20,6 +20,50 @@ const RE = {
   nabi: /(ibrahim|nabi|khalilullah|kekasih allah|sang pemuda|pemuda itu)/,
 };
 
+/** Ibadah yang disebut di narasi → aksi tokoh (sholat lengkap, mengaji di depan rehal, bertasbih). */
+export const RE_IBADAH = {
+  sholat: /\b(sholat|shalat|salat|solat|sembahyang|bersujud|sujud|rukuk|ruku'?|bertakbir|takbiratul|mengimami|berjamaah|tahajj?ud|qiyamul lail)\b/,
+  mengaji: /\b(mengaji|ngaji|tadarus|tilawah|membaca (al-?qur'?an|quran|mushaf|kitab suci|ayat)|melantunkan ayat|menghafal (al-?qur'?an|quran|ayat))/,
+  bertasbih: /\b(bertasbih|tasbih|berzikir|berdzikir|zikir|dzikir|wirid|subhanallah|beristighfar|beristigfar|istighfar|istigfar)\b/,
+};
+export function aksiIbadah(teks: string): 'sholat' | 'mengaji' | 'bertasbih' | undefined {
+  const s = teks.toLowerCase();
+  return RE_IBADAH.sholat.test(s) ? 'sholat' : RE_IBADAH.mengaji.test(s) ? 'mengaji' : RE_IBADAH.bertasbih.test(s) ? 'bertasbih' : undefined;
+}
+const DIAM = ['diam', 'bicara', 'berdoa', 'duduk', 'menunduk', 'meditasi'];
+
+/** Tokoh yang sedang diam di adegan ibadah ikut sholat/mengaji/bertasbih (berjamaah: semua menghadap kiblat yang sama). */
+export function ibadahOtomatis(a: Adegan, desain: Record<string, DesainKarakter>): Adegan {
+  const jenis = aksiIbadah(a.narasi ?? '');
+  if (!jenis || !a.karakter.length) return a;
+  if (a.karakter.some((k) => k.aksi === jenis)) return a;
+  const s = (a.narasi ?? '').toLowerCase();
+  const bersama = /(berjamaah|bersama|mereka|semua|para|kaum|jamaah|makmum)/.test(s);
+  const b: Adegan = {...a, karakter: a.karakter.map((k) => ({...k}))};
+  // tokoh yang disebut namanya didahulukan
+  const disebut = b.karakter.findIndex((k) => (desain[k.id]?.nama ?? '').toLowerCase().split(/\s+/).some((w) => w.length > 2 && s.includes(w)) && DIAM.includes(k.aksi));
+  const pilih = bersama ? b.karakter.filter((k) => DIAM.includes(k.aksi)) : [b.karakter[disebut >= 0 ? disebut : b.karakter.findIndex((k) => DIAM.includes(k.aksi))]].filter(Boolean);
+  for (const k of pilih) {
+    Object.assign(k, {aksi: jenis, memegang: 'tidak', masuk: 'tidak', bicara: false});
+    if (jenis === 'sholat') Object.assign(k, {duduk: undefined, naik: undefined});
+  }
+  if (jenis === 'sholat') {
+    // badan memanjang ke depan saat sujud → beri ruang di depan tokoh
+    if (pilih.length > 1) {
+      // shaf: imam paling depan, makmum di belakang (agak jauh), semua menghadap arah yang sama
+      const urut = [...pilih].sort((p, q) => q.x - p.x);
+      urut.forEach((k, i) => Object.assign(k, {menghadap: 'kanan', x: Math.max(0.12, 0.46 - i * 0.31), y: Math.max(0.74, 0.88 - i * 0.05), skala: Math.min(k.skala ?? 1, 0.78) * (i ? 0.94 : 1)}));
+    } else if (pilih[0]) {
+      const k = pilih[0];
+      if (k.menghadap === 'kiri') k.x = Math.max(k.x, 0.72);
+      else k.x = Math.min(k.x, 0.28);
+    }
+    // jamaah tidak ditambah figuran penonton (kecuali diatur sendiri)
+    if (!a.figuranManual) b.figuran = [];
+  }
+  return b;
+}
+
 const BERHALA: JenisProperti[] = ['berhala-batu', 'berhala-emas', 'berhala-kayu', 'deretan-berhala'];
 
 const nabi = (d?: DesainKarakter) => {
@@ -151,7 +195,7 @@ export function lautOtomatis(a: Adegan, desain: Record<string, DesainKarakter>):
 }
 
 export function kisahOtomatis(aMentah: Adegan, desain: Record<string, DesainKarakter>): Adegan {
-  const a = burungOtomatis(lautOtomatis(sabaOtomatis(aMentah, desain), desain), desain);
+  const a = ibadahOtomatis(burungOtomatis(lautOtomatis(sabaOtomatis(aMentah, desain), desain), desain), desain);
   const s = (a.narasi ?? '').toLowerCase();
   const cocok = {
     api: RE.api.test(s),
@@ -160,7 +204,7 @@ export function kisahOtomatis(aMentah: Adegan, desain: Record<string, DesainKara
     kapakLeher: RE.kapakLeher.test(s),
     puing: RE.puing.test(s),
     lontar: RE.lontar.test(s),
-    doa: RE.doa.test(s),
+    doa: RE.doa.test(s) && !aksiIbadah(s),
     terikat: RE.terikat.test(s),
   };
   if (!Object.values(cocok).some(Boolean)) return a;

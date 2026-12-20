@@ -25,6 +25,9 @@ export const AKSI = [
   'dilontarkan',
   'terbang',
   'tercebur',
+  'sholat',
+  'mengaji',
+  'bertasbih',
 ] as const;
 export type Aksi = (typeof AKSI)[number];
 

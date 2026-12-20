@@ -93,6 +93,7 @@ const NAMA_WAKTU: Record<string, string> = {pagi: '🌅 pagi', siang: '☀️ si
 const NAMA_DUDUK: Record<string, string> = {singgasana: '👑 duduk di singgasana', kursi: '🪑 duduk di kursi', lantai: '🧘 duduk bersila', berdiri: '🧍 berdiri'};
 const NAMA_CUACA: Record<string, string> = {cerah: '☀️ cerah', terik: '🔥 terik / panas menyengat', berawan: '⛅ berawan', mendung: '☁️ mendung', gerimis: '🌦 gerimis', hujan: '🌧 hujan', badai: '⛈ badai petir', kabut: '🌫 berkabut'};
 
+const NAMA_AKSI: Record<string, string> = {sholat: '🕌 sholat (takbir → rukuk → sujud → salam)', mengaji: '📖 mengaji (bersila, rehal & mushaf)', bertasbih: '📿 bertasbih / berzikir'};
 const NAMA_PROPERTI: Record<string, string> = {singgasana: 'singgasana (raja)', 'singgasana-balqis': 'singgasana Ratu Balqis (zamrud & berlian)'};
 
 export const Pilih: React.FC<{nilai: string; opsi: string[]; ubah: (v: string) => void; label?: string; kosong?: string; nama?: Record<string, string>}> = ({nilai, opsi, ubah, label, kosong, nama}) => (
@@ -314,7 +315,7 @@ export const EditorAdegan: React.FC<{
             <Pilih label="Ekspresi" nilai={k.ekspresi} opsi={meta.ekspresi} ubah={(v) => setK(i, {ekspresi: v as KarakterDiAdegan['ekspresi']})} />
           </div>
           <div className="dua">
-            <Pilih label="Aksi" nilai={k.aksi} opsi={meta.aksi} ubah={(v) => setK(i, {aksi: v as KarakterDiAdegan['aksi']})} />
+            <Pilih label="Aksi" nilai={k.aksi} opsi={meta.aksi} nama={NAMA_AKSI} ubah={(v) => setK(i, {aksi: v as KarakterDiAdegan['aksi']})} />
             <Pilih label="Masuk dari" nilai={k.masuk ?? 'tidak'} opsi={['tidak', 'kiri', 'kanan']} ubah={(v) => setK(i, {masuk: v as KarakterDiAdegan['masuk']})} />
           </div>
           <div className="dua">

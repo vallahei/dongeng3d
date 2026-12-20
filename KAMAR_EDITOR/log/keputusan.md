@@ -240,3 +240,8 @@ Keputusan yang diambil selama membangun aplikasi (tanpa bertanya ke user). Entri
 - Tampilan: remotion/SubtitleAyat.tsx (Arab RTL font Amiri via @fontsource/amiri, terjemahan dipotong bergantian, label QS). SRT berisi terjemahan.
 - Proyek ayat: POST /api/quran/proyek → storyboardAyat (satu adegan per ayat, tanpa tokoh, latar alam dari terjemahan, musik 0, tanpa SFX). Basmalah di awal ayat 1 (edisi quran-uthmani) dipisahkan agar teks cocok dengan rekaman.
 - MULAI.bat memasang ulang paket bila @fontsource/amiri belum ada.
+
+## 2026-12-20 — Aksi sholat, mengaji, bertasbih
+- AKSI += sholat, mengaji, bertasbih. pose.ts: IK lengan (tangan menuju titik relatif pinggul; sudut lokal = sudut dunia + badan karena grup badan diputar searah jarum jam), pose kunci sholat + URUTAN_SHOLAT (28,6 dtk) yang dihaluskan, arahSiku (sujud: siku terangkat).
+- Karakter.tsx: KainLipat (kain panjang mengikuti kaki saat berlutut/sujud/duduk), KepalaBelakang (wajah menempel sajadah saat sujud), skalaToleh (salam), telunjuk tasyahud/mengaji, mata terpejam saat rukuk/sujud, bibir bergerak saat mengaji/berzikir. efek/Ibadah.tsx: Sajadah, Rehal + Mushaf (balik halaman), Tasbih (butir bergeser, tergantung tegak).
+- kisah.ts ibadahOtomatis: narasi ibadah → aksi; sholat ditempatkan agar sujud muat di layar, berjamaah = imam di depan & makmum di belakang, tanpa figuran penonton; "doa" tidak dipicu bila narasi ibadah. naskah.ts juga mengenali kata-kata ibadah.

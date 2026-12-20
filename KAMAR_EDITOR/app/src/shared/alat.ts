@@ -93,7 +93,7 @@ const MENGANGGUR = /\b(beristirahat|tidur|pulang|libur|makan|duduk santai)\b/i;
 export function alatOtomatis(a: Pick<Adegan, 'narasi' | 'karakter'>, desain: Record<string, DesainKarakter>): Array<string | undefined> {
   const s = (a.narasi ?? '').toLowerCase();
   const hasil: Array<string | undefined> = a.karakter.map((k) => (k.memegang && k.memegang !== 'tidak' ? k.memegang : undefined));
-  const bebas = (k: KarakterDiAdegan, i: number) => !hasil[i] && !['meditasi', 'jatuh'].includes(k.aksi);
+  const bebas = (k: KarakterDiAdegan, i: number) => !hasil[i] && !['meditasi', 'jatuh', 'sholat', 'mengaji', 'bertasbih'].includes(k.aksi);
   const id = alatDisebut(s);
   if (id) {
     // tokoh yang namanya disebut paling dekat sebelum kata alat

@@ -9,6 +9,7 @@ import {Senjata} from '../efek/Senjata';
 import {SENJATA_PER_ID} from '../../shared/senjata';
 import {Pendar} from '../efek/Pendar';
 import {perbaruiDesainNabi} from '../../shared/desainOtomatis';
+import {Rehal, Mushaf, Sajadah, Tasbih} from '../efek/Ibadah';
 
 const RAD = Math.PI / 180;
 const arah = (deg: number): [number, number] => [Math.sin(deg * RAD), Math.cos(deg * RAD)];
@@ -50,11 +51,19 @@ function Ruas({x, y, sudut1, p1, sudut2, p2, lebar, warna1, warna2, ujung, g}: {
   );
 }
 
-function LenganSvg({x, y, l, d, g, pedang, t}: {x: number; y: number; l: Lengan; d: DesainKarakter; g: number; pedang?: string; t: number}) {
+function LenganSvg({x, y, l, d, g, pedang, t, badan = 0, pegangan, telunjuk}: {x: number; y: number; l: Lengan; d: DesainKarakter; g: number; pedang?: string; t: number; badan?: number; pegangan?: React.ReactNode; telunjuk?: boolean}) {
   const tangan = (
     <g>
       {pedang ? <Senjata id={pedang} t={t} /> : null}
+      {/* benda yang tergantung tegak (tasbih): putar balik ke arah gravitasi */}
+      {pegangan ? <g transform={`translate(0 8) rotate(${l.bahu + l.siku - badan})`}>{pegangan}</g> : null}
       <circle cx={0} cy={6} r={17} fill={d.kulit} stroke={GARIS} strokeWidth={g} />
+      {telunjuk ? (
+        <g>
+          <line x1={2} y1={14} x2={4} y2={40} stroke={GARIS} strokeWidth={9 + g} strokeLinecap="round" />
+          <line x1={2} y1={14} x2={4} y2={40} stroke={d.kulit} strokeWidth={9} strokeLinecap="round" />
+        </g>
+      ) : null}
     </g>
   );
   return <Ruas x={x} y={y} sudut1={l.bahu} p1={74} sudut2={l.siku} p2={66} lebar={30} warna1={d.baju} warna2={d.kulit} ujung={tangan} g={g} />;
@@ -286,6 +295,25 @@ const KAIN_BELAKANG = ['kerudung', 'cadar', 'keffiyeh'];
 function RambutSamping({d}: {d: DesainKarakter}) {
   if (d.gayaRambut === 'botak' || KAIN_BELAKANG.includes(d.tutupKepala ?? 'tidak')) return null;
   return <path d="M -92 6 Q -98 -30 -84 -50 L -70 -30 Q -80 -10 -80 16 Z" fill={d.rambut} stroke={GARIS} strokeWidth={3.5} strokeLinejoin="round" />;
+}
+
+/** Kepala tampak belakang/atas (wajah menempel sajadah saat sujud): rambut/kerudung + tutup kepala, tanpa wajah. */
+function KepalaBelakang({d, g}: {d: DesainKarakter; g: number}) {
+  const kerudung = d.tutupKepala === 'kerudung' || d.tutupKepala === 'cadar';
+  const warna = kerudung ? nada(d.warnaTutup ?? (d.tutupKepala === 'cadar' ? '#1e1e22' : d.bajuAksen), -0.1) : d.gayaRambut === 'botak' ? d.kulit : d.rambut;
+  return (
+    <g>
+      {kerudung ? (
+        <path d="M -104 -20 Q -130 120 -90 200 L 100 200 Q 128 120 104 -20 Z" fill={warna} stroke={GARIS} strokeWidth={g} />
+      ) : (
+        <RambutBelakang d={d} />
+      )}
+      <ellipse cx={-84} cy={8} rx={14} ry={20} fill={d.kulit} stroke={GARIS} strokeWidth={g} />
+      <circle cx={0} cy={0} r={90} fill={warna} stroke={GARIS} strokeWidth={g} />
+      {!kerudung && d.gayaRambut !== 'botak' ? <path d="M -60 -50 Q 0 -80 60 -48 M -70 -10 Q 0 -40 70 -8" fill="none" stroke={nada(warna, 0.18)} strokeWidth={5} strokeLinecap="round" /> : null}
+      {kerudung ? <path d="M -80 -30 Q 0 -70 80 -30" fill="none" stroke={nada(warna, 0.15)} strokeWidth={5} /> : <TutupKepalaSvg d={d} g={g} />}
+    </g>
+  );
 }
 
 function TutupKepalaSvg({d, g}: {d: DesainKarakter; g: number}) {
@@ -1183,6 +1211,47 @@ function TaliIkat({hipY, badan, g}: {hipY: number; badan: number; g: number}) {
   );
 }
 
+const WARNA_SAJADAH = ['#9b1d2a', '#1f6b47', '#1d4e89', '#6b2a7a', '#8a5a14'];
+const sajadahWarna = (seed: number) => WARNA_SAJADAH[Math.abs(Math.round(seed * 7)) % WARNA_SAJADAH.length];
+
+/** Menoleh salam: kanan = kepala sedikit dipipihkan, kiri = wajah dibalik ke belakang. */
+function skalaToleh(toleh?: number): string {
+  if (!toleh) return '';
+  if (toleh > 0) return `translate(${10 * toleh} 0) scale(${1 - 0.1 * toleh} 1)`;
+  const s = -toleh;
+  const sx = (s < 0.5 ? 1 : -1) * (0.72 + 0.28 * Math.abs(2 * s - 1));
+  return `translate(${-10 * s} 0) scale(${sx} 1)`;
+}
+
+/** Warna kain panjang (gamis/abaya/jubah/kain) bila tokoh memakainya. */
+function warnaKainPanjang(d: DesainKarakter): string | undefined {
+  if (d.pakaian === 'jubah' || d.pakaian === 'gamis' || d.pakaian === 'abaya' || d.pakaian === 'bisht') return d.baju;
+  if (d.pakaian === 'kain') return d.celana;
+  return undefined;
+}
+
+/** Kain panjang yang mengikuti paha & betis saat berlutut, sujud, atau duduk di antara dua sujud. */
+function KainLipat({d, hipY, p, g}: {d: DesainKarakter; hipY: number; p: {kakiDepan: Kaki; kakiBelakang: Kaki}; g: number}) {
+  const warna = warnaKainPanjang(d)!;
+  const ruas = (x0: number, k: Kaki) => {
+    const R = Math.PI / 180;
+    const lx = x0 + Math.sin(k.paha * R) * 78;
+    const ly = hipY + Math.cos(k.paha * R) * 78;
+    const ax = lx + Math.sin((k.paha + k.lutut) * R) * 60;
+    const ay = ly + Math.cos((k.paha + k.lutut) * R) * 60;
+    return `M ${x0} ${hipY} L ${lx} ${ly} L ${ax} ${ay}`;
+  };
+  const jalur = `${ruas(-24, p.kakiBelakang)} ${ruas(24, p.kakiDepan)}`;
+  return (
+    <g>
+      <path d={jalur} fill="none" stroke={GARIS} strokeWidth={62 + g * 2} strokeLinecap="round" strokeLinejoin="round" />
+      <path d={`M -64 ${hipY - 14} L 64 ${hipY - 14} L 46 ${hipY + 30} L -46 ${hipY + 30} Z`} fill={warna} stroke={GARIS} strokeWidth={g} />
+      <path d={jalur} fill="none" stroke={warna} strokeWidth={62} strokeLinecap="round" strokeLinejoin="round" />
+      <path d={ruas(24, p.kakiDepan)} fill="none" stroke={nada(warna, -0.12)} strokeWidth={3} strokeDasharray="20 16" />
+    </g>
+  );
+}
+
 // ───────── Karakter lengkap ─────────
 export const Karakter: React.FC<PropsKarakter> = ({desain: dAsli, ekspresi, aksi, t, mulut, memegangPedang, senjata, garis = 5, seed = 1, duduk, balik = false}) => {
   const d = perbaruiDesainNabi(dAsli);
@@ -1190,13 +1259,25 @@ export const Karakter: React.FC<PropsKarakter> = ({desain: dAsli, ekspresi, aksi
   const dipegang = senjata && senjata !== 'tidak' ? senjata : memegangPedang ? 'pedang' : undefined;
   if (d.wujud === 'burung') return <Burung d={d} ekspresi={ekspresi} aksi={aksi} t={t} mulut={mulut} bawa={dipegang} garis={garis} seed={seed} />;
   const p = hitungPose(aksi, t, seed, duduk);
-  const sedangDuduk = Boolean(duduk || aksi === 'duduk') && !['berjalan', 'berlari', 'melompat', 'jatuh', 'meditasi'].includes(aksi);
+  const ibadahDuduk = aksi === 'mengaji' || aksi === 'bertasbih';
+  const sedangDuduk = ibadahDuduk || (Boolean(duduk || aksi === 'duduk') && !['berjalan', 'berlari', 'melompat', 'jatuh', 'meditasi', 'sholat'].includes(aksi));
+  // sholat: saat berlutut/sujud/duduk, kain panjang mengikuti lipatan kaki
+  const kainLipat = aksi === 'sholat' && p.naik > 12;
+  const dikursi = duduk === 'kursi' || duduk === 'singgasana';
+  // melafalkan bacaan: bibir bergerak pelan walau narasi diam
+  if (aksi === 'mengaji') mulut = Math.max(mulut, 0.1 + 0.16 * Math.abs(Math.sin(t * 7.3 + seed)));
+  else if (aksi === 'bertasbih') mulut = Math.max(mulut, 0.06 + 0.12 * Math.abs(Math.sin(t * 5.4 + seed)));
+  else if (aksi === 'sholat' && p.tahap !== 'sujud' && p.tahap !== 'berlutut') mulut = Math.max(mulut, 0.04 + 0.08 * Math.abs(Math.sin(t * 6.1 + seed)));
   // jubah kebesaran: dari desain, atau otomatis untuk tokoh bermahkota (raja, ratu, pangeran)
   const jubah = d.jubahBesar ?? (d.tutupKepala === 'mahkota' && !d.tembus ? nada(d.baju, -0.28) : '');
   // kedip: tiap ~3.3 detik, 4 frame, fase berbeda tiap karakter
   const periode = 3.1 + (seed % 5) * 0.23;
   const u = (t + seed * 0.77) % periode;
-  const kedip = ekspresi === 'terkejut' ? 1 : u < 0.06 ? 1 - u / 0.06 : u < 0.13 ? (u - 0.06) / 0.07 : 1;
+  let kedip = ekspresi === 'terkejut' ? 1 : u < 0.06 ? 1 - u / 0.06 : u < 0.13 ? (u - 0.06) / 0.07 : 1;
+  // khusyuk: mata terpejam saat rukuk & sujud, setengah terpejam saat mengaji/bertasbih
+  if (aksi === 'sholat' && (p.tahap === 'rukuk' || p.tahap === 'sujud')) kedip = 0;
+  else if (aksi === 'mengaji') kedip = Math.min(kedip, 0.62);
+  else if (aksi === 'bertasbih') kedip = Math.min(kedip, 0.3);
   const g = garis;
   const hipY = -150;
   const roh = Boolean(d.tembus);
@@ -1228,24 +1309,50 @@ export const Karakter: React.FC<PropsKarakter> = ({desain: dAsli, ekspresi, aksi
         <g>
           <KakiSvg x={-24} y={hipY} k={p.kakiBelakang} d={{...d, celana: nada(d.celana, -0.18), sepatu: nada(d.sepatu, -0.15)}} g={g} />
           <KakiSvg x={24} y={hipY} k={p.kakiDepan} d={d} g={g} />
+          {kainLipat && warnaKainPanjang(d) ? <KainLipat d={d} hipY={hipY} p={p} g={g} /> : null}
         </g>
       )}
-      {!roh ? (
+      {!roh && !(kainLipat && warnaKainPanjang(d)) ? (
         <g transform={`translate(0 ${hipY})`}>
-          <Bawahan d={d} g={g} t={t} gerak={['berjalan', 'berlari'].includes(aksi) ? 1 : 0.15} duduk={sedangDuduk} />
+          <Bawahan d={d} g={g} t={t} gerak={['berjalan', 'berlari'].includes(aksi) ? 1 : 0.15} duduk={sedangDuduk || kainLipat} />
         </g>
       ) : null}
       <g transform={`translate(0 ${hipY}) rotate(${p.badan})`}>
         <Badan d={d} g={g} napas={p.napas} dipegang={dipegang} />
-        <g transform={`translate(4 ${-180 * p.napas}) rotate(${p.kepala}) translate(6 -86)`}>
+        <g transform={`translate(4 ${-180 * p.napas}) rotate(${p.kepala}) translate(6 -86) ${skalaToleh(p.toleh)}`}>
           {tulisanWajah ? <ApiCahayaKepala t={t} bicara={mulut} /> : null}
-          <Kepala d={tulisanWajah ? {...d, jenggot: 'tidak', kumis: 'tidak'} : d} ekspresi={ekspresi} mulut={mulut} kedip={kedip} g={g} t={t} />
+          {aksi === 'sholat' && p.tahap === 'sujud' ? (
+            <KepalaBelakang d={d} g={g} />
+          ) : (
+            <Kepala d={tulisanWajah ? {...d, jenggot: 'tidak', kumis: 'tidak'} : d} ekspresi={ekspresi} mulut={mulut} kedip={kedip} g={g} t={t} />
+          )}
           {tulisanWajah ? <CadarCahaya t={t} bicara={mulut} tulisan={tulisanWajah} balik={balik} /> : null}
         </g>
       </g>
+      {aksi === 'mengaji' && !dikursi ? (
+        <g transform={`translate(${156 - p.geser} ${-p.naik}) scale(1.4)`}>
+          <Rehal t={t} />
+        </g>
+      ) : null}
+      {aksi === 'mengaji' && dikursi && p.tanganDepan ? (
+        <g transform={`translate(${p.tanganDepan[0] - 14} ${hipY + p.tanganDepan[1] + 4}) rotate(-8)`}>
+          <Mushaf t={t} skala={0.85} />
+        </g>
+      ) : null}
       {/* lengan depan */}
       <g transform={`rotate(${p.badan} 0 ${hipY})`}>
-        <LenganSvg x={50} y={hipY - 160} l={p.depan} d={d} g={g} pedang={dipegang} t={t} />
+        <LenganSvg
+          x={50}
+          y={hipY - 160}
+          l={p.depan}
+          d={d}
+          g={g}
+          pedang={ibadahDuduk || aksi === 'sholat' ? undefined : dipegang}
+          t={t}
+          badan={p.badan}
+          pegangan={aksi === 'bertasbih' ? <g transform="scale(1.3)"><Tasbih t={t} /></g> : undefined}
+          telunjuk={(aksi === 'sholat' && p.tahap === 'tasyahud') || aksi === 'mengaji'}
+        />
       </g>
       {aksi === 'terikat' || aksi === 'dilontarkan' ? <TaliIkat hipY={hipY} badan={p.badan} g={g} /> : null}
     </g>
@@ -1255,7 +1362,8 @@ export const Karakter: React.FC<PropsKarakter> = ({desain: dAsli, ekspresi, aksi
   const skalaBayangan = Math.max(0.4, 1 + Math.min(0, p.naik) / 220);
   return (
     <g>
-      {!roh ? <ellipse cx={0} cy={4} rx={95 * skalaBayangan} ry={16 * skalaBayangan} fill="#000" opacity={0.28} /> : null}
+      {aksi === 'sholat' ? <Sajadah warna={sajadahWarna(seed)} /> : null}
+      {!roh ? <ellipse cx={aksi === 'sholat' ? p.geser + Math.max(0, p.badan) * 1.1 : 0} cy={4} rx={(95 + (aksi === 'sholat' ? Math.max(0, p.badan) : 0)) * skalaBayangan} ry={16 * skalaBayangan} fill="#000" opacity={0.28} /> : null}
       {roh ? (
         <g opacity={0.86} style={{filter: `drop-shadow(0 0 18px ${alfa('#8ff3ff', 0.9)})`}} transform={`translate(0 ${-30 + Math.sin(t * 1.8) * 10})`}>
           {tubuh}

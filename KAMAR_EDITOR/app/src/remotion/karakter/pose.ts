@@ -20,6 +20,102 @@ export interface Pose {
   geser: number; // offset horizontal
   aura: number; // 0..1 cahaya di sekitar tubuh
   napas: number; // skala napas badan
+  /** Titik tangan yang dituju (relatif pinggul, y ke bawah) → sudut lengan dihitung IK di akhir. */
+  tanganDepan?: [number, number];
+  tanganBelakang?: [number, number];
+  /** 1 = siku menekuk ke bawah/belakang (bawaan), -1 = siku terangkat (sujud). */
+  arahSiku?: number;
+  /** -1..1 menoleh (salam ke kanan/kiri): kepala dipipihkan sedikit. */
+  toleh?: number;
+  /** Nama tahap gerakan (dipakai untuk tampilan tambahan, mis. jari telunjuk tasyahud). */
+  tahap?: string;
+}
+
+// ───────── IK lengan: tangan menuju titik (relatif pinggul) ─────────
+const RAD = Math.PI / 180;
+const PANJANG_ATAS = 74;
+const PANJANG_BAWAH = 66;
+/** Bahu (relatif pinggul) setelah badan dimiringkan. */
+export function posisiBahu(depan: boolean, badan: number, napas = 1): [number, number] {
+  const x = depan ? 50 : -50;
+  const y = -160 * napas;
+  const c = Math.cos(badan * RAD);
+  const s = Math.sin(badan * RAD);
+  return [x * c - y * s, x * s + y * c];
+}
+function ik(bahu: [number, number], tujuan: [number, number], badan: number, arahSiku = 1): Lengan {
+  const vx = tujuan[0] - bahu[0];
+  const vy = tujuan[1] - bahu[1];
+  const D = Math.min(PANJANG_ATAS + PANJANG_BAWAH - 0.5, Math.max(Math.abs(PANJANG_ATAS - PANJANG_BAWAH) + 2, Math.hypot(vx, vy)));
+  const phi = Math.atan2(vx, vy) / RAD;
+  const cosA = (PANJANG_ATAS ** 2 + D ** 2 - PANJANG_BAWAH ** 2) / (2 * PANJANG_ATAS * D);
+  const alpha = Math.acos(Math.max(-1, Math.min(1, cosA))) / RAD;
+  // siku menekuk ke bawah/belakang (alami)
+  const atas = phi - alpha * arahSiku;
+  const ex = bahu[0] + Math.sin(atas * RAD) * PANJANG_ATAS;
+  const ey = bahu[1] + Math.cos(atas * RAD) * PANJANG_ATAS;
+  const bawah = Math.atan2(tujuan[0] - ex, tujuan[1] - ey) / RAD;
+  let siku = bawah - atas;
+  while (siku > 180) siku -= 360;
+  while (siku < -180) siku += 360;
+  // lengan digambar di dalam grup badan yang diputar searah jarum jam → sudut lokal = sudut dunia + badan
+  return {bahu: atas + badan, siku};
+}
+
+type PoseInti = Pick<Pose, 'kakiDepan' | 'kakiBelakang' | 'badan' | 'kepala' | 'naik' | 'geser'> & {tD: [number, number]; tB: [number, number]; toleh?: number; siku?: number};
+const campurAngka = (a: number, b: number, k: number) => a + (b - a) * k;
+function campur(a: PoseInti, b: PoseInti, k: number): PoseInti {
+  const kk = (x: Kaki, y: Kaki): Kaki => ({paha: campurAngka(x.paha, y.paha, k), lutut: campurAngka(x.lutut, y.lutut, k)});
+  const tt = (x: [number, number], y: [number, number]): [number, number] => [campurAngka(x[0], y[0], k), campurAngka(x[1], y[1], k)];
+  return {
+    kakiDepan: kk(a.kakiDepan, b.kakiDepan),
+    kakiBelakang: kk(a.kakiBelakang, b.kakiBelakang),
+    badan: campurAngka(a.badan, b.badan, k),
+    kepala: campurAngka(a.kepala, b.kepala, k),
+    naik: campurAngka(a.naik, b.naik, k),
+    geser: campurAngka(a.geser, b.geser, k),
+    tD: tt(a.tD, b.tD),
+    tB: tt(a.tB, b.tB),
+    toleh: campurAngka(a.toleh ?? 0, b.toleh ?? 0, k),
+    siku: campurAngka(a.siku ?? 1, b.siku ?? 1, k),
+  };
+}
+
+// Pose kunci sholat (menghadap kanan; tangan relatif pinggul). Tanah = 150 - naik di bawah pinggul.
+const SHOLAT: Record<string, PoseInti> = {
+  berdiri: {kakiDepan: {paha: 2, lutut: 0}, kakiBelakang: {paha: -2, lutut: 0}, badan: 0, kepala: 6, naik: 0, geser: 0, tD: [56, -24], tB: [-44, -24]},
+  takbir: {kakiDepan: {paha: 2, lutut: 0}, kakiBelakang: {paha: -2, lutut: 0}, badan: 0, kepala: 2, naik: 0, geser: 0, tD: [148, -250], tB: [-112, -255]},
+  sedekap: {kakiDepan: {paha: 2, lutut: 0}, kakiBelakang: {paha: -2, lutut: 0}, badan: 1, kepala: 10, naik: 0, geser: 0, tD: [26, -104], tB: [10, -110]},
+  rukuk: {kakiDepan: {paha: -6, lutut: 4}, kakiBelakang: {paha: -10, lutut: 6}, badan: 86, kepala: -4, naik: 4, geser: -22, tD: [22, 70], tB: [6, 72]},
+  itidal: {kakiDepan: {paha: 2, lutut: 0}, kakiBelakang: {paha: -2, lutut: 0}, badan: 0, kepala: 4, naik: 0, geser: 0, tD: [56, -24], tB: [-44, -24]},
+  berlutut: {kakiDepan: {paha: 4, lutut: -94}, kakiBelakang: {paha: 0, lutut: -90}, badan: 22, kepala: 8, naik: 56, geser: 0, tD: [96, 70], tB: [70, 70]},
+  sujud: {kakiDepan: {paha: 14, lutut: -104}, kakiBelakang: {paha: 10, lutut: -100}, badan: 93, kepala: -10, naik: 58, geser: 0, tD: [258, 76], tB: [236, 76], siku: -1},
+  duduk: {kakiDepan: {paha: 90, lutut: -178}, kakiBelakang: {paha: 86, lutut: -174}, badan: 2, kepala: 6, naik: 128, geser: 0, tD: [82, -30], tB: [64, -30]},
+  tasyahud: {kakiDepan: {paha: 90, lutut: -178}, kakiBelakang: {paha: 86, lutut: -174}, badan: 2, kepala: 6, naik: 128, geser: 0, tD: [90, -40], tB: [64, -30]},
+  salamKanan: {kakiDepan: {paha: 90, lutut: -178}, kakiBelakang: {paha: 86, lutut: -174}, badan: 2, kepala: 2, naik: 128, geser: 0, tD: [82, -30], tB: [64, -30], toleh: 1},
+  salamKiri: {kakiDepan: {paha: 90, lutut: -178}, kakiBelakang: {paha: 86, lutut: -174}, badan: 2, kepala: 2, naik: 128, geser: 0, tD: [82, -30], tB: [64, -30], toleh: -1},
+};
+/** Urutan satu rakaat lengkap sampai salam: [detik mulai, pose]. Antar pose dihaluskan. */
+export const URUTAN_SHOLAT: Array<[number, keyof typeof SHOLAT]> = [
+  [0, 'berdiri'], [0.5, 'berdiri'], [1.2, 'takbir'], [1.9, 'takbir'], [2.6, 'sedekap'], [5.4, 'sedekap'],
+  [5.9, 'takbir'], [6.3, 'takbir'], [7.1, 'rukuk'], [8.9, 'rukuk'],
+  [9.6, 'takbir'], [10.0, 'takbir'], [10.6, 'itidal'], [11.6, 'itidal'],
+  [12.3, 'berlutut'], [13.0, 'sujud'], [14.9, 'sujud'],
+  [15.8, 'duduk'], [17.2, 'duduk'],
+  [18.1, 'sujud'], [20.0, 'sujud'],
+  [20.9, 'tasyahud'], [23.6, 'tasyahud'],
+  [24.3, 'salamKanan'], [25.2, 'salamKanan'], [25.9, 'salamKiri'], [26.8, 'salamKiri'], [27.4, 'duduk'], [28.6, 'duduk'],
+];
+export const DURASI_SHOLAT = 28.6;
+
+function poseSholat(t: number): PoseInti & {tahap: string} {
+  const u = t % DURASI_SHOLAT;
+  let i = 0;
+  while (i < URUTAN_SHOLAT.length - 1 && URUTAN_SHOLAT[i + 1][0] <= u) i++;
+  const [t0, a] = URUTAN_SHOLAT[i];
+  const [t1, b] = URUTAN_SHOLAT[Math.min(URUTAN_SHOLAT.length - 1, i + 1)];
+  const k = t1 > t0 ? mudah((u - t0) / (t1 - t0)) : 0;
+  return {...campur(SHOLAT[a], SHOLAT[b], k), tahap: k < 0.5 ? a : b};
 }
 
 const mudah = (x: number) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
@@ -216,6 +312,41 @@ export function hitungPose(aksi: Aksi, t: number, seed: number, duduk?: CaraDudu
       p.naik = Math.sin(t * 2.3 + fase) * 6;
       break;
     }
+    case 'sholat': {
+      const q = poseSholat(t);
+      Object.assign(p, {kakiDepan: q.kakiDepan, kakiBelakang: q.kakiBelakang, badan: q.badan, kepala: q.kepala, naik: q.naik, geser: q.geser, tanganDepan: q.tD, tanganBelakang: q.tB, toleh: q.toleh, tahap: q.tahap, arahSiku: q.siku});
+      p.napas = 1 + (napas - 1) * 0.5;
+      break;
+    }
+    case 'mengaji': {
+      // bersila di depan rehal, badan condong & berayun pelan, telunjuk menyusuri baris (kanan → kiri)
+      const ayun = Math.sin(t * 1.7 + fase);
+      p.kakiDepan = {paha: 85, lutut: -150};
+      p.kakiBelakang = {paha: -85, lutut: 150};
+      p.naik = 87;
+      p.badan = 13 + ayun * 3;
+      p.kepala = 14 + ayun * 2;
+      const baris = (t * 0.55 + fase) % 1; // satu baris ±1,8 dtk
+      p.tanganDepan = [192 - 70 * mudah(baris / 0.92), -84 + Math.floor((t * 0.55 + fase) % 5) * 7];
+      p.tanganBelakang = [110, -6];
+      p.tahap = 'mengaji';
+      break;
+    }
+    case 'bertasbih': {
+      // bersila, tangan kanan memutar butir tasbih di depan dada, tangan kiri di lutut
+      const ayun = Math.sin(t * 1.3 + fase);
+      p.kakiDepan = {paha: 85, lutut: -150};
+      p.kakiBelakang = {paha: -85, lutut: 150};
+      p.naik = 87;
+      p.badan = 3 + ayun * 1.5;
+      p.kepala = 10 + ayun * 2;
+      const klik = (t * 1.8) % 1;
+      p.tanganDepan = [92, -128 + (klik < 0.2 ? Math.sin((klik / 0.2) * Math.PI) * 4 : 0)];
+      p.tanganBelakang = [78, -24];
+      p.aura = 0.18 + 0.08 * Math.sin(t * 2);
+      p.tahap = 'bertasbih';
+      break;
+    }
     case 'jatuh': {
       const k = mudah(t / 0.5);
       p.kakiDepan = {paha: 70 * k, lutut: -100 * k};
@@ -228,7 +359,7 @@ export function hitungPose(aksi: Aksi, t: number, seed: number, duduk?: CaraDudu
       break;
     }
   }
-  if (duduk && !['berjalan', 'berlari', 'melompat', 'jatuh', 'meditasi'].includes(aksi)) {
+  if (duduk && !['berjalan', 'berlari', 'melompat', 'jatuh', 'meditasi', 'sholat'].includes(aksi) && !(duduk === 'lantai' && (aksi === 'mengaji' || aksi === 'bertasbih'))) {
     if (duduk === 'lantai') {
       // bersila
       p.kakiDepan = {paha: 85, lutut: -150};
@@ -242,6 +373,14 @@ export function hitungPose(aksi: Aksi, t: number, seed: number, duduk?: CaraDudu
     }
     p.geser = 0;
     p.badan = Math.max(-6, Math.min(8, p.badan));
+    if ((aksi === 'mengaji' || aksi === 'bertasbih') && p.tanganDepan) {
+      // duduk di kursi: mushaf/tasbih dipegang di depan dada
+      p.badan = Math.min(p.badan, 6);
+      if (aksi === 'mengaji') {
+        p.tanganDepan = [118, -150];
+        p.tanganBelakang = [96, -146];
+      }
+    }
     if (aksi === 'duduk' || aksi === 'diam') {
       // tangan bertumpu di sandaran / pangkuan, dagu terangkat (wibawa)
       p.depan = {bahu: 38, siku: 52};
@@ -249,5 +388,7 @@ export function hitungPose(aksi: Aksi, t: number, seed: number, duduk?: CaraDudu
       p.kepala = -3 + Math.sin(t * 1.1 + fase) * 1.5;
     }
   }
+  if (p.tanganDepan) p.depan = ik(posisiBahu(true, p.badan), p.tanganDepan, p.badan, p.arahSiku);
+  if (p.tanganBelakang) p.belakang = ik(posisiBahu(false, p.badan), p.tanganBelakang, p.badan, p.arahSiku);
   return p;
 }

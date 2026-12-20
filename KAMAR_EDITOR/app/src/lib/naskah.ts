@@ -1,5 +1,6 @@
 // Penulis Naskah (sisi Node): simpan/baca naskah, tulis dengan Claude atau penulis lokal,
 // sesuaikan durasi, lalu ubah naskah menjadi storyboard Kamar Editor (arahan visual).
+import {aksiIbadah} from '../shared/kisah';
 import {ALAT} from '../shared/alat';
 import {KENDARAAN_ID} from '../shared/tipe';
 import fs from 'node:fs';
@@ -227,7 +228,7 @@ export const teksBalasan = (m: Anthropic.Message) => m.content.map((b) => (b.typ
 export const DUNIA_VISUAL = `Dunia visual Kamar Editor (animasi 2D, karakter bersendi) TERBATAS pada:
 - Latar: desa, gua, hutan-bambu, hutan-tropis, puncak (di atas awan), pegunungan (lembah/gunung berapi), istana, pantai, sungai (air terjun), sawah, padang (medan perang), candi, kota, pasar, rumah (dalam ruangan), kuburan, gurun, salju, kota-arab (Makkah/Madinah kuno: rumah tanah liat, kurma, sumur), kabah (Ka'bah di lembah Makkah), istana-arab (balairung raja Arab penyembah berhala), perkemahan (tenda-tenda, api unggun, orang duduk di depan kemah), kemah-gurun (kemah bulu hitam kafilah/Badui, unta, api unggun), langit (di atas awan — untuk adegan terbang: burung, karpet terbang, kuda bersayap), negeri-saba (negeri Saba/Yaman kuno: bendungan Ma'rib, kebun bertingkat, rumah menara), istana-saba (istana Ratu Balqis: singgasana zamrud hijau bertabur berlian), laut (laut lepas/tengah samudra, gelombang tinggi saat badai), istana-kaca (istana Nabi Sulaiman berlantai kaca, di bawahnya sungai & ikan — Balqis menyangka air). Waktu: pagi, siang, sore, senja, malam. Cuaca: cerah, terik, berawan, mendung, gerimis, hujan, badai (petir), kabut — sebutkan di catatan bila penting.
 - Properti: pedang tertancap di batu, pedang tergeletak, api unggun, gubuk terbakar, cahaya ilahi/ajaib, singgasana, singgasana Ratu Balqis (zamrud & berlian), lapak, berhala (batu/emas/kayu/deretan berhala), berhala berkalung kapak, berhala hancur, puing berhala, kobaran api besar berasap tebal, pelontar (manjaniq), ikan paus raksasa (paus), pohon kurma.
-- Aksi khusus: terikat (tubuh terikat tali), berdoa (menengadahkan tangan), melempar (melempar kayu ke api), dilontarkan (dilempar pelontar ke api), tercebur (melompat dari kapal lalu setengah badan di air; bila ada paus, ditelan); menyerang + memegang kapak = menghancurkan berhala.
+- Aksi khusus: terikat (tubuh terikat tali), berdoa (menengadahkan tangan), melempar (melempar kayu ke api), dilontarkan (dilempar pelontar ke api), tercebur (melompat dari kapal lalu setengah badan di air; bila ada paus, ditelan); sholat (gerakan sholat lengkap di atas sajadah: takbir, sedekap, rukuk, i'tidal, sujud, duduk, tasyahud, salam); mengaji (bersila membaca mushaf di atas rehal); bertasbih (bersila berzikir memutar tasbih); menyerang + memegang kapak = menghancurkan berhala.
 - Kisah para nabi (zaman Arab kuno): busana gamis, bisht (jubah luar berlis emas), abaya, imamah/sorban, keffiyeh dengan igal, cadar, sorban raja bertahta permata; pedang Arab (saif) di pinggang, khanjar, tombak. WAJAH NABI & RASUL TIDAK DIGAMBAR — tubuhnya tampil, wajahnya ditutup sinar bertuliskan نبي (deskripsi: "wajah ditutup sinar bertuliskan نبي"). MALAIKAT tampil sebagai cahaya terang tanpa wujud (deskripsi: "tampil sebagai cahaya"). Suara mereka tetap terdengar. Tokoh lain (raja penyembah berhala, pembesar Quraisy, sahabat, warga) digambar biasa.
 - Zaman bebas: kerajaan, dongeng, maupun modern. Profesi modern punya seragam sendiri (polisi, TNI, satpam, pemadam, dokter, perawat, guru, murid, PNS, karyawan kantoran, direktur, kuli bangunan, montir, petani, nelayan, pedagang, koki, ojol, sopir, pilot, astronot, wartawan, programmer, dll.).
 - Kendaraan yang bisa dinaiki: ${KENDARAAN_ID.join(', ')}. Tulis "naik/mengendarai/menunggangi …" agar tokoh tampak menaikinya.
@@ -829,6 +830,7 @@ function arahLokal(n: Naskah, pustaka: DesainKarakter[], log: Log, desainDariLua
     else if (ada(s, /berlari|kabur|lari|mengejar/)) aksi = 'berlari';
     else if (ada(s, /terjatuh|jatuh|terperosok|tersungkur/)) aksi = 'jatuh';
     else if (ada(s, /melompat|lompat/)) aksi = 'melompat';
+    else if (aksiIbadah(s)) aksi = aksiIbadah(s)!;
     else if (ada(s, /bersemedi|meditasi|bertapa/)) aksi = 'meditasi';
     else if (ada(s, /mengangkat (pedang|keris|tombak|senjata|kujang|mandau|badik|rencong|golok|celurit)|mencabut|menghunus|menggenggam gagang|menarik(nya)? sekuat|mengacungkan/)) aksi = 'angkat-pedang';
     else if (ada(s, /siaga|bersiap|menghadang|berlatih/)) aksi = 'siaga';

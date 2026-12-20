@@ -322,7 +322,7 @@ export const AdeganView: React.FC<{
               const sk = 1.55 * (k.skala ?? 1) * kd.skala;
               const masuk = aksi === 'berjalan' && k.aksi !== 'berjalan';
               const gerak = rencana.bergerak || masuk || ['berjalan', 'berlari'].includes(k.aksi) ? 1 : 0;
-              const aksiNaik = ['berjalan', 'berlari', 'melompat', 'jatuh', 'meditasi', 'duduk'].includes(aksi) ? 'diam' : aksi;
+              const aksiNaik = ['berjalan', 'berlari', 'melompat', 'jatuh', 'meditasi', 'duduk', 'sholat', 'mengaji', 'bertasbih'].includes(aksi) ? 'diam' : aksi;
               const terbang = kd.terbang ? -kd.terbang + Math.sin(t * 1.6 + i) * 16 : gerak ? Math.abs(Math.sin(t * 9)) * -6 : 0;
               const p = kd.penumpang;
               return (

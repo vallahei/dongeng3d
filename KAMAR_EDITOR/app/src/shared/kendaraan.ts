@@ -123,7 +123,7 @@ export function kendaraanOtomatis(a: Pick<Adegan, 'narasi' | 'karakter'>, desain
     if (m) [id, pos] = [k, m.index];
   }
   if (id) {
-    const bebas = (i: number) => !['meditasi', 'jatuh', 'melompat'].includes(a.karakter[i].aksi) && a.karakter[i].duduk !== 'singgasana';
+    const bebas = (i: number) => !['meditasi', 'jatuh', 'sholat', 'mengaji', 'bertasbih', 'melompat'].includes(a.karakter[i].aksi) && a.karakter[i].duduk !== 'singgasana';
     let pilih = -1;
     let jarak = Infinity;
     a.karakter.forEach((k, i) => {

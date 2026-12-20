@@ -477,3 +477,9 @@ Di timeline, pilih adegan lalu klik **⧉ Duplikat**: salinan persis (narasi, su
 - **Musik otomatis senyap** selama ayat dilantunkan.
 - **Menyisipkan ayat ke video cerita:** di Editor Adegan buka **📖 Ayat Al-Qur'an**, pilih surah & ayat → **Pasang ayat** → **Unduh Murattal**. Lepas ayat = kembali ke narasi biasa.
 - Teks & rekaman diunduh dari api.alquran.cloud dan everyayah.com (perlu internet sekali), lalu disimpan di `cache/quran/` sehingga ayat yang sama tidak diunduh lagi.
+
+### 🕌 Gerakan sholat, mengaji & bertasbih
+- Aksi **sholat**: satu rakaat lengkap di atas sajadah, berulang (±28,6 detik): berdiri → takbiratul ihram (kedua tangan di samping telinga) → sedekap → takbir → rukuk (punggung datar, tangan di lutut, mata terpejam) → i'tidal → turun berlutut → sujud (dahi di sajadah, siku terangkat) → duduk di antara dua sujud → sujud kedua → tasyahud (telunjuk menunjuk) → salam ke kanan & ke kiri. Gamis/abaya/kain ikut terlipat mengikuti kaki.
+- Aksi **mengaji**: bersila di depan rehal kayu, mushaf terbuka, telunjuk menyusuri baris dari kanan ke kiri, badan berayun pelan, bibir melafalkan, halaman dibalik tiap ±9 detik. Bila tokoh duduk di kursi, mushaf dipegang di depan dada.
+- Aksi **bertasbih**: bersila, tangan kanan memutar butir tasbih satu per satu di depan dada, mata setengah terpejam, bibir berzikir.
+- Otomatis dari narasi: kata *sholat/shalat/salat, sujud, rukuk, berjamaah, tahajud* → sholat; *mengaji, tadarus, tilawah, membaca Al-Qur'an* → mengaji; *bertasbih, berzikir, dzikir, istighfar, subhanallah* → bertasbih. Sholat berjamaah: imam di depan, makmum di belakang, semua menghadap arah yang sama. Bisa juga dipilih manual di Editor Adegan → Aksi.
