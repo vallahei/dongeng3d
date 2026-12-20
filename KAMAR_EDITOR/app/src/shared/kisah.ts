@@ -52,7 +52,7 @@ export function ibadahOtomatis(a: Adegan, desain: Record<string, DesainKarakter>
     if (pilih.length > 1) {
       // shaf: imam paling depan, makmum di belakang (agak jauh), semua menghadap arah yang sama
       const urut = [...pilih].sort((p, q) => q.x - p.x);
-      urut.forEach((k, i) => Object.assign(k, {menghadap: 'kanan', x: Math.max(0.12, 0.46 - i * 0.31), y: Math.max(0.74, 0.88 - i * 0.05), skala: Math.min(k.skala ?? 1, 0.78) * (i ? 0.94 : 1)}));
+      urut.forEach((k, i) => Object.assign(k, {menghadap: 'kanan', x: Math.max(0.1, 0.5 - i * 0.37), y: Math.max(0.74, 0.88 - i * 0.05), skala: Math.min(k.skala ?? 1, 0.72) * (i ? 0.94 : 1)}));
     } else if (pilih[0]) {
       const k = pilih[0];
       if (k.menghadap === 'kiri') k.x = Math.max(k.x, 0.72);
@@ -60,6 +60,8 @@ export function ibadahOtomatis(a: Adegan, desain: Record<string, DesainKarakter>
     }
     // jamaah tidak ditambah figuran penonton (kecuali diatur sendiri)
     if (!a.figuranManual) b.figuran = [];
+    // salat berjamaah / di masjid → pindah ke ruang salat di dalam masjid
+    if (/(masjid|mesjid|musala|musholla|mushola|surau|langgar|berjamaah|jamaah|makmum|mengimami)/.test(s) && ['desa', 'kota', 'kota-arab', 'masjid-dekat', 'masjid-jauh'].includes(b.latar)) b.latar = 'masjid-dalam';
   }
   return b;
 }

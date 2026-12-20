@@ -115,6 +115,7 @@ function latarAyat(terjemah: string, i: number): {latar: JenisLatar; waktu?: Wak
   if (/laut|lautan|kapal|bahtera|ikan/.test(t)) return {latar: 'laut', waktu: 'sore'};
   if (/gunung/.test(t)) return {latar: 'pegunungan'};
   if (/ka'?bah|baitullah|masjidilharam|masjidil haram|haji|tawaf/.test(t)) return {latar: 'kabah'};
+  if (/masjid|salat|shalat|sujud|rukuk|zikir|ingat(lah)? (kepada )?allah|bertasbih/.test(t)) return {latar: i % 2 ? 'masjid-dalam' : 'masjid-jauh', waktu: i % 2 ? undefined : 'senja'};
   if (/langit/.test(t)) return {latar: 'langit'};
   const dariTeks = latarDariTeks(terjemah);
   if (dariTeks && !['istana', 'istana-arab', 'istana-saba', 'istana-kaca', 'kuburan', 'pasar', 'rumah', 'kota', 'desa'].includes(dariTeks)) return {latar: dariTeks};

@@ -483,3 +483,9 @@ Di timeline, pilih adegan lalu klik **⧉ Duplikat**: salinan persis (narasi, su
 - Aksi **mengaji**: bersila di depan rehal kayu, mushaf terbuka, telunjuk menyusuri baris dari kanan ke kiri, badan berayun pelan, bibir melafalkan, halaman dibalik tiap ±9 detik. Bila tokoh duduk di kursi, mushaf dipegang di depan dada.
 - Aksi **bertasbih**: bersila, tangan kanan memutar butir tasbih satu per satu di depan dada, mata setengah terpejam, bibir berzikir.
 - Otomatis dari narasi: kata *sholat/shalat/salat, sujud, rukuk, berjamaah, tahajud* → sholat; *mengaji, tadarus, tilawah, membaca Al-Qur'an* → mengaji; *bertasbih, berzikir, dzikir, istighfar, subhanallah* → bertasbih. Sholat berjamaah: imam di depan, makmum di belakang, semua menghadap arah yang sama. Bisa juga dipilih manual di Editor Adegan → Aksi.
+
+### 🕌 Latar masjid (jauh, dekat, dalam)
+- **masjid-jauh** — masjid tampak dari kejauhan di atas bukit: kubah hijau, dua menara, kampung & pohon kelapa, jalan setapak menuju masjid. Malam hari jendela & menara menyala.
+- **masjid-dekat** — di depan masjid: fasad putih, gerbang lengkung berkaligrafi, kubah besar & kubah kecil, dua menara, pelataran marmer dengan jalur hijau, tempat wudu (air mengalir), beduk, lentera & pohon kurma.
+- **masjid-dalam** — ruang salat: mihrab bermuqarnas dengan lampu minyak, mimbar bertangga, tiang & lengkung, jendela kaca patri (berkas cahaya siang), pita kaligrafi, dua lampu gantung kristal, karpet merah bershaf. Hujan tidak tampak di dalam.
+- Otomatis dari narasi: *dari kejauhan … masjid, menuju masjid, azan berkumandang* → jauh; *masjid, halaman/depan masjid, berwudu, beduk, surau, langgar* → dekat; *di dalam masjid, mihrab, mimbar, khutbah, iktikaf, shaf* → dalam. Salat berjamaah/di masjid yang latarnya desa/kota otomatis dipindah ke dalam masjid. Bisa dipilih manual di Editor Adegan → Latar.

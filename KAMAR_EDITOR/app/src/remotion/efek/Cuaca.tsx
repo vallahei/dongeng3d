@@ -12,7 +12,7 @@ function acak(seed: number) {
   };
 }
 
-const DALAM_RUANGAN: JenisLatar[] = ['rumah', 'gua'];
+const DALAM_RUANGAN: JenisLatar[] = ['rumah', 'gua', 'masjid-dalam'];
 
 export const LapisanCuaca: React.FC<{cuaca?: JenisCuaca; latar: JenisLatar; t: number}> = ({cuaca = 'cerah', latar, t}) => {
   const dalam = DALAM_RUANGAN.includes(latar);

@@ -245,3 +245,8 @@ Keputusan yang diambil selama membangun aplikasi (tanpa bertanya ke user). Entri
 - AKSI += sholat, mengaji, bertasbih. pose.ts: IK lengan (tangan menuju titik relatif pinggul; sudut lokal = sudut dunia + badan karena grup badan diputar searah jarum jam), pose kunci sholat + URUTAN_SHOLAT (28,6 dtk) yang dihaluskan, arahSiku (sujud: siku terangkat).
 - Karakter.tsx: KainLipat (kain panjang mengikuti kaki saat berlutut/sujud/duduk), KepalaBelakang (wajah menempel sajadah saat sujud), skalaToleh (salam), telunjuk tasyahud/mengaji, mata terpejam saat rukuk/sujud, bibir bergerak saat mengaji/berzikir. efek/Ibadah.tsx: Sajadah, Rehal + Mushaf (balik halaman), Tasbih (butir bergeser, tergantung tegak).
 - kisah.ts ibadahOtomatis: narasi ibadah → aksi; sholat ditempatkan agar sujud muat di layar, berjamaah = imam di depan & makmum di belakang, tanpa figuran penonton; "doa" tidak dipicu bila narasi ibadah. naskah.ts juga mengenali kata-kata ibadah.
+
+## 2026-12-20 — Latar masjid jauh/dekat/dalam
+- LATAR += masjid-jauh, masjid-dekat, masjid-dalam (Latar.tsx: BangunanMasjid dipakai ulang skala 0,6 di bukit & 1,22 untuk fasad; MasjidDalam = dinding kiblat + mihrab + mimbar + lorong lengkung + karpet shaf).
+- Deteksi teks (POLA_LATAR) sebelum kabah; "masjidil haram" tetap ke kabah. Cuaca hujan tidak digambar di masjid-dalam.
+- ibadahOtomatis: salat berjamaah/di masjid pada latar desa/kota/kota-arab/masjid-luar → masjid-dalam; jarak shaf diperlebar (0,37) agar sujud imam & makmum tidak bertumpuk.
