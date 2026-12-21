@@ -791,63 +791,80 @@ const ModalBaru: React.FC<{
   );
 };
 
-/** Lapisan di atas pratinjau: tokoh bisa diseret ke kiri/kanan dan ke atas/bawah. */
-function SeretTokoh({adegan, kamera, lebar, tinggi, ubah}: {adegan: Adegan; kamera: Kamera; lebar: number; tinggi: number; ubah: (idx: number, x: number, y: number) => void}) {
-  // posisi dunia (0..1) → posisi di layar (0..1), mengikuti zoom & geser kamera
-  const z = kamera.zoom;
-  const keLayar = (x: number, y: number) => ({x: 0.5 + (x - 0.5 - kamera.x / lebar) * z, y: 0.5 + (y - 0.5 - kamera.y / tinggi) * z});
+/** Lapisan di atas pratinjau: tokoh bisa diseret ke kiri/kanan dan ke atas/bawah.
+ *  Tokoh dicari langsung dari gambar yang tampil (elemen ber-atribut data-tokoh), jadi selalu tepat walau kamera zoom/geser. */
+function SeretTokoh({adegan, kamera, ubah}: {adegan: Adegan; kamera: Kamera; lebar: number; tinggi: number; ubah: (idx: number, x: number, y: number) => void}) {
   const ref = useRef<HTMLDivElement>(null);
-  const [seret, setSeret] = useState<{idx: number; x0: number; y0: number; px: number; py: number; x: number; y: number} | null>(null);
-  const tinggiTokoh = (sk: number) => (860 * sk) / tinggi; // tinggi tokoh dalam satuan tinggi layar
+  const [, setDetak] = useState(0);
+  const [seret, setSeret] = useState<{idx: number; id: string; x0: number; y0: number; px: number; py: number; dx: number; dy: number} | null>(null);
+  // perbarui kotak penanda saat gambar pratinjau berubah
+  useEffect(() => {
+    const t = setInterval(() => setDetak((d) => d + 1), 400);
+    return () => clearInterval(t);
+  }, []);
+  const z = kamera.zoom || 1;
+  const kotakTokoh = (): Array<{id: string; idx: number; x: number; y: number; w: number; h: number}> => {
+    const lapis = ref.current;
+    const induk = lapis?.parentElement;
+    if (!lapis || !induk) return [];
+    const r = lapis.getBoundingClientRect();
+    const hasil: Array<{id: string; idx: number; x: number; y: number; w: number; h: number}> = [];
+    const sudah = new Set<string>();
+    induk.querySelectorAll<SVGGElement>('[data-tokoh]').forEach((el) => {
+      const id = el.getAttribute('data-tokoh') ?? '';
+      const idx = adegan.karakter.findIndex((k) => k.id === id);
+      if (idx < 0 || sudah.has(id)) return;
+      const b = el.getBoundingClientRect();
+      if (!b.width || !b.height) return;
+      sudah.add(id);
+      hasil.push({id, idx, x: (b.left - r.left) / r.width, y: (b.top - r.top) / r.height, w: b.width / r.width, h: b.height / r.height});
+    });
+    return hasil;
+  };
   const titik = (e: React.PointerEvent) => {
     const r = ref.current!.getBoundingClientRect();
     return {x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height};
   };
   const turun = (e: React.PointerEvent) => {
     const p = titik(e);
-    let terbaik = -1;
+    let pilih: ReturnType<typeof kotakTokoh>[number] | undefined;
     let jarak = Infinity;
-    adegan.karakter.forEach((k, i) => {
-      const h = tinggiTokoh(k.skala ?? 1) * z;
-      const l = keLayar(k.x, k.y ?? 0.86);
-      const kaki = l.y;
-      const lebarT = (h * tinggi * 0.32) / lebar;
-      const dx = Math.abs(p.x - l.x) / Math.max(lebarT, 0.04);
-      const dy = p.y > kaki ? (p.y - kaki) / 0.03 : p.y < kaki - h ? (kaki - h - p.y) / 0.03 : 0;
-      const d = dx + dy;
+    for (const b of kotakTokoh()) {
+      const dx = Math.max(b.x - p.x, 0, p.x - (b.x + b.w));
+      const dy = Math.max(b.y - p.y, 0, p.y - (b.y + b.h));
+      const d = Math.hypot(dx, dy);
       if (d < jarak) {
         jarak = d;
-        terbaik = i;
+        pilih = b;
       }
-    });
-    if (terbaik < 0 || jarak > 6) return;
-    const k = adegan.karakter[terbaik];
+    }
+    if (!pilih || jarak > 0.08) return;
+    const k = adegan.karakter[pilih.idx];
     (e.target as HTMLElement).setPointerCapture(e.pointerId);
-    setSeret({idx: terbaik, x0: k.x, y0: k.y ?? 0.86, px: p.x, py: p.y, x: k.x, y: k.y ?? 0.86});
+    setSeret({idx: pilih.idx, id: pilih.id, x0: k.x, y0: k.y ?? 0.86, px: p.x, py: p.y, dx: 0, dy: 0});
   };
   const gerak = (e: React.PointerEvent) => {
     if (!seret) return;
     const p = titik(e);
-    const x = Math.round(Math.min(1.1, Math.max(-0.1, seret.x0 + (p.x - seret.px) / z)) * 100) / 100;
-    const y = Math.round(Math.min(1.1, Math.max(0.15, seret.y0 + (p.y - seret.py) / z)) * 100) / 100;
-    setSeret({...seret, x, y});
+    setSeret({...seret, dx: p.x - seret.px, dy: p.y - seret.py});
   };
   const lepas = () => {
-    if (seret && (seret.x !== seret.x0 || seret.y !== seret.y0)) ubah(seret.idx, seret.x, seret.y);
+    if (seret && (Math.abs(seret.dx) > 0.002 || Math.abs(seret.dy) > 0.002)) {
+      const x = Math.round(Math.min(1.1, Math.max(-0.1, seret.x0 + seret.dx / z)) * 100) / 100;
+      const y = Math.round(Math.min(1.1, Math.max(0.15, seret.y0 + seret.dy / z)) * 100) / 100;
+      ubah(seret.idx, x, y);
+    }
     setSeret(null);
   };
   return (
     <div ref={ref} className="lapis-seret" onPointerDown={turun} onPointerMove={gerak} onPointerUp={lepas} onPointerCancel={lepas}>
-      {adegan.karakter.map((k, i) => {
-        const aktif = seret?.idx === i;
-        const x = aktif ? seret.x : k.x;
-        const y = aktif ? seret.y : k.y ?? 0.86;
-        const h = tinggiTokoh(k.skala ?? 1) * z;
-        const w = (h * tinggi * 0.5) / lebar;
-        const l = keLayar(x, y);
+      {kotakTokoh().map((b) => {
+        const aktif = seret?.id === b.id;
+        const x = b.x + (aktif ? seret.dx : 0);
+        const y = b.y + (aktif ? seret.dy : 0);
         return (
-          <div key={i} className={`kotak-tokoh ${aktif ? 'aktif' : ''}`} style={{left: `${(l.x - w / 2) * 100}%`, top: `${(l.y - h) * 100}%`, width: `${w * 100}%`, height: `${h * 100}%`}}>
-            <span>{i + 1}</span>
+          <div key={b.id} className={`kotak-tokoh ${aktif ? 'aktif' : ''}`} style={{left: `${x * 100}%`, top: `${y * 100}%`, width: `${b.w * 100}%`, height: `${b.h * 100}%`}}>
+            <span>{b.idx + 1}</span>
           </div>
         );
       })}

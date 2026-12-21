@@ -338,7 +338,7 @@ export const AdeganView: React.FC<{
               const terbang = kd.terbang ? -kd.terbang + Math.sin(t * 1.6 + i) * 16 : gerak ? Math.abs(Math.sin(t * 9)) * -6 : 0;
               const p = kd.penumpang;
               return (
-                <g key={`${k.id}-${i}`}>
+                <g key={`${k.id}-${i}`} data-tokoh={k.id}>
                   {kd.terbang ? <ellipse cx={x} cy={(k.y ?? 0.86) * H} rx={220 * sk} ry={26 * sk} fill="#000" opacity={0.18} /> : null}
                   <g transform={`translate(${x} ${(k.y ?? 0.86) * H}) scale(${sk * balik} ${sk}) translate(0 ${terbang})`}>
                     <Kendaraan id={kd.id} t={t} lapis="belakang" gerak={gerak} />
@@ -351,7 +351,7 @@ export const AdeganView: React.FC<{
               );
             }
             return (
-              <g key={`${k.id}-${i}`} transform={`translate(${x} ${yKaki}) rotate(${putar}) scale(${sTerbang * balik} ${sTerbang})`}>
+              <g key={`${k.id}-${i}`} data-tokoh={k.id} transform={`translate(${x} ${yKaki}) rotate(${putar}) scale(${sTerbang * balik} ${sTerbang})`}>
                 {k.duduk === 'singgasana' ? (
                   <g transform={`scale(${0.82 * skalaPerabot} ${skalaPerabot})`}>
                     <Singgasana t={t} arab={d.adat === 'arab' || ['kota-arab', 'kabah', 'istana-arab'].includes(a.latar)} saba={a.latar === 'istana-saba' || /balqis|bilqis|ratu saba/i.test(d.nama ?? '')} />

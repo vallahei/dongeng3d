@@ -98,7 +98,7 @@ export function normalisasi(input: Partial<Storyboard>): Storyboard {
       karakter: (a.karakter ?? []).map((k) => ({
         id: k.id,
         x: angka(k.x, 0.5, -0.3, 1.3),
-        y: k.y === undefined ? undefined : angka(k.y, 0.86, 0.3, 1.2),
+        y: k.y === undefined ? undefined : angka(k.y, 0.86, 0.1, 1.2),
         skala: k.skala === undefined ? undefined : angka(k.skala, 1, 0.2, 3),
         ekspresi: pilih(k.ekspresi, EKSPRESI, 'netral'),
         aksi: pilih(k.aksi, AKSI, 'diam'),
@@ -108,6 +108,7 @@ export function normalisasi(input: Partial<Storyboard>): Storyboard {
         bicara: Boolean(k.bicara),
         masuk: k.masuk === 'kiri' || k.masuk === 'kanan' ? k.masuk : 'tidak',
         duduk: k.duduk && ['singgasana', 'kursi', 'lantai', 'berdiri'].includes(k.duduk) ? k.duduk : undefined,
+        posisiManual: k.posisiManual ? true : undefined,
       })),
       figuran: Array.isArray(a.figuran)
         ? a.figuran.filter((f) => f && PERAN_FIGURAN.includes(f.peran)).map((f) => ({

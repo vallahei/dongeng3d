@@ -318,7 +318,6 @@ export const EditorAdegan: React.FC<{
             <Pilih label="Masuk dari" nilai={k.masuk ?? 'tidak'} opsi={['tidak', 'kiri', 'kanan']} ubah={(v) => setK(i, {masuk: v as KarakterDiAdegan['masuk']})} />
           </div>
           <div className="dua">
-            <Geser label="Posisi X" nilai={k.x} min={0} maks={1} ubah={(v) => setK(i, {x: v, posisiManual: true})} />
             <Geser label="Ukuran (besar/kecil)" nilai={k.skala ?? 1} min={0.2} maks={2.5} ubah={(v) => setK(i, {skala: v, posisiManual: true})} />
           </div>
           {k.posisiManual ? (
