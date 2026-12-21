@@ -838,19 +838,16 @@ function SeretTokoh({adegan, kamera, lebar, tinggi, ubah}: {adegan: Adegan; kame
   };
   return (
     <div ref={ref} className="lapis-seret" onPointerDown={turun} onPointerMove={gerak} onPointerUp={lepas} onPointerCancel={lepas}>
-      {adegan.karakter.map((k, i) => {
-        const aktif = seret?.idx === i;
-        const x = aktif ? seret.x : k.x;
-        const y = aktif ? seret.y : k.y ?? 0.86;
-        const h = tinggiTokoh(k.skala ?? 1) * z;
-        const w = (h * tinggi * 0.5) / lebar;
-        const l = keLayar(x, y);
-        return (
-          <div key={i} className={`kotak-tokoh ${aktif ? 'aktif' : ''}`} style={{left: `${(l.x - w / 2) * 100}%`, top: `${(l.y - h) * 100}%`, width: `${w * 100}%`, height: `${h * 100}%`}}>
-            <span>{i + 1}</span>
-          </div>
-        );
-      })}
+      {seret
+        ? (() => {
+            // bayangan tipis hanya selama diseret (tanpa ikon), agar terlihat ke mana tokoh dipindah
+            const k = adegan.karakter[seret.idx];
+            const h = tinggiTokoh(k.skala ?? 1) * z;
+            const w = (h * tinggi * 0.45) / lebar;
+            const l = keLayar(seret.x, seret.y);
+            return <div className="kotak-tokoh aktif" style={{left: `${(l.x - w / 2) * 100}%`, top: `${(l.y - h) * 100}%`, width: `${w * 100}%`, height: `${h * 100}%`}} />;
+          })()
+        : null}
       <div className="petunjuk-seret">Seret tokoh: kiri/kanan &amp; atas/bawah</div>
     </div>
   );
