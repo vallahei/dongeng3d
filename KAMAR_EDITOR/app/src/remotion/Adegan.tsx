@@ -13,7 +13,7 @@ import {Singgasana, Kursi} from './efek/Singgasana';
 import {PAUS, Cipratan} from './efek/Paus';
 import {pilihFiguran, dudukOtomatis, dudukManual, tataFiguran} from '../shared/figuran';
 import {alatOtomatis} from '../shared/alat';
-import {kendaraanOtomatis, KENDARAAN_PER_ID, PINGGUL_DUDUK} from '../shared/kendaraan';
+import {kendaraanOtomatis, kapalSesuaiZaman, KENDARAAN_PER_ID, PINGGUL_DUDUK} from '../shared/kendaraan';
 import {Kendaraan} from './efek/Kendaraan';
 import {PELONTAR, mangkukPelontar} from './efek/Kisah';
 import {kisahOtomatis} from '../shared/kisah';
@@ -126,7 +126,7 @@ export const AdeganView: React.FC<{
   // Ukuran isi panggung (diatur di dashboard).
   const skalaLatar = a.skalaLatar ?? 1;
   const skalaPerabot = a.skalaSinggasana ?? 1;
-  const properti = (a.properti ?? []).map((p, i) => ({...p, i}));
+  const properti = (a.properti ?? []).map((p, i) => ({...p, i, jenis: (a.sutradaraOtomatis !== false ? kapalSesuaiZaman(p.jenis, a, desain) : p.jenis) as typeof p.jenis}));
   const gambarProperti = (p: (typeof properti)[number]) => {
     const s = p.skala ?? 1;
     return (
@@ -151,9 +151,20 @@ export const AdeganView: React.FC<{
   };
   // Sutradara otomatis: alat kerja yang digenggam & kendaraan yang dinaiki/tampil.
   const alat = otomatis ? alatOtomatis(a, desain) : a.karakter.map((k) => k.memegang);
-  const rencana = otomatis ? kendaraanOtomatis(a, desain) : {naik: a.karakter.map((k) => k.naik), bergerak: false, properti: undefined};
+  const rencanaMentah = otomatis ? kendaraanOtomatis(a, desain) : {naik: a.karakter.map((k) => k.naik), bergerak: false, properti: undefined};
+  // kisah Nabi Nuh / kisah kuno: kapal modern diganti bahtera / kapal layar kayu
+  const rencana = otomatis
+    ? {...rencanaMentah, naik: rencanaMentah.naik.map((n) => kapalSesuaiZaman(n, a, desain)), properti: rencanaMentah.properti ? {...rencanaMentah.properti, id: kapalSesuaiZaman(rencanaMentah.properti.id, a, desain)!} : undefined}
+    : rencanaMentah;
+  let tengahBahtera = false;
+  // satu tokoh di tengah air bah bersama bahtera → tokoh berada di atas bahtera
+  if (otomatis && rencana.properti?.id === 'bahtera-nuh' && a.karakter.length === 1 && !rencana.naik[0] && ['diam', 'bicara', 'berdoa', 'menunjuk', 'takut', 'menunduk'].includes(a.karakter[0].aksi)) {
+    rencana.naik = ['bahtera-nuh'];
+    rencana.properti = undefined;
+    tengahBahtera = true;
+  }
   const karakter = a.karakter
-    .map((k, i) => ({...k, duduk: duduk[i], memegang: alat[i] ?? k.memegang, naik: rencana.naik[i] && KENDARAAN_PER_ID[rencana.naik[i] as string] ? rencana.naik[i] : undefined}))
+    .map((k, i) => ({...k, ...(tengahBahtera ? {x: 0.5} : {}), duduk: duduk[i], memegang: alat[i] ?? k.memegang, naik: rencana.naik[i] && KENDARAAN_PER_ID[rencana.naik[i] as string] ? rencana.naik[i] : undefined}))
     // tokoh burung tidak duduk & tidak menaiki kendaraan
     .map((k) => (desain[k.id]?.wujud === 'burung' ? {...k, duduk: undefined, naik: undefined} : k))
     .sort((x, y) => (x.y ?? 0.86) - (y.y ?? 0.86));

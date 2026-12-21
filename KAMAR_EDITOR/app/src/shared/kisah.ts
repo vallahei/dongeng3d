@@ -169,7 +169,8 @@ const RE_LAUT = {
 };
 export function lautOtomatis(a: Adegan, desain: Record<string, DesainKarakter>): Adegan {
   const s = (a.narasi ?? '').toLowerCase();
-  const cebur = RE_LAUT.cebur.test(s);
+  // "bahtera itu terapung" = kapalnya yang mengapung, bukan tokoh yang tercebur
+  const cebur = RE_LAUT.cebur.test(s.replace(/(kapal|bahtera|perahu)[^.]{0,40}(terapung|mengapung|timbul tenggelam)/g, ''));
   const paus = RE_LAUT.paus.test(s);
   const telan = paus && RE_LAUT.telan.test(s);
   if (RE_LAUT.dalam.test(s) && !cebur && !telan) return a;

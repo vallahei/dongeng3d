@@ -46,6 +46,9 @@ export const KENDARAAN: Kendaraan[] = [
   {id: 'sampan', nama: 'Sampan', jenis: 'air', kata: 'sampan|perahu dayung|biduk|getek', kursi: [-20, -90], duduk: 'lantai', penumpang: 0.9, skala: 0.9, air: true},
   {id: 'kapal', nama: 'Kapal', jenis: 'air', kata: 'kapal|kapal laut|kapal feri|feri|ferry|kapal pesiar|kapal nelayan|kapal motor', kursi: [120, -330], duduk: 'kursi', penumpang: 0.7, skala: 0.62, air: true},
   {id: 'kapal-layar', nama: 'Kapal layar / pinisi', jenis: 'air', kata: 'kapal layar|pinisi|phinisi|bahtera|jung|kapal bajak laut|perahu layar', kursi: [60, -250], duduk: 'kursi', penumpang: 0.72, skala: 0.62, air: true},
+  {id: 'bahtera-nuh', nama: 'Bahtera Nabi Nuh (kayu, berlayar)', jenis: 'air', kata: "bahtera nabi nuh|bahtera nuh|kapal nabi nuh|kapal nuh|bahtera raksasa|kapal kayu raksasa", kursi: [-60, -370], duduk: 'kursi', penumpang: 0.5, skala: 0.6, air: true},
+  {id: 'bahtera-darat', nama: 'Bahtera Nabi Nuh (di darat, titian hewan)', jenis: 'darat', kata: 'bahtera di darat|titian bahtera', kursi: [-520, -360], duduk: 'kursi', penumpang: 0.5, skala: 0.6},
+  {id: 'bahtera-dibangun', nama: 'Bahtera sedang dirakit (kerangka kayu)', jenis: 'darat', kata: 'kerangka bahtera|kerangka kapal|rangka kapal', kursi: [-520, -420], duduk: 'kursi', penumpang: 0.5, skala: 0.6},
   {id: 'speedboat', nama: 'Speedboat', jenis: 'air', kata: 'speedboat|speed boat|perahu motor|kapal cepat', kursi: [-20, -150], duduk: 'kursi', penumpang: 0.85, skala: 0.85, air: true},
   {id: 'pesawat', nama: 'Pesawat', jenis: 'udara', kata: 'pesawat|pesawat terbang|kapal terbang|jet|pesawat jet|kapal udara', kursi: [320, -200], duduk: 'kursi', penumpang: 0.5, skala: 0.6, terbang: 380},
   {id: 'helikopter', nama: 'Helikopter', jenis: 'udara', kata: 'helikopter|heli|chopper', kursi: [60, -200], duduk: 'kursi', penumpang: 0.62, skala: 0.72, terbang: 320},
@@ -142,4 +145,26 @@ export function kendaraanOtomatis(a: Pick<Adegan, 'narasi' | 'karakter'>, desain
   const k = kendaraanDisebut(s);
   if (k) return {naik, bergerak: false, properti: {id: k.id, melintas: /\b(melaju|melintas|lewat|ngebut|berlalu|datang|tiba|menjauh|mendekat|terbang)\b/.test(s)}};
   return {naik, bergerak: false};
+}
+
+// ───────── Kapal sesuai zaman: kisah nabi / Arab kuno tidak memakai kapal modern ─────────
+const KAPAL = ['kapal', 'kapal-layar', 'speedboat', 'bahtera-nuh', 'bahtera-darat', 'bahtera-dibangun'];
+const LATAR_AIR = ['laut', 'pantai', 'sungai'];
+const RE_RAKIT = /\b(merakit|membuat|membangun|mengerjakan|memaku|menebang|memotong kayu|menggergaji|menyusun papan|dibangun|dibuat|dirakit|belum selesai)\b/;
+
+/** Kapal yang pantas untuk adegan: di kisah Nabi Nuh → bahtera kayu (dirakit / di darat / berlayar); kisah kuno lain → kapal layar kayu. */
+export function kapalSesuaiZaman(id: string | undefined, a: Pick<Adegan, 'narasi' | 'karakter' | 'latar' | 'cuaca'>, desain: Record<string, DesainKarakter>): string | undefined {
+  if (!id || !KAPAL.includes(id)) return id;
+  const s = (a.narasi ?? '').toLowerCase();
+  const tokoh = Object.values(desain);
+  const nuh = /\bnuh\b|\bbahtera\b|air bah/.test(s) || tokoh.some((d) => /\bnuh\b/i.test(d?.nama ?? ''));
+  if (nuh) {
+    if (id.startsWith('bahtera-') && id !== 'bahtera-nuh') return id;
+    if (RE_RAKIT.test(s) && !LATAR_AIR.includes(a.latar)) return 'bahtera-dibangun';
+    if (LATAR_AIR.includes(a.latar) || a.cuaca === 'hujan' || a.cuaca === 'badai' || /\b(berlayar|terapung|mengapung|banjir|air bah|gelombang|ombak)\b/.test(s)) return 'bahtera-nuh';
+    return 'bahtera-darat';
+  }
+  const kuno = tokoh.some((d) => d?.adat === 'arab' || Boolean(d?.wajahCahaya));
+  if (kuno && (id === 'kapal' || id === 'speedboat')) return 'kapal-layar';
+  return id;
 }

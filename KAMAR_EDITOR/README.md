@@ -484,6 +484,10 @@ Di timeline, pilih adegan lalu klik **⧉ Duplikat**: salinan persis (narasi, su
 - Aksi **bertasbih**: bersila, tangan kanan memutar butir tasbih satu per satu di depan dada, mata setengah terpejam, bibir berzikir.
 - Otomatis dari narasi: kata *sholat/shalat/salat, sujud, rukuk, berjamaah, tahajud* → sholat; *mengaji, tadarus, tilawah, membaca Al-Qur'an* → mengaji; *bertasbih, berzikir, dzikir, istighfar, subhanallah* → bertasbih. Sholat berjamaah: imam di depan, makmum di belakang, semua menghadap arah yang sama. Bisa juga dipilih manual di Editor Adegan → Aksi.
 
+### 🚢 Bahtera Nabi Nuh (kayu)
+- Tiga properti baru (Editor Adegan → Properti, juga di Pustaka): **bahtera-dibangun** (kerangka lunas & rusuk kayu, papan sebagian, perancah, tangga, tumpukan papan, palu), **bahtera-darat** (bahtera rampung di atas penyangga, pintu & titian tempat hewan naik), **bahtera-nuh** (berlayar di air bah, bergoyang, merpati membawa ranting zaitun). Hewan mengintip dari jendela: gajah, singa, domba, jerapah.
+- Otomatis: di kisah yang ada tokoh Nabi Nuh (atau narasi menyebut bahtera/air bah), kata *kapal* tidak lagi jadi kapal modern — *merakit/membuat/membangun* → bahtera-dibangun; di darat → bahtera-darat; di laut/hujan/badai/*berlayar/terapung* → bahtera-nuh (tokoh tunggal ikut berdiri di atas bahtera). Di kisah nabi/Arab kuno lain, *kapal* → kapal layar kayu. Pilihan manual "kapal (modern)" tetap ada.
+
 ### 🕌 Latar masjid (jauh, dekat, dalam)
 - **masjid-jauh** — masjid tampak dari kejauhan di atas bukit: kubah hijau, dua menara, kampung & pohon kelapa, jalan setapak menuju masjid. Malam hari jendela & menara menyala.
 - **masjid-dekat** — di depan masjid: fasad putih, gerbang lengkung berkaligrafi, kubah besar & kubah kecil, dua menara, pelataran marmer dengan jalur hijau, tempat wudu (air mengalir), beduk, lentera & pohon kurma.

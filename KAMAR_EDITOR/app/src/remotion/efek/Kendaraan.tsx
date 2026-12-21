@@ -75,6 +75,161 @@ function Air({lebar, t}: {lebar: number; t: number}) {
   );
 }
 
+// ───────── Bahtera Nabi Nuh (kayu gofer, dilumuri ter) ─────────
+const KAYU_BAHTERA = '#8b5a2b';
+const TER = '#3a2414';
+const LAMBUNG = 'M -720 -500 Q -690 -300 -570 -100 Q -510 -40 -420 -40 L 420 -40 Q 510 -40 570 -100 Q 690 -300 740 -510 L 650 -440 Q 610 -380 560 -370 L -540 -370 Q -600 -380 -640 -430 Z';
+
+/** Lambung kayu bahtera: papan melengkung, ter di bawah, pasak kayu. */
+function LambungBahtera({pintu = false}: {pintu?: boolean}) {
+  return (
+    <g>
+      <path d={LAMBUNG} fill={KAYU_BAHTERA} stroke={GARIS} strokeWidth={G} strokeLinejoin="round" />
+      {[-320, -270, -220, -170, -120].map((y, i) => (
+        <path key={y} d={`M ${-680 + i * 22} ${y - 60 + i * 8} Q 0 ${y + 30} ${700 - i * 24} ${y - 70 + i * 6}`} fill="none" stroke={nada(KAYU_BAHTERA, -0.28)} strokeWidth={5} />
+      ))}
+      {[-500, -380, -260, -140, -20, 100, 220, 340, 460].map((x) => (
+        <g key={x}>
+          <line x1={x} x2={x + 6} y1={-360} y2={-70} stroke={nada(KAYU_BAHTERA, -0.2)} strokeWidth={3} opacity={0.6} />
+          {[-300, -200, -110].map((y) => <circle key={y} cx={x + 3} cy={y} r={5} fill={nada(KAYU_BAHTERA, -0.38)} />)}
+        </g>
+      ))}
+      <path d="M -590 -110 Q -510 -40 -420 -40 L 420 -40 Q 510 -40 590 -110 Q 300 -90 0 -95 Q -300 -90 -590 -110 Z" fill={TER} opacity={0.9} />
+      <path d="M -540 -370 L 560 -370" stroke={nada(KAYU_BAHTERA, 0.18)} strokeWidth={12} />
+      {pintu ? (
+        <g>
+          <rect x={120} y={-330} width={150} height={220} fill={TER} stroke={GARIS} strokeWidth={G} />
+          <rect x={120} y={-330} width={150} height={220} fill="none" stroke={nada(KAYU_BAHTERA, 0.1)} strokeWidth={8} />
+        </g>
+      ) : null}
+    </g>
+  );
+}
+
+/** Rumah kayu memanjang di geladak dengan jendela tempat hewan-hewan mengintip. */
+function RumahBahtera({t, hewan = true, merpati = false}: {t: number; hewan?: boolean; merpati?: boolean}) {
+  const kayu = nada(KAYU_BAHTERA, 0.08);
+  const tengok = (i: number) => Math.sin(t * 1.5 + i * 1.7) * 6;
+  return (
+    <g>
+      <rect x={-460} y={-640} width={900} height={280} fill={kayu} stroke={GARIS} strokeWidth={G} />
+      {Array.from({length: 14}).map((_, i) => <line key={i} x1={-430 + i * 64} x2={-430 + i * 64} y1={-636} y2={-364} stroke={nada(kayu, -0.2)} strokeWidth={4} />)}
+      {/* atap memanjang */}
+      <path d="M -520 -630 L -400 -760 L 380 -760 L 500 -630 Z" fill={nada(KAYU_BAHTERA, -0.12)} stroke={GARIS} strokeWidth={G} strokeLinejoin="round" />
+      {Array.from({length: 4}).map((_, i) => <line key={i} x1={-490 + i * 8} x2={470 - i * 8} y1={-660 - i * 26} y2={-660 - i * 26} stroke={nada(KAYU_BAHTERA, -0.3)} strokeWidth={4} />)}
+      {/* jendela */}
+      {[-330, -130, 70, 270].map((x, i) => (
+        <g key={x}>
+          <rect x={x - 50} y={-590} width={100} height={90} fill={TER} stroke={GARIS} strokeWidth={4} />
+          {hewan && i === 0 ? (
+            /* gajah */
+            <g transform={`translate(${x} ${-535 + tengok(i)})`}>
+              <ellipse cx={-34} cy={-4} rx={22} ry={28} fill="#8a8f98" stroke={GARIS} strokeWidth={3} />
+              <circle cx={0} cy={0} r={32} fill="#9aa0a8" stroke={GARIS} strokeWidth={3} />
+              <path d="M 14 10 Q 30 40 18 62" fill="none" stroke={GARIS} strokeWidth={16} strokeLinecap="round" />
+              <path d="M 14 10 Q 30 40 18 62" fill="none" stroke="#9aa0a8" strokeWidth={10} strokeLinecap="round" />
+              <circle cx={10} cy={-8} r={4} fill={GARIS} />
+            </g>
+          ) : null}
+          {hewan && i === 1 ? (
+            /* singa */
+            <g transform={`translate(${x} ${-540 + tengok(i)})`}>
+              <circle r={36} fill="#b8782a" stroke={GARIS} strokeWidth={3} />
+              <circle r={24} fill="#e8b04a" stroke={GARIS} strokeWidth={3} />
+              <circle cx={-8} cy={-4} r={3.5} fill={GARIS} />
+              <circle cx={8} cy={-4} r={3.5} fill={GARIS} />
+              <ellipse cx={0} cy={8} rx={6} ry={4} fill="#5a3a1a" />
+            </g>
+          ) : null}
+          {hewan && i === 2 ? (
+            /* domba */
+            <g transform={`translate(${x} ${-538 + tengok(i)})`}>
+              {[-18, 0, 18].map((dx) => <circle key={dx} cx={dx} cy={-22} r={14} fill="#f4f1ea" stroke={GARIS} strokeWidth={2.5} />)}
+              <ellipse cx={0} cy={4} rx={20} ry={26} fill="#3a3330" stroke={GARIS} strokeWidth={3} />
+              <circle cx={-7} cy={0} r={3} fill="#fff" />
+              <circle cx={7} cy={0} r={3} fill="#fff" />
+            </g>
+          ) : null}
+          {hewan && i === 3 ? (
+            /* jerapah: leher menjulur ke luar jendela */
+            <g transform={`translate(${x} -560) rotate(${-10 + tengok(i)})`}>
+              <rect x={-14} y={-150} width={28} height={160} fill="#e8b84a" stroke={GARIS} strokeWidth={3} />
+              {[-120, -80, -40].map((y) => <circle key={y} cx={(y % 3) * 2} cy={y} r={7} fill="#a0662a" />)}
+              <ellipse cx={14} cy={-160} rx={34} ry={20} fill="#e8b84a" stroke={GARIS} strokeWidth={3} />
+              <line x1={-4} x2={-8} y1={-176} y2={-200} stroke={GARIS} strokeWidth={5} strokeLinecap="round" />
+              <line x1={8} x2={8} y1={-178} y2={-202} stroke={GARIS} strokeWidth={5} strokeLinecap="round" />
+              <circle cx={20} cy={-166} r={3.5} fill={GARIS} />
+            </g>
+          ) : null}
+        </g>
+      ))}
+      {merpati ? (
+        /* merpati membawa ranting zaitun di bubungan */
+        <g transform={`translate(-120 ${-770 + Math.sin(t * 3) * 4})`}>
+          <ellipse cx={0} cy={-18} rx={30} ry={18} fill="#f8f8f4" stroke={GARIS} strokeWidth={3} />
+          <circle cx={26} cy={-34} r={13} fill="#f8f8f4" stroke={GARIS} strokeWidth={3} />
+          <path d="M 38 -34 L 50 -30 L 38 -27 Z" fill="#e8a040" />
+          <path d="M 46 -30 Q 70 -24 80 -10" stroke="#5a7a2a" strokeWidth={3} fill="none" />
+          <ellipse cx={66} cy={-20} rx={7} ry={3.5} fill="#6a9a3a" transform="rotate(30 66 -20)" />
+          <ellipse cx={78} cy={-12} rx={7} ry={3.5} fill="#6a9a3a" transform="rotate(60 78 -12)" />
+          <path d={`M -10 -24 Q -30 ${-60 + Math.sin(t * 8) * 10} -50 -40 Q -30 -26 -10 -14`} fill="#ecece6" stroke={GARIS} strokeWidth={3} />
+        </g>
+      ) : null}
+    </g>
+  );
+}
+
+/** Bahtera yang sedang dirakit: lunas, rusuk-rusuk kayu, papan sebagian, perancah & tumpukan papan. */
+function BahteraDibangun({t}: {t: number}) {
+  const rusuk = [-500, -390, -280, -170, -60, 50, 160, 270, 380, 490];
+  const palu = Math.abs(Math.sin(t * 5));
+  return (
+    <g>
+      {/* penyangga */}
+      {[-420, -200, 20, 240, 440].map((x) => <path key={x} d={`M ${x - 40} 0 L ${x} -60 L ${x + 40} 0`} fill="none" stroke={nada(KAYU_BAHTERA, -0.25)} strokeWidth={14} />)}
+      {/* rusuk (gading-gading) di belakang */}
+      {rusuk.map((x, i) => {
+        const tinggi = 370 + Math.abs(i - 4.5) * 14;
+        return <path key={x} d={`M ${x - 26} ${-tinggi} Q ${x - 40} -120 ${x} -60 Q ${x + 40} -120 ${x + 26} ${-tinggi}`} fill="none" stroke={nada(KAYU_BAHTERA, -0.12)} strokeWidth={16} strokeLinecap="round" />;
+      })}
+      {/* lunas */}
+      <path d="M -600 -110 Q -520 -50 -420 -50 L 420 -50 Q 520 -50 600 -110" fill="none" stroke={TER} strokeWidth={26} strokeLinecap="round" />
+      {/* papan yang sudah terpasang di bagian bawah & kiri */}
+      <clipPath id="bahtera-papan">
+        <path d="M -720 -500 Q -690 -300 -570 -100 Q -510 -40 -420 -40 L 260 -40 L 260 -200 L -100 -200 L -100 -300 L -720 -300 Z" />
+      </clipPath>
+      <g clipPath="url(#bahtera-papan)">
+        <path d={LAMBUNG} fill={KAYU_BAHTERA} stroke={GARIS} strokeWidth={G} />
+        {[-260, -210, -160, -110].map((y) => <path key={y} d={`M -700 ${y - 50} Q 0 ${y + 30} 720 ${y - 60}`} fill="none" stroke={nada(KAYU_BAHTERA, -0.28)} strokeWidth={5} />)}
+      </g>
+      <path d="M -100 -300 L -100 -200 L 260 -200 L 260 -40" fill="none" stroke={GARIS} strokeWidth={4} />
+      {/* rusuk depan yang masih terbuka */}
+      {rusuk.slice(6).map((x) => <path key={x} d={`M ${x - 26} -380 Q ${x - 40} -120 ${x} -60 Q ${x + 40} -120 ${x + 26} -380`} fill="none" stroke={KAYU_BAHTERA} strokeWidth={12} strokeLinecap="round" />)}
+      {/* perancah */}
+      {[-640, -360, 620].map((x) => <rect key={x} x={x - 9} y={-560} width={18} height={560} fill={nada(KAYU_BAHTERA, 0.1)} stroke={GARIS} strokeWidth={3} />)}
+      <rect x={-660} y={-420} width={320} height={22} fill={nada(KAYU_BAHTERA, 0.18)} stroke={GARIS} strokeWidth={3} />
+      <path d="M -640 -560 L -360 -420 M -640 -420 L -360 -560" stroke={nada(KAYU_BAHTERA, 0.05)} strokeWidth={8} />
+      {/* tangga */}
+      <g transform="translate(600 0) rotate(-14)">
+        <rect x={-40} y={-460} width={12} height={460} fill={KAYU_BAHTERA} stroke={GARIS} strokeWidth={3} />
+        <rect x={28} y={-460} width={12} height={460} fill={KAYU_BAHTERA} stroke={GARIS} strokeWidth={3} />
+        {Array.from({length: 8}).map((_, i) => <rect key={i} x={-34} y={-430 + i * 56} width={68} height={10} fill={nada(KAYU_BAHTERA, 0.1)} stroke={GARIS} strokeWidth={2} />)}
+      </g>
+      {/* tumpukan papan & palu */}
+      {[0, 1, 2, 3].map((i) => <rect key={i} x={-760 + i * 6} y={-24 - i * 22} width={300 - i * 12} height={22} rx={4} fill={i % 2 ? KAYU_BAHTERA : nada(KAYU_BAHTERA, 0.12)} stroke={GARIS} strokeWidth={3} />)}
+      <g transform={`translate(-520 -110) rotate(${-30 + palu * 30})`}>
+        <rect x={-4} y={-70} width={8} height={70} fill="#c89a5a" stroke={GARIS} strokeWidth={2} />
+        <rect x={-18} y={-84} width={36} height={18} fill="#6a6e74" stroke={GARIS} strokeWidth={2} />
+      </g>
+      {/* serbuk kayu beterbangan */}
+      {Array.from({length: 6}).map((_, i) => {
+        const f = (t * 0.7 + i / 6) % 1;
+        return <circle key={i} cx={-100 + i * 70 + Math.sin(t + i) * 20} cy={-320 - f * 160} r={4} fill="#e8c890" opacity={1 - f} />;
+      })}
+    </g>
+  );
+}
+
 // ───────── hewan tunggangan ─────────
 function KakiHewan({x, atas, panjang, lebar, warna, ayun}: {x: number; atas: number; panjang: number; lebar: number; warna: string; ayun: number}) {
   return (
@@ -637,6 +792,32 @@ function gambar(id: string, t: number, gerak: number): Gbr {
         ),
       };
     }
+    case 'bahtera-nuh':
+      // berlayar di atas air bah
+      return {
+        b: <RumahBahtera t={t} merpati />,
+        d: (
+          <g transform={`rotate(${Math.sin(t * 1.2) * 1.5})`}>
+            <LambungBahtera />
+            <Air lebar={820} t={t} />
+          </g>
+        ),
+      };
+    case 'bahtera-darat':
+      // sudah rampung, bersandar di darat: penyangga kayu & titian tempat hewan naik
+      return {
+        b: <RumahBahtera t={t} />,
+        d: (
+          <g>
+            {[-420, -200, 20, 240, 440].map((x) => <path key={x} d={`M ${x - 40} 0 L ${x} -60 L ${x + 40} 0`} fill="none" stroke={nada(KAYU_BAHTERA, -0.25)} strokeWidth={14} />)}
+            <LambungBahtera pintu />
+            <path d="M 120 -112 L 270 -112 L 700 0 L 520 0 Z" fill={nada(KAYU_BAHTERA, 0.1)} stroke={GARIS} strokeWidth={G} strokeLinejoin="round" />
+            {[0.2, 0.4, 0.6, 0.8].map((u) => <line key={u} x1={120 + 400 * u} x2={270 + 430 * u} y1={-112 + 112 * u} y2={-112 + 112 * u} stroke={nada(KAYU_BAHTERA, -0.25)} strokeWidth={4} />)}
+          </g>
+        ),
+      };
+    case 'bahtera-dibangun':
+      return {b: <BahteraDibangun t={t} />};
     case 'pesawat':
       return {
         b: (

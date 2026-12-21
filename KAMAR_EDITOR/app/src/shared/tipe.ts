@@ -54,7 +54,7 @@ export type Cuaca = (typeof CUACA)[number];
 export const KENDARAAN_ID = [
   'mobil', 'taksi', 'mobil-polisi', 'ambulans', 'angkot', 'bus', 'truk', 'pemadam', 'jip', 'tank', 'traktor',
   'motor', 'sepeda', 'becak', 'bajaj', 'delman', 'gerobak', 'kereta-api',
-  'perahu', 'sampan', 'kapal', 'kapal-layar', 'speedboat',
+  'perahu', 'sampan', 'kapal', 'kapal-layar', 'speedboat', 'bahtera-nuh', 'bahtera-darat', 'bahtera-dibangun',
   'pesawat', 'helikopter', 'balon-udara', 'roket',
   'kuda', 'gajah', 'unta', 'kerbau',
   'karpet-terbang', 'naga', 'kereta-kencana', 'kereta-labu', 'sapu-terbang', 'garuda', 'kuda-bersayap', 'awan-terbang',

@@ -298,7 +298,7 @@ const WARNA_KARAKTER: Array<[keyof DesainKarakter, string]> = [
 ];
 
 const LATAR_ARAB = ['kota-arab', 'kabah', 'istana-arab', 'kemah-gurun', 'gurun', 'negeri-saba', 'istana-saba', 'istana-kaca', 'masjid-jauh', 'masjid-dekat', 'masjid-dalam'];
-const PROPERTI_ARAB = ['berhala-batu', 'berhala-emas', 'berhala-kayu', 'deretan-berhala', 'pohon-kurma', 'kemah-badui', 'kobaran-api', 'berhala-kapak', 'berhala-hancur', 'puing-berhala', 'pelontar', 'singgasana-balqis'];
+const PROPERTI_ARAB = ['bahtera-dibangun', 'bahtera-darat', 'bahtera-nuh', 'berhala-batu', 'berhala-emas', 'berhala-kayu', 'deretan-berhala', 'pohon-kurma', 'kemah-badui', 'kobaran-api', 'berhala-kapak', 'berhala-hancur', 'puing-berhala', 'pelontar', 'singgasana-balqis'];
 
 export const PanelPustaka: React.FC<{meta: Meta}> = ({meta}) => {
   const [karakter, setKarakter] = useState<DesainKarakter[]>([]);

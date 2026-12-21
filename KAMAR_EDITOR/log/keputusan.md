@@ -250,3 +250,8 @@ Keputusan yang diambil selama membangun aplikasi (tanpa bertanya ke user). Entri
 - LATAR += masjid-jauh, masjid-dekat, masjid-dalam (Latar.tsx: BangunanMasjid dipakai ulang skala 0,6 di bukit & 1,22 untuk fasad; MasjidDalam = dinding kiblat + mihrab + mimbar + lorong lengkung + karpet shaf).
 - Deteksi teks (POLA_LATAR) sebelum kabah; "masjidil haram" tetap ke kabah. Cuaca hujan tidak digambar di masjid-dalam.
 - ibadahOtomatis: salat berjamaah/di masjid pada latar desa/kota/kota-arab/masjid-luar → masjid-dalam; jarak shaf diperlebar (0,37) agar sujud imam & makmum tidak bertumpuk.
+
+## 2026-12-21 — Bahtera Nabi Nuh
+- KENDARAAN += bahtera-nuh (air), bahtera-darat, bahtera-dibangun; tampil juga di daftar properti.
+- kendaraan.ts kapalSesuaiZaman: dipakai Adegan.tsx (saat sutradara otomatis) untuk properti tersimpan, kendaraan yang disebut, dan yang dinaiki — proyek lama "cerita nabi Nuh" otomatis ikut berganti tanpa diedit.
+- lautOtomatis: "kapal/bahtera … terapung" tidak lagi membuat tokoh tercebur.
