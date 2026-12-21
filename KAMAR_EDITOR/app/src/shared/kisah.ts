@@ -211,8 +211,8 @@ export function tukangOtomatis(a: Adegan, desain: Record<string, DesainKarakter>
   if (i < 0) return a;
   const k = b.karakter[i];
   Object.assign(k, {aksi: 'memalu', memegang: 'palu', duduk: undefined, naik: undefined, bicara: false, masuk: 'tidak'});
-  // berdiri di depan bahan yang dikerjakan (kapal/bahtera di sebelah kanannya), utuh terlihat
-  if (/\b(kapal|bahtera|perahu)\b/.test(s)) Object.assign(k, {x: 0.24, y: 0.88, menghadap: 'kanan', skala: Math.max(k.skala ?? 1, 0.85)});
+  // berdiri tepat di lambung bahtera sehingga palunya mengenai papan; manusia jauh lebih kecil dari bahtera raksasa
+  if (/\b(kapal|bahtera|perahu)\b/.test(s)) Object.assign(k, {x: 0.3, y: 0.83, menghadap: 'kanan', skala: Math.min(k.skala ?? 1, 0.3)});
   return b;
 }
 

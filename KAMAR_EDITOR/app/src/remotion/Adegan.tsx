@@ -22,6 +22,10 @@ import {GARIS} from './warna';
 
 /** Titik poros saat latar diperbesar/diperkecil: sekitar garis tanah, agar lantai tetap di bawah kaki tokoh. */
 const POROS_LATAR = 0.84;
+/** Bahtera Nabi Nuh (bukan kapal biasa) — ukurannya raksasa dibanding manusia. */
+const BAHTERA = ['bahtera-nuh', 'bahtera-darat', 'bahtera-dibangun'];
+/** Ukuran maksimum tokoh/figuran yang berdiri di samping bahtera. */
+const SKALA_DEKAT_BAHTERA = 0.3;
 
 export function hitungKamera(a: Adegan, f: number, durasi: number, seed: string): Kamera {
   const k = a.kamera?.kekuatan ?? 1;
@@ -128,7 +132,10 @@ export const AdeganView: React.FC<{
   const skalaLatar = a.skalaLatar ?? 1;
   // ukuran singgasana/kursi tidak lagi diatur terpisah (pakai properti bila perlu ukuran lain)
   const skalaPerabot = 1;
-  const properti = (a.properti ?? []).map((p, i) => ({...p, i, jenis: (a.sutradaraOtomatis !== false ? kapalSesuaiZaman(p.jenis, a, desain) : p.jenis) as typeof p.jenis}));
+  const properti = (a.properti ?? [])
+    .map((p, i) => ({...p, i, jenis: (a.sutradaraOtomatis !== false ? kapalSesuaiZaman(p.jenis, a, desain) : p.jenis) as typeof p.jenis}))
+    // bahtera Nabi Nuh itu raksasa: di samping manusia ia selalu jauh lebih besar dari tokoh
+    .map((p) => (a.sutradaraOtomatis !== false && BAHTERA.includes(p.jenis) ? {...p, skala: Math.max(p.skala ?? 1, 1.8)} : p));
   const gambarProperti = (p: (typeof properti)[number]) => {
     const s = p.skala ?? 1;
     return (
@@ -141,7 +148,9 @@ export const AdeganView: React.FC<{
   // Sutradara otomatis: siapa yang duduk (singgasana/kursi/bersila) dan pemeran latar yang mengisi panggung.
   const otomatis = a.sutradaraOtomatis !== false;
   const duduk = otomatis ? dudukOtomatis(a, desain) : dudukManual(a);
-  const figuran = tataFiguran(a, a.figuran ?? (otomatis ? pilihFiguran(a, desain) : []), desain, duduk).map((fg, i) => ({...fg, ekspresi: ekspresiFiguran(a.narasi, a.emosi, fg.ekspresi, i)}));
+  // ada bahtera (tidak dinaiki) di panggung → manusia di sekitarnya digambar kecil agar proporsinya masuk akal
+  const adaBahtera = otomatis && (properti.some((p) => BAHTERA.includes(p.jenis)) || BAHTERA.includes(kapalSesuaiZaman(kendaraanOtomatis(a, desain).properti?.id, a, desain) ?? ''));
+  const figuran = tataFiguran(a, a.figuran ?? (otomatis ? pilihFiguran(a, desain) : []), desain, duduk).map((fg, i) => ({...fg, ekspresi: ekspresiFiguran(a.narasi, a.emosi, fg.ekspresi, i), ...(adaBahtera ? {skala: Math.min(fg.skala, SKALA_DEKAT_BAHTERA)} : {})}));
   const gambarFiguran = (fg: (typeof figuran)[number]) => {
     const s = 1.55 * fg.skala * (a.skalaFiguran ?? 1);
     const balik = fg.menghadap === 'kiri' ? -1 : 1;
@@ -166,7 +175,7 @@ export const AdeganView: React.FC<{
     tengahBahtera = true;
   }
   const karakter = a.karakter
-    .map((k, i) => ({...k, ...(tengahBahtera ? {x: 0.5} : {}), duduk: duduk[i], memegang: alat[i] ?? k.memegang, naik: rencana.naik[i] && KENDARAAN_PER_ID[rencana.naik[i] as string] ? rencana.naik[i] : undefined}))
+    .map((k, i) => ({...k, ...(tengahBahtera ? {x: 0.5} : {}), ...(adaBahtera && !rencana.naik[i] ? {skala: Math.min(k.skala ?? 1, SKALA_DEKAT_BAHTERA)} : {}), duduk: duduk[i], memegang: alat[i] ?? k.memegang, naik: rencana.naik[i] && KENDARAAN_PER_ID[rencana.naik[i] as string] ? rencana.naik[i] : undefined}))
     // tokoh burung tidak duduk & tidak menaiki kendaraan
     .map((k) => (desain[k.id]?.wujud === 'burung' ? {...k, duduk: undefined, naik: undefined} : k))
     .sort((x, y) => (x.y ?? 0.86) - (y.y ?? 0.86));
@@ -179,9 +188,10 @@ export const AdeganView: React.FC<{
     const kd = KENDARAAN_PER_ID[propKendaraan.id];
     const kiri = (karakter[0]?.x ?? 0.5) >= 0.5;
     const terbang = kd.terbang ?? 0;
-    let x = (kiri ? 0.2 : 0.8) * W;
+    const raksasa = BAHTERA.includes(propKendaraan.id);
+    let x = (kiri ? (raksasa ? 0.34 : 0.2) : raksasa ? 0.66 : 0.8) * W;
     if (propKendaraan.melintas) x = -0.5 * W + t * W * 0.32;
-    const s = 1.55 * kd.skala * 0.8;
+    const s = raksasa ? 1.5 : 1.55 * kd.skala * 0.8;
     const balik = propKendaraan.melintas || !kiri ? 1 : -1;
     return (
       <g transform={`translate(${x} ${0.8 * H - terbang * s * 1.4 + (terbang ? Math.sin(t * 1.6) * 14 : 0)}) scale(${s * balik} ${s})`} style={{filter: 'saturate(0.9) brightness(0.92)'}}>
