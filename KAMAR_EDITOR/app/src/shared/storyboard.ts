@@ -102,7 +102,7 @@ export function normalisasi(input: Partial<Storyboard>): Storyboard {
         skala: k.skala === undefined ? undefined : angka(k.skala, 1, 0.2, 3),
         ekspresi: pilih(k.ekspresi, EKSPRESI, 'netral'),
         aksi: pilih(k.aksi, AKSI, 'diam'),
-        menghadap: k.menghadap === 'kiri' ? 'kiri' : 'kanan',
+        menghadap: k.menghadap === 'kiri' || k.menghadap === 'depan' || k.menghadap === 'belakang' ? k.menghadap : 'kanan',
         memegang: k.memegang && (k.memegang === 'pedang' || SENJATA_PER_ID[k.memegang] || ALAT_PER_ID[k.memegang]) ? k.memegang : 'tidak',
         naik: k.naik && (KENDARAAN_ID as readonly string[]).includes(k.naik) ? k.naik : undefined,
         bicara: Boolean(k.bicara),

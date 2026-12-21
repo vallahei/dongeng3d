@@ -237,7 +237,7 @@ export function tataFiguran(
   }));
   const iTakhta = duduk.indexOf('singgasana');
   const cx = iTakhta >= 0 ? a.karakter[iTakhta].x : 0.5;
-  const arahUtama = a.karakter[0]?.menghadap ?? 'kanan';
+  const arahUtama: 'kanan' | 'kiri' = a.karakter[0]?.menghadap === 'kiri' ? 'kiri' : 'kanan';
   const hadapTengah = (x: number, ke = cx): 'kanan' | 'kiri' => (x < ke ? 'kanan' : 'kiri');
   const xUtama = a.karakter.map((k) => k.x);
   let n = 0;

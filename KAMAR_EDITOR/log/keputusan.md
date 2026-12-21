@@ -274,3 +274,6 @@ Keputusan yang diambil selama membangun aplikasi (tanpa bertanya ke user). Entri
 ## 2026-12-21 — Semua benda di adegan bisa diklik, digeser, diperbesar, dihapus
 - Mekanisme umum: elemen ber-atribut data-pilih (tokoh:id, properti:i, benda:kunci). Benda latar dibungkus bisaDiatur() (remotion/Benda.tsx) dengan kunci nama@x,y (stabil tiap frame); figuran dibungkus Benda kunci figuran:peran-i; properti tambahan sutradara & kendaraan juga. Pengaturan disimpan di Adegan.atur {dx,dy,s,hapus} dalam satuan lokal induk; tokoh/properti milik user langsung mengubah x/y/skala.
 - Pratinjau: AturPanggung (App.tsx) memakai elementsFromPoint, kotak dari getBoundingClientRect, konversi layar→lokal dari rasio getBBox induk / ukuran layar.
+
+## 2026-12-21 — Tokoh bisa menghadap depan/belakang
+- menghadap: kanan | kiri | depan | belakang. Karakter.tsx prop arah: tubuh simetris (lengan & kaki kedua dicerminkan, tanpa sisi gelap), Kepala depan (fitur wajah digeser ke tengah + telinga kedua), belakang = KepalaBelakang + Punggung (tanpa kancing/kerah) + Bawahan bisht tertutup. Figuran tetap samping.

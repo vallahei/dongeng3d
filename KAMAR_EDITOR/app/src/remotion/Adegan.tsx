@@ -382,14 +382,14 @@ export const AdeganView: React.FC<{
                       </clipPath>
                     </defs>
                     <g clipPath={`url(#${a.id}-cebur-${i})`}>
-                      <Karakter desain={d} ekspresi={ekspresi} aksi={aksi} t={t} mulut={mulut} senjata={k.memegang} garis={preset.garisTepi} seed={seed} balik={balik < 0} />
+                      <Karakter desain={d} ekspresi={ekspresi} aksi={aksi} t={t} mulut={mulut} senjata={k.memegang} garis={preset.garisTepi} seed={seed} balik={balik < 0} arah={k.menghadap === 'depan' || k.menghadap === 'belakang' ? k.menghadap : undefined} />
                     </g>
                     <g transform="translate(0 -172)">
                       <Cipratan lebar={120} t={t} kuat={Math.max(0, 1 - cebur / 0.7)} />
                     </g>
                   </>
                 ) : (
-                  <Karakter desain={d} ekspresi={ekspresi} aksi={aksi} t={t} mulut={mulut} senjata={k.memegang} garis={preset.garisTepi} seed={seed} duduk={k.duduk} balik={balik < 0} />
+                  <Karakter desain={d} ekspresi={ekspresi} aksi={aksi} t={t} mulut={mulut} senjata={k.memegang} garis={preset.garisTepi} seed={seed} duduk={k.duduk} balik={balik < 0} arah={k.menghadap === 'depan' || k.menghadap === 'belakang' ? k.menghadap : undefined} />
                 )}
               </g>
             );

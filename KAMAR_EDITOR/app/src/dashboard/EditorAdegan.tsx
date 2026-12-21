@@ -352,10 +352,14 @@ export const EditorAdegan: React.FC<{
               ))}
             </select>
           </label>
+          <Pilih
+            label="Menghadap"
+            nilai={k.menghadap ?? 'kanan'}
+            opsi={['kanan', 'kiri', 'depan', 'belakang']}
+            nama={{kanan: 'Samping kanan →', kiri: '← Samping kiri', depan: 'Depan (ke penonton)', belakang: 'Belakang (membelakangi penonton)'}}
+            ubah={(v) => setK(i, {menghadap: v as KarakterDiAdegan['menghadap']})}
+          />
           <div className="baris-centang">
-            <label className="centang">
-              <input type="checkbox" checked={k.menghadap === 'kiri'} onChange={(e) => setK(i, {menghadap: e.target.checked ? 'kiri' : 'kanan'})} /> Hadap kiri
-            </label>
             <label className="centang">
               <input type="checkbox" checked={Boolean(k.bicara)} onChange={(e) => setK(i, {bicara: e.target.checked})} /> Gerak mulut
             </label>

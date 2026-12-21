@@ -142,7 +142,7 @@ export interface KarakterDiAdegan {
   skala?: number; // bawaan 1
   ekspresi: Ekspresi;
   aksi: Aksi;
-  menghadap?: 'kanan' | 'kiri';
+  menghadap?: 'kanan' | 'kiri' | 'depan' | 'belakang';
   memegang?: string; // 'tidak', 'pedang', id senjata adat (shared/senjata.ts) atau id alat kerja (shared/alat.ts)
   /** Menaiki kendaraan / tunggangan (id di shared/kendaraan.ts). */
   naik?: string;

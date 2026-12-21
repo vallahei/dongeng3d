@@ -28,6 +28,8 @@ export interface PropsKarakter {
   duduk?: CaraDuduk;
   /** Tokoh menghadap kiri (dicerminkan): tulisan di wajah bercahaya dibalik lagi agar tetap terbaca. */
   balik?: boolean;
+  /** Menghadap ke penonton (depan) atau membelakangi penonton (belakang). Kosong = tampak samping (kiri/kanan lewat balik). */
+  arah?: 'depan' | 'belakang';
 }
 
 // ───────── Anggota tubuh (lengan / kaki) ─────────
@@ -632,7 +634,7 @@ function Kumis({jenis, warna}: {jenis: string; warna: string}) {
   return <path d="M -14 50 Q -4 30 16 38 Q 36 30 48 50 Q 32 56 16 48 Q 0 56 -14 50 Z" fill={warna} stroke={GARIS} strokeWidth={3} strokeLinejoin="round" />;
 }
 
-function Kepala({d, ekspresi, mulut, kedip, g, t}: {d: DesainKarakter; ekspresi: Ekspresi; mulut: number; kedip: number; g: number; t: number}) {
+function Kepala({d, ekspresi, mulut, kedip, g, t, depan}: {d: DesainKarakter; ekspresi: Ekspresi; mulut: number; kedip: number; g: number; t: number; depan?: boolean}) {
   const [ai, ao] = ALIS[ekspresi];
   const ryMata = ekspresi === 'terkejut' || ekspresi === 'takut' ? 22 : ekspresi === 'marah' || ekspresi === 'licik' ? 16 : 19;
   const pupil = ekspresi === 'terkejut' || ekspresi === 'takut' ? 7 : 9;
@@ -659,9 +661,13 @@ function Kepala({d, ekspresi, mulut, kedip, g, t}: {d: DesainKarakter; ekspresi:
       ) : null}
       {/* telinga (sisi belakang) */}
       <ellipse cx={-84} cy={8} rx={14} ry={20} fill={d.kulit} stroke={GARIS} strokeWidth={g} />
+      {/* menghadap depan: telinga kedua terlihat */}
+      {depan ? <ellipse cx={84} cy={8} rx={14} ry={20} fill={d.kulit} stroke={GARIS} strokeWidth={g} /> : null}
       <circle cx={0} cy={0} r={90} fill={d.kulit} stroke={GARIS} strokeWidth={g} />
       {/* bayangan rahang */}
-      <path d="M -80 30 Q -40 92 30 88 Q -30 76 -80 30 Z" fill={nada(d.kulit, -0.12)} opacity={0.6} />
+      {depan ? <path d="M -70 44 Q 0 104 70 44 Q 0 88 -70 44 Z" fill={nada(d.kulit, -0.12)} opacity={0.5} /> : <path d="M -80 30 Q -40 92 30 88 Q -30 76 -80 30 Z" fill={nada(d.kulit, -0.12)} opacity={0.6} />}
+      {/* wajah: tampak tiga perempat, atau digeser ke tengah bila menghadap depan */}
+      <g transform={depan ? 'translate(-16 0)' : undefined}>
       {ekspresi === 'senang' || ekspresi === 'sakit' ? (
         <g opacity={0.45}>
           <ellipse cx={-36} cy={36} rx={14} ry={8} fill="#ff6b81" />
@@ -676,7 +682,7 @@ function Kepala({d, ekspresi, mulut, kedip, g, t}: {d: DesainKarakter; ekspresi:
       <path d={`M ${-34} ${-26 + ao} L ${0} ${-28 + ai}`} stroke={warnaAlis} strokeWidth={tebalAlis} strokeLinecap="round" />
       <path d={`M ${32} ${-28 + (ekspresi === 'licik' ? -10 : ai)} L ${64} ${-26 + (ekspresi === 'licik' ? -14 : ao)}`} stroke={warnaAlis} strokeWidth={tebalAlis} strokeLinecap="round" />
       {/* hidung */}
-      <path d="M 24 18 Q 30 30 20 32" fill="none" stroke={nada(d.kulit, -0.35)} strokeWidth={4} strokeLinecap="round" />
+      <path d={depan ? 'M 16 16 Q 22 30 16 32 M 16 32 Q 20 34 24 31' : 'M 24 18 Q 30 30 20 32'} fill="none" stroke={nada(d.kulit, -0.35)} strokeWidth={4} strokeLinecap="round" />
       {d.topeng ? (
         <g>
           <path d={`M -88 22 Q 16 ${40 + mulut * 8} 92 18 L 86 70 Q 10 ${100 + mulut * 10} -70 66 Z`} fill={d.bajuAksen} stroke={GARIS} strokeWidth={g} strokeLinejoin="round" />
@@ -696,6 +702,7 @@ function Kepala({d, ekspresi, mulut, kedip, g, t}: {d: DesainKarakter; ekspresi:
       {d.jenggot === 'tipis' ? <path d="M -50 60 Q 16 110 80 56" fill="none" stroke={nada(d.rambut, -0.1)} strokeWidth={10} strokeLinecap="round" opacity={0.85} /> : null}
       {d.jenggot && ['pendek', 'lebat', 'runcing'].includes(d.jenggot) ? <Jenggot jenis={d.jenggot} warna={nada(d.rambut, -0.05)} mulut={mulut} t={t} g={g} /> : null}
       {d.kumis && d.kumis !== 'tidak' && d.jenggot !== 'panjang' && !d.topeng ? <Kumis jenis={d.kumis} warna={nada(d.rambut, -0.08)} /> : null}
+      </g>
       {tutupRapat(d) ? <RambutSamping d={d} /> : <RambutDepan d={d} t={t} />}
       <TutupKepalaSvg d={d} g={g} />
       {d.ikatKepala && !tutupRapat(d) ? (
@@ -710,7 +717,7 @@ function Kepala({d, ekspresi, mulut, kedip, g, t}: {d: DesainKarakter; ekspresi:
 }
 
 // ───────── Jubah / kain panjang (menutupi kaki bagian atas) ─────────
-function Bawahan({d, g, t, gerak, duduk}: {d: DesainKarakter; g: number; t: number; gerak: number; duduk?: boolean}) {
+function Bawahan({d, g, t, gerak, duduk, belakang}: {d: DesainKarakter; g: number; t: number; gerak: number; duduk?: boolean; belakang?: boolean}) {
   if (d.pakaian === 'jas-lab' || (d.pakaian === 'jas' && d.profesi === 'hakim')) {
     // ekor jas dokter / toga: terbuka di depan
     const ayun = Math.sin(t * 6) * 8 * gerak;
@@ -729,6 +736,10 @@ function Bawahan({d, g, t, gerak, duduk}: {d: DesainKarakter; g: number; t: numb
   const panjang = d.pakaian === 'jubah' ? 128 : arab ? 142 : 118;
   if (arab && !duduk) {
     const lebar = d.pakaian === 'abaya' ? 106 : 92;
+    // dari belakang: jubah luar (bisht) menutup rapat, tanpa belahan depan
+    if (belakang && d.pakaian === 'bisht') {
+      return <path d={`M -76 -10 L ${-104 + ayun} ${panjang - 6} Q 0 ${panjang + 8} ${104 + ayun} ${panjang - 6} L 76 -10 Z`} fill={d.baju} stroke={GARIS} strokeWidth={g} strokeLinejoin="round" />;
+    }
     return (
       <g>
         <path d={`M -74 -10 L ${-lebar + ayun} ${panjang} Q 0 ${panjang + 12} ${lebar + ayun} ${panjang} L 74 -10 Z`} fill={warna} stroke={GARIS} strokeWidth={g} strokeLinejoin="round" />
@@ -1023,6 +1034,23 @@ function SenjataPinggang({id, dihunus, sabuk, g}: {id: string; dihunus: boolean;
   );
 }
 
+/** Badan tampak dari belakang: punggung polos (tanpa kancing/kerah/lencana depan), sabuk bila ada. */
+function Punggung({d, g, napas}: {d: DesainKarakter; g: number; napas: number}) {
+  // dari belakang jubah luar (bisht) menutupi seluruh punggung
+  const warna = d.baju;
+  const arab = d.pakaian === 'gamis' || d.pakaian === 'abaya' || d.pakaian === 'bisht';
+  return (
+    <g transform={`scale(1 ${napas})`}>
+      <rect x={-15} y={-196} width={30} height={30} fill={d.kulit} stroke={GARIS} strokeWidth={g} />
+      <path d={TORSO} fill={warna} stroke={GARIS} strokeWidth={g} strokeLinejoin="round" />
+      <path d="M 0 -176 L 0 10" stroke={nada(warna, -0.14)} strokeWidth={4} opacity={0.7} />
+      <path d="M -40 -150 Q 0 -134 40 -150" fill="none" stroke={nada(warna, -0.14)} strokeWidth={4} opacity={0.6} />
+      {!arab && !MODERN.includes(d.pakaian ?? 'baju') ? <rect x={-70} y={-84} width={140} height={22} rx={8} fill={d.sabuk} stroke={GARIS} strokeWidth={g} /> : null}
+      {d.pinggang ? <SenjataPinggang id={d.pinggang} dihunus={false} sabuk={d.sabuk} g={g} /> : null}
+    </g>
+  );
+}
+
 function Badan({d, g, napas, dipegang}: {d: DesainKarakter; g: number; napas: number; dipegang?: string}) {
   const modern = MODERN.includes(d.pakaian ?? 'baju');
   const arab = d.pakaian === 'gamis' || d.pakaian === 'abaya' || d.pakaian === 'bisht';
@@ -1253,7 +1281,7 @@ function KainLipat({d, hipY, p, g}: {d: DesainKarakter; hipY: number; p: {kakiDe
 }
 
 // ───────── Karakter lengkap ─────────
-export const Karakter: React.FC<PropsKarakter> = ({desain: dAsli, ekspresi, aksi, t, mulut, memegangPedang, senjata, garis = 5, seed = 1, duduk, balik = false}) => {
+export const Karakter: React.FC<PropsKarakter> = ({desain: dAsli, ekspresi, aksi, t, mulut, memegangPedang, senjata, garis = 5, seed = 1, duduk, balik = false, arah}) => {
   const d = perbaruiDesainNabi(dAsli);
   const tulisanWajah = d.wajahCahaya?.trim();
   const dipegang = senjata && senjata !== 'tidak' ? senjata : memegangPedang ? 'pedang' : undefined;
@@ -1283,6 +1311,8 @@ export const Karakter: React.FC<PropsKarakter> = ({desain: dAsli, ekspresi, aksi
   const roh = Boolean(d.tembus);
   const warnaAura = roh ? '#8ff3ff' : '#ffd36b';
   const auraKuat = roh ? Math.max(0.6, p.aura) : p.aura;
+  // tampak depan / belakang: tubuh simetris (tanpa sisi gelap lengan & kaki belakang)
+  const lurus = arah === 'depan' || arah === 'belakang';
 
   const tubuh = (
     <g transform={`translate(${p.geser} ${p.naik})`}>
@@ -1292,10 +1322,12 @@ export const Karakter: React.FC<PropsKarakter> = ({desain: dAsli, ekspresi, aksi
           <JubahBesar warna={jubah} tepi={d.bajuAksen} g={g} t={t} duduk={sedangDuduk} gerak={['berjalan', 'berlari'].includes(aksi) ? 1 : 0.2} />
         </g>
       ) : null}
-      {/* lengan belakang */}
-      <g transform={`rotate(${p.badan} 0 ${hipY})`}>
-        <LenganSvg x={-50} y={hipY - 160} l={p.belakang} d={{...d, baju: nada(d.baju, -0.18), kulit: nada(d.kulit, -0.12)}} g={g} t={t} />
-      </g>
+      {/* lengan belakang (tampak samping saja; tampak depan/belakang kedua lengan di sisi badan, digambar setelah badan) */}
+      {!lurus ? (
+        <g transform={`rotate(${p.badan} 0 ${hipY})`}>
+          <LenganSvg x={-50} y={hipY - 160} l={p.belakang} d={{...d, baju: nada(d.baju, -0.18), kulit: nada(d.kulit, -0.12)}} g={g} t={t} />
+        </g>
+      ) : null}
       {/* kaki */}
       {roh ? (
         <path
@@ -1307,26 +1339,32 @@ export const Karakter: React.FC<PropsKarakter> = ({desain: dAsli, ekspresi, aksi
         />
       ) : (
         <g>
-          <KakiSvg x={-24} y={hipY} k={p.kakiBelakang} d={{...d, celana: nada(d.celana, -0.18), sepatu: nada(d.sepatu, -0.15)}} g={g} />
+          {lurus ? (
+            <g transform="scale(-1 1)">
+              <KakiSvg x={24} y={hipY} k={p.kakiBelakang} d={d} g={g} />
+            </g>
+          ) : (
+            <KakiSvg x={-24} y={hipY} k={p.kakiBelakang} d={{...d, celana: nada(d.celana, -0.18), sepatu: nada(d.sepatu, -0.15)}} g={g} />
+          )}
           <KakiSvg x={24} y={hipY} k={p.kakiDepan} d={d} g={g} />
           {kainLipat && warnaKainPanjang(d) ? <KainLipat d={d} hipY={hipY} p={p} g={g} /> : null}
         </g>
       )}
       {!roh && !(kainLipat && warnaKainPanjang(d)) ? (
         <g transform={`translate(0 ${hipY})`}>
-          <Bawahan d={d} g={g} t={t} gerak={['berjalan', 'berlari'].includes(aksi) ? 1 : 0.15} duduk={sedangDuduk || kainLipat} />
+          <Bawahan d={d} g={g} t={t} gerak={['berjalan', 'berlari'].includes(aksi) ? 1 : 0.15} duduk={sedangDuduk || kainLipat} belakang={arah === 'belakang'} />
         </g>
       ) : null}
       <g transform={`translate(0 ${hipY}) rotate(${p.badan})`}>
-        <Badan d={d} g={g} napas={p.napas} dipegang={dipegang} />
-        <g transform={`translate(4 ${-180 * p.napas}) rotate(${p.kepala}) translate(6 -86) ${skalaToleh(p.toleh)}`}>
+        {arah === 'belakang' ? <Punggung d={d} g={g} napas={p.napas} /> : <Badan d={d} g={g} napas={p.napas} dipegang={dipegang} />}
+        <g transform={`translate(${lurus ? 0 : 4} ${-180 * p.napas}) rotate(${p.kepala}) translate(${lurus ? 0 : 6} -86) ${lurus ? '' : skalaToleh(p.toleh)}`}>
           {tulisanWajah ? <ApiCahayaKepala t={t} bicara={mulut} /> : null}
-          {aksi === 'sholat' && p.tahap === 'sujud' ? (
+          {(aksi === 'sholat' && p.tahap === 'sujud') || arah === 'belakang' ? (
             <KepalaBelakang d={d} g={g} />
           ) : (
-            <Kepala d={tulisanWajah ? {...d, jenggot: 'tidak', kumis: 'tidak'} : d} ekspresi={ekspresi} mulut={mulut} kedip={kedip} g={g} t={t} />
+            <Kepala d={tulisanWajah ? {...d, jenggot: 'tidak', kumis: 'tidak'} : d} ekspresi={ekspresi} mulut={mulut} kedip={kedip} g={g} t={t} depan={arah === 'depan'} />
           )}
-          {tulisanWajah ? <CadarCahaya t={t} bicara={mulut} tulisan={tulisanWajah} balik={balik} /> : null}
+          {tulisanWajah && arah !== 'belakang' ? <CadarCahaya t={t} bicara={mulut} tulisan={tulisanWajah} balik={balik} /> : null}
         </g>
       </g>
       {aksi === 'mengaji' && !dikursi ? (
@@ -1337,6 +1375,12 @@ export const Karakter: React.FC<PropsKarakter> = ({desain: dAsli, ekspresi, aksi
       {aksi === 'mengaji' && dikursi && p.tanganDepan ? (
         <g transform={`translate(${p.tanganDepan[0] - 14} ${hipY + p.tanganDepan[1] + 4}) rotate(-8)`}>
           <Mushaf t={t} skala={0.85} />
+        </g>
+      ) : null}
+      {/* tampak depan/belakang: lengan kedua di sisi kiri badan (cermin pose lengan belakang) */}
+      {lurus ? (
+        <g transform={`rotate(${p.badan} 0 ${hipY}) scale(-1 1)`}>
+          <LenganSvg x={50} y={hipY - 160} l={p.belakang} d={d} g={g} t={t} />
         </g>
       ) : null}
       {/* lengan depan */}

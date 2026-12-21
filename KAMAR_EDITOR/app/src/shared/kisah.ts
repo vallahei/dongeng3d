@@ -219,11 +219,14 @@ export function tukangOtomatis(a: Adegan, desain: Record<string, DesainKarakter>
 /** Sutradara kisah, tetapi posisi & ukuran tokoh yang diatur user sendiri (posisiManual) tidak diubah. */
 export function kisahOtomatis(aMentah: Adegan, desain: Record<string, DesainKarakter>): Adegan {
   const b = kisahOtomatisInti(aMentah, desain);
-  const manual = new Map(aMentah.karakter.filter((k) => k.posisiManual).map((k) => [k.id, k]));
+  const manual = new Map(aMentah.karakter.filter((k) => k.posisiManual || k.menghadap === 'depan' || k.menghadap === 'belakang').map((k) => [k.id, k]));
   if (!manual.size) return b;
   return {...b, karakter: b.karakter.map((k) => {
     const m = manual.get(k.id);
-    return m ? {...k, x: m.x, y: m.y, skala: m.skala} : k;
+    if (!m) return k;
+    // arah depan/belakang pilihan user tidak diubah sutradara
+    const arah = m.menghadap === 'depan' || m.menghadap === 'belakang' ? {menghadap: m.menghadap} : {};
+    return m.posisiManual ? {...k, x: m.x, y: m.y, skala: m.skala, ...arah} : {...k, ...arah};
   })};
 }
 
