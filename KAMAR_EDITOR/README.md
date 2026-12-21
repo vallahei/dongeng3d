@@ -484,6 +484,16 @@ Di timeline, pilih adegan lalu klik **⧉ Duplikat**: salinan persis (narasi, su
 - Aksi **bertasbih**: bersila, tangan kanan memutar butir tasbih satu per satu di depan dada, mata setengah terpejam, bibir berzikir.
 - Otomatis dari narasi: kata *sholat/shalat/salat, sujud, rukuk, berjamaah, tahajud* → sholat; *mengaji, tadarus, tilawah, membaca Al-Qur'an* → mengaji; *bertasbih, berzikir, dzikir, istighfar, subhanallah* → bertasbih. Sholat berjamaah: imam di depan, makmum di belakang, semua menghadap arah yang sama. Bisa juga dipilih manual di Editor Adegan → Aksi.
 
+### 🎙 Suara lebih alami & berlogat Indonesia
+- Model suara bawaan kini **ElevenLabs v3** dengan bahasa dipaksa **Indonesia** (`language_code: id`) — tidak lagi terdengar Melayu. Emosi tiap adegan (dan tebakan dari kalimatnya bila kosong: mengejek, takut, sedih, azab yang mencekam, dll.) dikirim sebagai tag suasana sehingga nada mengikuti situasi.
+- Bila akun menolak v3, otomatis memakai **Turbo v2.5** (tetap logat Indonesia), lalu Multilingual v2. Model bisa dipilih di tab **Suara → Model suara**.
+- Proyek lama yang belum punya suara asli otomatis pindah ke v3; proyek yang sudah bersuara tetap memakai model lamanya (suara tidak hilang) — ganti sendiri lewat **Model suara** lalu Generate ulang bila ingin.
+
+### 🧍 Gerak lebih hidup & figuran berekspresi
+- Diam: berat badan berpindah pelan, lengan ikut napas, sesekali melirik/mengangguk. Bicara: isyarat tangan berirama (naik–tahan–turun), kadang dua tangan terbuka, angguk di awal kalimat, badan condong.
+- Ekspresi figuran mengikuti narasi (azab/bencana → takut & terkejut, mengejek/"gila" → mencibir, marah, sedih, gembira), tidak seragam.
+- Latar yang diperkecil tidak lagi buram di pinggir. Slider "Ukuran singgasana / kursi" dihapus — atur ukuran lewat Properti.
+
 ### 🚢 Bahtera Nabi Nuh (kayu)
 - Tiga properti baru (Editor Adegan → Properti, juga di Pustaka): **bahtera-dibangun** (kerangka lunas & rusuk kayu, papan sebagian, perancah, tangga, tumpukan papan, palu), **bahtera-darat** (bahtera rampung di atas penyangga, pintu & titian tempat hewan naik), **bahtera-nuh** (berlayar di air bah, bergoyang, merpati membawa ranting zaitun). Hewan mengintip dari jendela: gajah, singa, domba, jerapah.
 - Otomatis: di kisah yang ada tokoh Nabi Nuh (atau narasi menyebut bahtera/air bah), kata *kapal* tidak lagi jadi kapal modern — *merakit/membuat/membangun* → bahtera-dibangun; di darat → bahtera-darat; di laut/hujan/badai/*berlayar/terapung* → bahtera-nuh (tokoh tunggal ikut berdiri di atas bahtera). Di kisah nabi/Arab kuno lain, *kapal* → kapal layar kayu. Pilihan manual "kapal (modern)" tetap ada.

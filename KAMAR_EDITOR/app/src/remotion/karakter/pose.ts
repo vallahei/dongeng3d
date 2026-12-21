@@ -118,6 +118,13 @@ function poseSholat(t: number): PoseInti & {tahap: string} {
   return {...campur(SHOLAT[a], SHOLAT[b], k), tahap: k < 0.5 ? a : b};
 }
 
+/** Gerak acak halus (jumlah gelombang tak sebanding) → tidak terasa berulang seperti mesin. Nilai ±1. */
+const bising = (t: number, s: number) => Math.sin(t + s) * 0.5 + Math.sin(t * 1.73 + s * 2.1) * 0.3 + Math.sin(t * 2.91 + s * 0.7) * 0.2;
+/** Sesekali melirik/menoleh lalu kembali (±1, kebanyakan 0). */
+const lirik = (t: number, s: number) => {
+  const u = (t * 0.17 + s * 0.31) % 1;
+  return u < 0.12 ? Math.sin((u / 0.12) * Math.PI) * (Math.sin(s * 9 + Math.floor(t * 0.17 + s * 0.31)) > 0 ? 1 : -1) : 0;
+};
 const mudah = (x: number) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
 
 export type CaraDuduk = 'singgasana' | 'kursi' | 'lantai';
@@ -140,13 +147,38 @@ export function hitungPose(aksi: Aksi, t: number, seed: number, duduk?: CaraDudu
     napas,
   };
   switch (aksi) {
-    case 'diam':
+    case 'diam': {
+      // diam yang hidup: berat badan berpindah pelan, lengan ikut napas, kepala sesekali menoleh/mengangguk
+      const w = bising(t * 0.32, fase);
+      p.kakiDepan = {paha: 4 + w * 3.5, lutut: -Math.max(0, -w) * 6};
+      p.kakiBelakang = {paha: -4 + w * 3.5, lutut: -Math.max(0, w) * 6};
+      p.badan = -w * 2.2 + bising(t * 0.5, fase + 5) * 1.2;
+      const tarik = (napas - 1) * 160;
+      p.depan = {bahu: 9 + tarik + bising(t * 0.55, fase + 1) * 4, siku: 14 + bising(t * 0.7, fase + 2) * 6};
+      p.belakang = {bahu: -9 - tarik + bising(t * 0.5, fase + 3) * 4, siku: -14 + bising(t * 0.65, fase + 4) * 6};
+      p.kepala = bising(t * 0.42, fase + 6) * 5 + lirik(t, fase) * 4;
       break;
+    }
     case 'bicara': {
-      const g = Math.sin(t * 3.1 + fase);
-      p.depan = {bahu: 30 + g * 14, siku: 55 + Math.sin(t * 4.3) * 15};
-      p.belakang = {bahu: -8 + Math.max(0, -g) * -10, siku: -15};
-      p.kepala = Math.sin(t * 2.6) * 4;
+      // bicara dengan "ketukan" isyarat: tangan naik → bertahan sambil bergetar halus → turun; kadang dua tangan terbuka
+      const P = 2.3;
+      const u = (t + fase) / P;
+      const n = Math.floor(u);
+      const f = u - n;
+      const acakKetuk = (k: number) => ((Math.sin(k * 12.9898 + fase * 78.233) * 43758.5453) % 1 + 1) % 1;
+      const kuat = 0.55 + acakKetuk(n) * 0.45;
+      const dua = acakKetuk(n + 31) > 0.62;
+      const env = f < 0.3 ? mudah(f / 0.3) : f < 0.72 ? 1 : 1 - mudah((f - 0.72) / 0.28);
+      const getar = bising(t * 2.2, fase + 2) * 6 * env;
+      p.depan = {bahu: 14 + 46 * env * kuat + getar, siku: 22 + 62 * env * kuat + bising(t * 1.8, fase) * 8};
+      p.belakang = dua ? {bahu: -12 - 40 * env * kuat - getar, siku: -20 - 50 * env * kuat} : {bahu: -9 + bising(t * 0.6, fase + 3) * 4, siku: -16};
+      // angguk kecil di awal tiap ketukan + condong sedikit ke lawan bicara
+      const angguk = f < 0.35 ? Math.sin((f / 0.35) * Math.PI) * 5 * kuat : 0;
+      p.kepala = bising(t * 0.9, fase + 6) * 3.5 + angguk;
+      p.badan = 2.5 * env * kuat + bising(t * 0.4, fase + 5) * 1.5;
+      const w = bising(t * 0.3, fase + 7);
+      p.kakiDepan = {paha: 4 + w * 3, lutut: -Math.max(0, -w) * 5};
+      p.kakiBelakang = {paha: -4 + w * 3, lutut: -Math.max(0, w) * 5};
       break;
     }
     case 'berjalan': {

@@ -13,6 +13,7 @@ import {Singgasana, Kursi} from './efek/Singgasana';
 import {PAUS, Cipratan} from './efek/Paus';
 import {pilihFiguran, dudukOtomatis, dudukManual, tataFiguran} from '../shared/figuran';
 import {alatOtomatis} from '../shared/alat';
+import {ekspresiFiguran} from '../shared/emosi';
 import {kendaraanOtomatis, kapalSesuaiZaman, KENDARAAN_PER_ID, PINGGUL_DUDUK} from '../shared/kendaraan';
 import {Kendaraan} from './efek/Kendaraan';
 import {PELONTAR, mangkukPelontar} from './efek/Kisah';
@@ -125,7 +126,8 @@ export const AdeganView: React.FC<{
 
   // Ukuran isi panggung (diatur di dashboard).
   const skalaLatar = a.skalaLatar ?? 1;
-  const skalaPerabot = a.skalaSinggasana ?? 1;
+  // ukuran singgasana/kursi tidak lagi diatur terpisah (pakai properti bila perlu ukuran lain)
+  const skalaPerabot = 1;
   const properti = (a.properti ?? []).map((p, i) => ({...p, i, jenis: (a.sutradaraOtomatis !== false ? kapalSesuaiZaman(p.jenis, a, desain) : p.jenis) as typeof p.jenis}));
   const gambarProperti = (p: (typeof properti)[number]) => {
     const s = p.skala ?? 1;
@@ -139,7 +141,7 @@ export const AdeganView: React.FC<{
   // Sutradara otomatis: siapa yang duduk (singgasana/kursi/bersila) dan pemeran latar yang mengisi panggung.
   const otomatis = a.sutradaraOtomatis !== false;
   const duduk = otomatis ? dudukOtomatis(a, desain) : dudukManual(a);
-  const figuran = tataFiguran(a, a.figuran ?? (otomatis ? pilihFiguran(a, desain) : []), desain, duduk);
+  const figuran = tataFiguran(a, a.figuran ?? (otomatis ? pilihFiguran(a, desain) : []), desain, duduk).map((fg, i) => ({...fg, ekspresi: ekspresiFiguran(a.narasi, a.emosi, fg.ekspresi, i)}));
   const gambarFiguran = (fg: (typeof figuran)[number]) => {
     const s = 1.55 * fg.skala * (a.skalaFiguran ?? 1);
     const balik = fg.menghadap === 'kiri' ? -1 : 1;
@@ -223,29 +225,15 @@ export const AdeganView: React.FC<{
         {skalaLatar === 1 ? (
           <Latar jenis={a.latar} waktu={a.waktu} cuaca={a.cuaca} t={t} kamera={kamera} id={a.id} />
         ) : (
-          <>
+          <g transform={`translate(${W / 2} ${H * POROS_LATAR}) scale(${skalaLatar}) translate(${-W / 2} ${-H * POROS_LATAR})`}>
             {skalaLatar < 1 ? (
-              // latar diperkecil: tepi kosong diisi latar yang sama, buram & sedikit gelap (seperti di luar fokus)
-              <g style={{filter: 'blur(14px) brightness(0.85)'}}>
+              // latar diperkecil: sisi kiri-kanan sudah tergambar lebar; celah di atas diisi salinan bagian langit/langit-langit (tajam, tanpa buram)
+              <g transform="translate(0 -500)">
                 <Latar jenis={a.latar} waktu={a.waktu} cuaca={a.cuaca} t={t} kamera={kamera} id={`${a.id}-isi`} />
               </g>
             ) : null}
-            <g transform={`translate(${W / 2} ${H * POROS_LATAR}) scale(${skalaLatar}) translate(${-W / 2} ${-H * POROS_LATAR})`}>
-              {skalaLatar < 1 ? (
-                <defs>
-                  <filter id={`${a.id}-lembut`} x="-0.2" y="-0.2" width="1.4" height="1.4">
-                    <feGaussianBlur stdDeviation={60} />
-                  </filter>
-                  <mask id={`${a.id}-tepi`} maskUnits="userSpaceOnUse" x={-W} y={-H} width={W * 3} height={H * 3}>
-                    <rect x={90} y={90} width={W - 180} height={H - 180} fill="#fff" filter={`url(#${a.id}-lembut)`} />
-                  </mask>
-                </defs>
-              ) : null}
-              <g mask={skalaLatar < 1 ? `url(#${a.id}-tepi)` : undefined}>
-                <Latar jenis={a.latar} waktu={a.waktu} cuaca={a.cuaca} t={t} kamera={kamera} id={a.id} />
-              </g>
-            </g>
-          </>
+            <Latar jenis={a.latar} waktu={a.waktu} cuaca={a.cuaca} t={t} kamera={kamera} id={a.id} />
+          </g>
         )}
         <Lapisan d={1} k={kamera}>
           {properti.filter((p) => !p.depan).map(gambarProperti)}

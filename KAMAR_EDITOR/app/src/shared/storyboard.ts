@@ -26,6 +26,14 @@ export const VOICE_BAWAAN = {
   narator: 'JBFqnCBsd6RMkjVDRZzb', // George — Warm, Captivating Storyteller
 };
 
+/** Model suara bawaan: ElevenLabs v3 (paling alami & ekspresif) dengan bahasa dipaksa Indonesia (tidak terdengar Melayu). */
+export const MODEL_TTS = 'eleven_v3';
+export const MODEL_SUARA: Array<[string, string]> = [
+  ['eleven_v3', 'v3 — paling alami & ekspresif, logat Indonesia (disarankan)'],
+  ['eleven_turbo_v2_5', 'Turbo v2.5 — logat Indonesia, lebih hemat kredit'],
+  ['eleven_multilingual_v2', 'Multilingual v2 — lama (sering terdengar Melayu)'],
+];
+
 export function storyboardKosong(judul: string, ide: string, gaya = PRESET_BAWAAN): Storyboard {
   const preset = ambilPreset(gaya);
   return {
@@ -37,7 +45,7 @@ export function storyboardKosong(judul: string, ide: string, gaya = PRESET_BAWAA
     lebar: 1080,
     tinggi: 1920,
     bahasa: 'id',
-    model: 'eleven_multilingual_v2',
+    model: MODEL_TTS,
     voiceNarator: VOICE_BAWAAN.narator,
     setelanSuara: {stability: 0.45, similarity_boost: 0.8, style: 0.35, speed: 1},
     karakter: [],
@@ -66,6 +74,9 @@ export function normalisasi(input: Partial<Storyboard>): Storyboard {
     thumbnail: {...dasar.thumbnail, ...(input.thumbnail ?? {})},
     adegan: [],
   } as Storyboard;
+  // proyek lama yang belum punya suara asli: pindah ke model berlogat Indonesia (tidak ada suara yang hilang)
+  if (!MODEL_SUARA.some(([m]) => m === sb.model)) sb.model = MODEL_TTS;
+  else if (sb.model === 'eleven_multilingual_v2' && !(input.adegan ?? []).some((a) => a?.suara?.file && !a.suara.perkiraan)) sb.model = MODEL_TTS;
   if (typeof sb.qari !== 'string' || !QARI.some((q) => q.id === sb.qari)) delete sb.qari;
   if (sb.gerak && !MODE_GERAK.includes(sb.gerak)) delete sb.gerak;
   if (typeof sb.hook === 'string' && sb.hook.trim()) sb.hook = sb.hook.trim().slice(0, 90);

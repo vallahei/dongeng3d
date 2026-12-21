@@ -150,6 +150,30 @@ export interface SetelanTTS {
   similarity_boost: number;
   style: number;
   speed: number;
+  /** tag emosi v3 (mis. "sad", "whispers") — hanya untuk eleven_v3 */
+  tag?: string;
+}
+
+/** Model TTS yang dipakai bila model pilihan ditolak (mis. belum tersedia untuk paket/akun). */
+export const MODEL_CADANGAN: Record<string, string[]> = {
+  eleven_v3: ['eleven_turbo_v2_5', 'eleven_multilingual_v2'],
+  eleven_turbo_v2_5: ['eleven_multilingual_v2'],
+  eleven_flash_v2_5: ['eleven_multilingual_v2'],
+};
+
+/** Badan permintaan TTS sesuai model: v3 = stabilitas 0/0,5/1 + tag emosi; v2.5/v3 = bahasa dipaksa Indonesia. */
+function badanTTS(teks: string, model: string, s: SetelanTTS, bahasa = 'id') {
+  const v3 = model === 'eleven_v3';
+  const pakaiBahasa = v3 || /_v2_5$/.test(model);
+  const voice_settings = v3
+    ? {stability: s.stability < 0.3 ? 0 : s.stability < 0.75 ? 0.5 : 1, similarity_boost: s.similarity_boost, use_speaker_boost: true}
+    : {stability: s.stability, similarity_boost: s.similarity_boost, style: s.style, speed: s.speed, use_speaker_boost: true};
+  return {
+    text: (v3 && s.tag ? `[${s.tag}] ` : '') + teks.trim(),
+    model_id: model,
+    voice_settings,
+    ...(pakaiBahasa ? {language_code: bahasa} : {}),
+  };
 }
 
 export interface HasilTTS {
@@ -175,7 +199,14 @@ export function alignmentKeKata(a: {characters: string[]; character_start_times_
   let buf = '';
   let mulai = 0;
   let akhir = 0;
+  let dalamTag = false;
   a.characters.forEach((c, i) => {
+    // tag emosi v3 ("[sad]") tidak diucapkan → tidak masuk subtitle
+    if (c === '[') dalamTag = true;
+    if (dalamTag) {
+      if (c === ']') dalamTag = false;
+      return;
+    }
     if (/\s/.test(c)) {
       if (buf) kata.push({teks: buf, mulai, akhir});
       buf = '';
@@ -198,14 +229,21 @@ export async function tts(teks: string, voiceId: string, s: SetelanTTS): Promise
     const m = bacaJson<{kata: KataWaktu[]; durasi: number}>(meta);
     return {fileMp3: mp3, kata: m.kata, durasi: m.durasi, hash: h, dariCache: true, karakterTerpakai: 0};
   }
-  const res = await panggil(`/v1/text-to-speech/${encodeURIComponent(voiceId)}/with-timestamps?output_format=mp3_44100_128`, {
-    method: 'POST',
-    json: {
-      text: teks.trim(),
-      model_id: s.model,
-      voice_settings: {stability: s.stability, similarity_boost: s.similarity_boost, style: s.style, speed: s.speed, use_speaker_boost: true},
-    },
-  });
+  const urutan = [s.model, ...(MODEL_CADANGAN[s.model] ?? [])];
+  let res: Response | undefined;
+  let modelDipakai = s.model;
+  for (const [i, model] of urutan.entries()) {
+    try {
+      res = await panggil(`/v1/text-to-speech/${encodeURIComponent(voiceId)}/with-timestamps?output_format=mp3_44100_128`, {method: 'POST', json: badanTTS(teks, model, s)});
+      modelDipakai = model;
+      break;
+    } catch (e) {
+      // model belum tersedia / parameter ditolak → coba model berikutnya; kuota, key salah, jaringan → hentikan
+      const bisaGanti = e instanceof ElevenLabsError && (e.kode === 'PERMINTAAN_SALAH' || e.kode === 'LAIN' || (e.kode === 'KEY_SALAH' && e.status === 403));
+      if (!bisaGanti || i === urutan.length - 1) throw e;
+    }
+  }
+  if (!res) throw new ElevenLabsError('LAIN', PESAN.LAIN);
   const j = (await res.json()) as {
     audio_base64: string;
     alignment: {characters: string[]; character_start_times_seconds: number[]; character_end_times_seconds: number[]} | null;
@@ -215,7 +253,7 @@ export async function tts(teks: string, voiceId: string, s: SetelanTTS): Promise
   const durasi = j.alignment ? Math.max(0, ...j.alignment.character_end_times_seconds) : 0;
   tulisJson(meta, {teks: teks.trim(), voiceId, setelan: s, kata, durasi, alignment: j.alignment});
   const n = teks.trim().length;
-  logBiaya('tts', n, `voice=${voiceId} model=${s.model} hash=${h}`);
+  logBiaya('tts', n, `voice=${voiceId} model=${modelDipakai}${modelDipakai !== s.model ? ` (pengganti ${s.model})` : ''} hash=${h}`);
   return {fileMp3: mp3, kata, durasi, hash: h, dariCache: false, karakterTerpakai: n};
 }
 

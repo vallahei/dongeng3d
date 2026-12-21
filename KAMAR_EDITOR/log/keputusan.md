@@ -255,3 +255,9 @@ Keputusan yang diambil selama membangun aplikasi (tanpa bertanya ke user). Entri
 - KENDARAAN += bahtera-nuh (air), bahtera-darat, bahtera-dibangun; tampil juga di daftar properti.
 - kendaraan.ts kapalSesuaiZaman: dipakai Adegan.tsx (saat sutradara otomatis) untuk properti tersimpan, kendaraan yang disebut, dan yang dinaiki — proyek lama "cerita nabi Nuh" otomatis ikut berganti tanpa diedit.
 - lautOtomatis: "kapal/bahtera … terapung" tidak lagi membuat tokoh tercebur.
+
+## 2026-12-21 — Suara v3 berlogat Indonesia, gerak hidup, figuran berekspresi
+- Model bawaan eleven_v3 + language_code id (v2.5/v3); rantai cadangan v3 → turbo_v2_5 → multilingual_v2 bila ditolak. v3: stabilitas dibulatkan 0/0,5/1, tag emosi [sad]/[whispers]/… di depan teks, tag dibuang dari subtitle.
+- Migrasi model hanya untuk proyek tanpa suara asli (agar suara yang sudah dibayar tidak menjadi "usang").
+- pose.ts: bising() (gelombang tak sebanding) untuk diam & bicara berketukan. emosi.ts ekspresiFiguran. Latar diperkecil: celah atas diisi salinan latar (geser -500), tanpa blur/mask. skalaSinggasana diabaikan & slider dihapus.
+- Kunci ElevenLabs di sandbox tidak bisa dipakai (401), jadi suara v3 belum diuji langsung; rantai cadangan menjaga agar tetap jalan.

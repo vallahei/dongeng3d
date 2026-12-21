@@ -288,10 +288,9 @@ export const EditorAdegan: React.FC<{
           {modePanggung !== 'mati' ? (
             <Geser label="Ukuran figuran" nilai={a.skalaFiguran ?? 1} min={0.3} maks={2} ubah={(v) => set('skalaFiguran', v === 1 ? undefined : v)} />
           ) : null}
-          <Geser label="Ukuran singgasana / kursi" nilai={a.skalaSinggasana ?? 1} min={0.4} maks={2} ubah={(v) => set('skalaSinggasana', v === 1 ? undefined : v)} />
         </div>
         <Geser label="Ukuran latar (besar = bangunan & pohon tampak dekat, kecil = tampak jauh)" nilai={a.skalaLatar ?? 1} min={0.6} maks={2.5} ubah={(v) => set('skalaLatar', v === 1 ? undefined : v)} />
-        {(a.skalaFiguran ?? 1) !== 1 || (a.skalaSinggasana ?? 1) !== 1 || (a.skalaLatar ?? 1) !== 1 ? (
+        {(a.skalaFiguran ?? 1) !== 1 || (a.skalaLatar ?? 1) !== 1 ? (
           <button className="tombol kecil" onClick={() => ubah((x) => ({...x, skalaFiguran: undefined, skalaSinggasana: undefined, skalaLatar: undefined}))}>
             ↺ Kembalikan ukuran panggung
           </button>

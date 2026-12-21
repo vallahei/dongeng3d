@@ -7,7 +7,7 @@ import type {DesainKarakter, KataWaktu, PropsVideo, Storyboard} from '../shared/
 import {ID_TOKOH_DIGANTI, normalisasi} from '../shared/storyboard';
 import {susunProps, perkiraanKata, JEDA_AWAL, potongKata} from '../shared/waktu';
 import {hashTTS} from './elevenlabs';
-import {setelanEmosi} from '../shared/emosi';
+import {infoEmosi, setelanEmosi, tebakEmosiBaris} from '../shared/emosi';
 import {perbaruiDesainNabi} from '../shared/desainOtomatis';
 
 export function fileStoryboard(nama: string) {
@@ -129,8 +129,14 @@ export function statusSuara(sb: Storyboard, nama?: string): Record<string, 'ok' 
 }
 
 /** Setelan TTS untuk satu adegan: setelan proyek + nuansa emosi adegan (bila ada). */
-export function setelanTTS(sb: Storyboard, a?: Pick<Storyboard['adegan'][number], 'emosi'>) {
-  return setelanEmosi({model: sb.model, ...sb.setelanSuara}, a?.emosi);
+export function setelanTTS(sb: Storyboard, a?: Pick<Storyboard['adegan'][number], 'emosi'> & Partial<Pick<Storyboard['adegan'][number], 'narasi' | 'pembicara'>>) {
+  const v3 = sb.model === 'eleven_v3';
+  // v3: baris tanpa emosi ditebak dari kalimatnya, agar nada mengikuti situasi (bukan datar seperti robot)
+  const emosi = a?.emosi || (v3 && a?.narasi ? tebakEmosiBaris(a.narasi, Boolean(a.pembicara && a.pembicara !== 'narator')) : undefined);
+  const s = setelanEmosi({model: sb.model, ...sb.setelanSuara}, emosi);
+  // v3: emosi juga diberikan lewat tag suasana (lebih halus & alami daripada sekadar angka)
+  const tag = v3 ? infoEmosi(emosi)?.tag : undefined;
+  return tag ? {...s, tag} : s;
 }
 
 export function voiceAdegan(sb: Storyboard, a: Storyboard['adegan'][number], desain?: Record<string, DesainKarakter>): string {

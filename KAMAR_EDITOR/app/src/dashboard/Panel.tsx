@@ -1,3 +1,4 @@
+import {MODEL_SUARA} from '../shared/storyboard';
 import React, {useEffect, useRef, useState} from 'react';
 import type {DesainKarakter, ModeGerak, Storyboard} from '../shared/tipe';
 import {GAYA_RAMBUT, GANTUNGAN, JENGGOT, KUMIS, PAKAIAN, TUTUP_KEPALA} from '../shared/tipe';
@@ -60,6 +61,17 @@ export const PanelSuara: React.FC<{
         <div className="kecil">Hasil di-cache: teks + voice + setelan yang sama tidak akan dibuat ulang (tidak memakai kredit).</div>
       </div>
 
+      <label>
+        Model suara
+        <select value={sb.model} onChange={(e) => ubahSb((x) => ({...x, model: e.target.value}))}>
+          {MODEL_SUARA.map(([id, nama]) => (
+            <option key={id} value={id}>
+              {nama}
+            </option>
+          ))}
+        </select>
+      </label>
+      {sb.model === 'eleven_v3' ? <p className="kecil">v3 membaca emosi tiap adegan (marah, sedih, berbisik, dll.) dan memakai logat Indonesia. Bila v3 ditolak akun Anda, otomatis memakai Turbo v2.5 (tetap logat Indonesia). Slider Style & Kecepatan hanya berlaku untuk model v2/v2.5.</p> : null}
       <Geser label="Stability" nilai={s.stability} min={0} maks={1} ubah={(v) => setS('stability', v)} />
       <Geser label="Similarity" nilai={s.similarity_boost} min={0} maks={1} ubah={(v) => setS('similarity_boost', v)} />
       <Geser label="Style (ekspresif)" nilai={s.style} min={0} maks={1} ubah={(v) => setS('style', v)} />
