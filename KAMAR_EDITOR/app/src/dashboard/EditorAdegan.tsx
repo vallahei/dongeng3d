@@ -321,10 +321,9 @@ export const EditorAdegan: React.FC<{
             <Geser label="Posisi X" nilai={k.x} min={0} maks={1} ubah={(v) => setK(i, {x: v, posisiManual: true})} />
             <Geser label="Ukuran (besar/kecil)" nilai={k.skala ?? 1} min={0.2} maks={2.5} ubah={(v) => setK(i, {skala: v, posisiManual: true})} />
           </div>
-          <Geser label="Posisi Y — naik/turun (kecil = ke atas, besar = ke bawah)" nilai={k.y ?? 0.86} min={0.15} maks={1.1} ubah={(v) => setK(i, {y: v, posisiManual: true})} />
           {k.posisiManual ? (
             <div className="catatan-kecil">
-              Posisi diatur sendiri (sutradara otomatis tidak memindahkannya).{' '}
+              📌 Posisi diatur sendiri (sutradara otomatis tidak memindahkannya).{' '}
               <button className="tombol kecil" onClick={() => setK(i, {posisiManual: undefined})}>Kembalikan ke otomatis</button>
             </div>
           ) : null}
