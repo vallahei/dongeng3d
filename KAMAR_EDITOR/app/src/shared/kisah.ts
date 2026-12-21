@@ -197,8 +197,27 @@ export function lautOtomatis(a: Adegan, desain: Record<string, DesainKarakter>):
   return b;
 }
 
+// ───────── Menukang: merakit kapal/bahtera/rumah → tokoh sendiri yang memegang & mengayunkan palu ─────────
+const RE_TUKANG = /\b(merakit|membangun|membuat|mengerjakan|menyusun|memaku|memalu|menukang|bertukang)\b[^.?!]{0,40}\b(kapal|bahtera|perahu|rumah|kandang|pagar|papan|kayu|gubuk|pondok)\b|\b(memaku|memalu|menukang|bertukang)\b/;
+export function tukangOtomatis(a: Adegan, desain: Record<string, DesainKarakter>): Adegan {
+  const s = (a.narasi ?? '').toLowerCase();
+  if (!RE_TUKANG.test(s) || !a.karakter.length) return a;
+  if (a.karakter.some((k) => k.aksi === 'memalu')) return a;
+  const b: Adegan = {...a, karakter: a.karakter.map((k) => ({...k}))};
+  const nama = (id: string) => (desain[id]?.nama ?? '').toLowerCase();
+  let i = b.karakter.findIndex((k) => nama(k.id).split(/\s+/).some((w) => w.length > 2 && s.includes(w)) && DIAM.includes(k.aksi));
+  if (i < 0) i = b.karakter.findIndex((k) => /\bnuh\b/.test(nama(k.id)) && DIAM.includes(k.aksi));
+  if (i < 0) i = b.karakter.findIndex((k) => DIAM.includes(k.aksi));
+  if (i < 0) return a;
+  const k = b.karakter[i];
+  Object.assign(k, {aksi: 'memalu', memegang: 'palu', duduk: undefined, naik: undefined, bicara: false, masuk: 'tidak'});
+  // berdiri di depan bahan yang dikerjakan (kapal/bahtera di sebelah kanannya), utuh terlihat
+  if (/\b(kapal|bahtera|perahu)\b/.test(s)) Object.assign(k, {x: 0.24, y: 0.88, menghadap: 'kanan', skala: Math.max(k.skala ?? 1, 0.85)});
+  return b;
+}
+
 export function kisahOtomatis(aMentah: Adegan, desain: Record<string, DesainKarakter>): Adegan {
-  const a = ibadahOtomatis(burungOtomatis(lautOtomatis(sabaOtomatis(aMentah, desain), desain), desain), desain);
+  const a = tukangOtomatis(ibadahOtomatis(burungOtomatis(lautOtomatis(sabaOtomatis(aMentah, desain), desain), desain), desain), desain);
   const s = (a.narasi ?? '').toLowerCase();
   const cocok = {
     api: RE.api.test(s),

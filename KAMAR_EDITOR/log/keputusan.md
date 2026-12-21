@@ -261,3 +261,6 @@ Keputusan yang diambil selama membangun aplikasi (tanpa bertanya ke user). Entri
 - Migrasi model hanya untuk proyek tanpa suara asli (agar suara yang sudah dibayar tidak menjadi "usang").
 - pose.ts: bising() (gelombang tak sebanding) untuk diam & bicara berketukan. emosi.ts ekspresiFiguran. Latar diperkecil: celah atas diisi salinan latar (geser -500), tanpa blur/mask. skalaSinggasana diabaikan & slider dihapus.
 - Kunci ElevenLabs di sandbox tidak bisa dipakai (401), jadi suara v3 belum diuji langsung; rantai cadangan menjaga agar tetap jalan.
+
+## 2026-12-21 — Palu tidak bergerak sendiri
+- Keluhan user: palu di bahtera-dibangun bergerak sendiri (di luar nalar). Prinsip: benda hanya bergerak bila dipegang/didorong tokoh. Palu & serbuk kayu otomatis dihapus; AKSI += memalu; kisah.ts tukangOtomatis memberi tokoh palu + aksi memalu saat narasi menukang. Properti kapal + kendaraan yang disebut tidak digambar ganda.

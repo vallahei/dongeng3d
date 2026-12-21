@@ -25,6 +25,7 @@ export const AKSI = [
   'dilontarkan',
   'terbang',
   'tercebur',
+  'memalu',
   'sholat',
   'mengaji',
   'bertasbih',

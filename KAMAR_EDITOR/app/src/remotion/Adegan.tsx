@@ -170,7 +170,10 @@ export const AdeganView: React.FC<{
     // tokoh burung tidak duduk & tidak menaiki kendaraan
     .map((k) => (desain[k.id]?.wujud === 'burung' ? {...k, duduk: undefined, naik: undefined} : k))
     .sort((x, y) => (x.y ?? 0.86) - (y.y ?? 0.86));
-  const propKendaraan = rencana.properti && KENDARAAN_PER_ID[rencana.properti.id] ? rencana.properti : undefined;
+  // kapal/bahtera yang sudah ada di properti adegan tidak digambar dua kali
+  const KAPAL_SEJENIS = ['kapal', 'kapal-layar', 'speedboat', 'bahtera-nuh', 'bahtera-darat', 'bahtera-dibangun', 'perahu', 'sampan'];
+  const sudahAdaKapal = properti.some((p) => KAPAL_SEJENIS.includes(p.jenis));
+  const propKendaraan = rencana.properti && KENDARAAN_PER_ID[rencana.properti.id] && !(sudahAdaKapal && KAPAL_SEJENIS.includes(rencana.properti.id)) ? rencana.properti : undefined;
   const gambarPropKendaraan = () => {
     if (!propKendaraan) return null;
     const kd = KENDARAAN_PER_ID[propKendaraan.id];
@@ -321,7 +324,7 @@ export const AdeganView: React.FC<{
               const sk = 1.55 * (k.skala ?? 1) * kd.skala;
               const masuk = aksi === 'berjalan' && k.aksi !== 'berjalan';
               const gerak = rencana.bergerak || masuk || ['berjalan', 'berlari'].includes(k.aksi) ? 1 : 0;
-              const aksiNaik = ['berjalan', 'berlari', 'melompat', 'jatuh', 'meditasi', 'duduk', 'sholat', 'mengaji', 'bertasbih'].includes(aksi) ? 'diam' : aksi;
+              const aksiNaik = ['berjalan', 'berlari', 'melompat', 'jatuh', 'meditasi', 'duduk', 'sholat', 'mengaji', 'bertasbih', 'memalu'].includes(aksi) ? 'diam' : aksi;
               const terbang = kd.terbang ? -kd.terbang + Math.sin(t * 1.6 + i) * 16 : gerak ? Math.abs(Math.sin(t * 9)) * -6 : 0;
               const p = kd.penumpang;
               return (

@@ -182,7 +182,6 @@ function RumahBahtera({t, hewan = true, merpati = false}: {t: number; hewan?: bo
 /** Bahtera yang sedang dirakit: lunas, rusuk-rusuk kayu, papan sebagian, perancah & tumpukan papan. */
 function BahteraDibangun({t}: {t: number}) {
   const rusuk = [-500, -390, -280, -170, -60, 50, 160, 270, 380, 490];
-  const palu = Math.abs(Math.sin(t * 5));
   return (
     <g>
       {/* penyangga */}
@@ -217,15 +216,12 @@ function BahteraDibangun({t}: {t: number}) {
       </g>
       {/* tumpukan papan & palu */}
       {[0, 1, 2, 3].map((i) => <rect key={i} x={-760 + i * 6} y={-24 - i * 22} width={300 - i * 12} height={22} rx={4} fill={i % 2 ? KAYU_BAHTERA : nada(KAYU_BAHTERA, 0.12)} stroke={GARIS} strokeWidth={3} />)}
-      <g transform={`translate(-520 -110) rotate(${-30 + palu * 30})`}>
+      {/* palu & paku tergeletak di atas tumpukan papan (diam — hanya bergerak bila dipegang tokoh) */}
+      <g transform="translate(-600 -112) rotate(-80)">
         <rect x={-4} y={-70} width={8} height={70} fill="#c89a5a" stroke={GARIS} strokeWidth={2} />
         <rect x={-18} y={-84} width={36} height={18} fill="#6a6e74" stroke={GARIS} strokeWidth={2} />
       </g>
-      {/* serbuk kayu beterbangan */}
-      {Array.from({length: 6}).map((_, i) => {
-        const f = (t * 0.7 + i / 6) % 1;
-        return <circle key={i} cx={-100 + i * 70 + Math.sin(t + i) * 20} cy={-320 - f * 160} r={4} fill="#e8c890" opacity={1 - f} />;
-      })}
+      {[0, 1, 2].map((i) => <line key={i} x1={-660 + i * 14} y1={-104} x2={-652 + i * 14} y2={-96} stroke="#8a8f96" strokeWidth={4} strokeLinecap="round" />)}
     </g>
   );
 }

@@ -93,7 +93,7 @@ const NAMA_WAKTU: Record<string, string> = {pagi: '🌅 pagi', siang: '☀️ si
 const NAMA_DUDUK: Record<string, string> = {singgasana: '👑 duduk di singgasana', kursi: '🪑 duduk di kursi', lantai: '🧘 duduk bersila', berdiri: '🧍 berdiri'};
 const NAMA_CUACA: Record<string, string> = {cerah: '☀️ cerah', terik: '🔥 terik / panas menyengat', berawan: '⛅ berawan', mendung: '☁️ mendung', gerimis: '🌦 gerimis', hujan: '🌧 hujan', badai: '⛈ badai petir', kabut: '🌫 berkabut'};
 
-const NAMA_AKSI: Record<string, string> = {sholat: '🕌 sholat (takbir → rukuk → sujud → salam)', mengaji: '📖 mengaji (bersila, rehal & mushaf)', bertasbih: '📿 bertasbih / berzikir'};
+const NAMA_AKSI: Record<string, string> = {sholat: '🕌 sholat (takbir → rukuk → sujud → salam)', mengaji: '📖 mengaji (bersila, rehal & mushaf)', bertasbih: '📿 bertasbih / berzikir', memalu: '🔨 memalu / menukang (memegang palu)'};
 const NAMA_PROPERTI: Record<string, string> = {singgasana: 'singgasana (raja)', 'singgasana-balqis': 'singgasana Ratu Balqis (zamrud & berlian)', 'bahtera-nuh': 'bahtera Nabi Nuh — berlayar (kayu)', 'bahtera-darat': 'bahtera Nabi Nuh — di darat (titian hewan)', 'bahtera-dibangun': 'bahtera Nabi Nuh — sedang dirakit', kapal: 'kapal (modern)'};
 
 export const Pilih: React.FC<{nilai: string; opsi: string[]; ubah: (v: string) => void; label?: string; kosong?: string; nama?: Record<string, string>}> = ({nilai, opsi, ubah, label, kosong, nama}) => (

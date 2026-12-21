@@ -318,6 +318,33 @@ export function hitungPose(aksi: Aksi, t: number, seed: number, duduk?: CaraDudu
       p.naik = bob * 0.4;
       break;
     }
+    case 'memalu': {
+      // mengangkat palu → memukul cepat ke depan → tertahan sebentar (memaku papan), tangan belakang menahan paku
+      const periode = 0.95;
+      const u = ((t + fase * 0.37) % periode) / periode;
+      let bahu: number;
+      let siku: number;
+      if (u < 0.55) {
+        const k = mudah(u / 0.55);
+        bahu = 55 + 85 * k;
+        siku = 35 + 50 * k;
+      } else if (u < 0.68) {
+        const k = mudah((u - 0.55) / 0.13);
+        bahu = 140 - 92 * k;
+        siku = 85 - 55 * k;
+      } else {
+        const k = mudah((u - 0.68) / 0.32);
+        bahu = 48 + 7 * k + Math.sin(k * Math.PI) * 3;
+        siku = 30 + 5 * k;
+      }
+      p.depan = {bahu, siku};
+      p.belakang = {bahu: 62, siku: 28};
+      p.badan = u >= 0.55 && u < 0.75 ? 9 : 5;
+      p.kepala = 6;
+      p.kakiDepan = {paha: 14, lutut: -6};
+      p.kakiBelakang = {paha: -12, lutut: 4};
+      break;
+    }
     case 'melempar': {
       // mengayun ke belakang lalu melempar ke depan (kayu bakar ke api), berulang
       const periode = 1.4;
