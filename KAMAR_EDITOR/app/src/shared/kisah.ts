@@ -216,7 +216,18 @@ export function tukangOtomatis(a: Adegan, desain: Record<string, DesainKarakter>
   return b;
 }
 
+/** Sutradara kisah, tetapi posisi & ukuran tokoh yang diatur user sendiri (posisiManual) tidak diubah. */
 export function kisahOtomatis(aMentah: Adegan, desain: Record<string, DesainKarakter>): Adegan {
+  const b = kisahOtomatisInti(aMentah, desain);
+  const manual = new Map(aMentah.karakter.filter((k) => k.posisiManual).map((k) => [k.id, k]));
+  if (!manual.size) return b;
+  return {...b, karakter: b.karakter.map((k) => {
+    const m = manual.get(k.id);
+    return m ? {...k, x: m.x, y: m.y, skala: m.skala} : k;
+  })};
+}
+
+function kisahOtomatisInti(aMentah: Adegan, desain: Record<string, DesainKarakter>): Adegan {
   const a = tukangOtomatis(ibadahOtomatis(burungOtomatis(lautOtomatis(sabaOtomatis(aMentah, desain), desain), desain), desain), desain);
   const s = (a.narasi ?? '').toLowerCase();
   const cocok = {

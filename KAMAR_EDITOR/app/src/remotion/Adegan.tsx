@@ -175,7 +175,7 @@ export const AdeganView: React.FC<{
     tengahBahtera = true;
   }
   const karakter = a.karakter
-    .map((k, i) => ({...k, ...(tengahBahtera ? {x: 0.5} : {}), ...(adaBahtera && !rencana.naik[i] ? {skala: Math.min(k.skala ?? 1, SKALA_DEKAT_BAHTERA)} : {}), duduk: duduk[i], memegang: alat[i] ?? k.memegang, naik: rencana.naik[i] && KENDARAAN_PER_ID[rencana.naik[i] as string] ? rencana.naik[i] : undefined}))
+    .map((k, i) => ({...k, ...(tengahBahtera && !k.posisiManual ? {x: 0.5} : {}), ...(adaBahtera && !rencana.naik[i] && !k.posisiManual ? {skala: Math.min(k.skala ?? 1, SKALA_DEKAT_BAHTERA)} : {}), duduk: duduk[i], memegang: alat[i] ?? k.memegang, naik: rencana.naik[i] && KENDARAAN_PER_ID[rencana.naik[i] as string] ? rencana.naik[i] : undefined}))
     // tokoh burung tidak duduk & tidak menaiki kendaraan
     .map((k) => (desain[k.id]?.wujud === 'burung' ? {...k, duduk: undefined, naik: undefined} : k))
     .sort((x, y) => (x.y ?? 0.86) - (y.y ?? 0.86));

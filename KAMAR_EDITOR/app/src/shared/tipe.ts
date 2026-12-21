@@ -150,6 +150,8 @@ export interface KarakterDiAdegan {
   masuk?: 'kiri' | 'kanan' | 'tidak'; // berjalan masuk dari tepi
   /** Posisi duduk: di singgasana (digambar otomatis di belakang tokoh), di kursi biasa, atau bersila di lantai. */
   duduk?: 'singgasana' | 'kursi' | 'lantai' | 'berdiri'; // 'berdiri' = paksa berdiri (sutradara otomatis tidak mendudukkannya)
+  /** Posisi/ukuran diatur sendiri oleh user (slider atau diseret di layar) → sutradara otomatis tidak memindahkannya. */
+  posisiManual?: boolean;
 }
 
 /** Peran figuran (pemeran latar): digambar otomatis lebih kecil di belakang tokoh utama. */

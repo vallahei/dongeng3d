@@ -318,10 +318,16 @@ export const EditorAdegan: React.FC<{
             <Pilih label="Masuk dari" nilai={k.masuk ?? 'tidak'} opsi={['tidak', 'kiri', 'kanan']} ubah={(v) => setK(i, {masuk: v as KarakterDiAdegan['masuk']})} />
           </div>
           <div className="dua">
-            <Geser label="Posisi X" nilai={k.x} min={0} maks={1} ubah={(v) => setK(i, {x: v})} />
-            <Geser label="Ukuran (besar/kecil)" nilai={k.skala ?? 1} min={0.2} maks={2.5} ubah={(v) => setK(i, {skala: v})} />
+            <Geser label="Posisi X" nilai={k.x} min={0} maks={1} ubah={(v) => setK(i, {x: v, posisiManual: true})} />
+            <Geser label="Ukuran (besar/kecil)" nilai={k.skala ?? 1} min={0.2} maks={2.5} ubah={(v) => setK(i, {skala: v, posisiManual: true})} />
           </div>
-          <Geser label="Posisi Y (kecil = lebih jauh ke belakang, besar = lebih dekat)" nilai={k.y ?? 0.86} min={0.5} maks={1.1} ubah={(v) => setK(i, {y: v})} />
+          <Geser label="Posisi Y — naik/turun (kecil = ke atas, besar = ke bawah)" nilai={k.y ?? 0.86} min={0.15} maks={1.1} ubah={(v) => setK(i, {y: v, posisiManual: true})} />
+          {k.posisiManual ? (
+            <div className="catatan-kecil">
+              📌 Posisi diatur sendiri (sutradara otomatis tidak memindahkannya).{' '}
+              <button className="tombol kecil" onClick={() => setK(i, {posisiManual: undefined})}>Kembalikan ke otomatis</button>
+            </div>
+          ) : null}
           <div className="dua">
             <PilihSenjata meta={meta} nilai={k.memegang ?? 'tidak'} ubah={(v) => setK(i, {memegang: v})} />
             <Pilih

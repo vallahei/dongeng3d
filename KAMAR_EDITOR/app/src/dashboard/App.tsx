@@ -1,6 +1,8 @@
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {Player, type PlayerRef} from '@remotion/player';
 import {VideoCerita} from '../remotion/VideoCerita';
+import {hitungKamera} from '../remotion/Adegan';
+import type {Kamera} from '../remotion/latar/Latar';
 import type {Adegan, Storyboard} from '../shared/tipe';
 import {QARI, QARI_BAWAAN, SURAH} from '../shared/quran';
 import {api, ikutiPekerjaan, type DataProyek, type ItemProyek, type Meta, type Status, type Voice, type PesanAliran} from './api';
@@ -193,6 +195,8 @@ export const App: React.FC = () => {
   }, [props]);
 
   const adeganDiPutar = props ? props.adegan.findIndex((a) => frame >= a.mulaiFrame && frame < a.mulaiFrame + a.durasiFrame) : -1;
+  const [modeSeret, setModeSeret] = useState(false);
+  const adeganSeret = adeganDiPutar >= 0 ? adeganDiPutar : pilih;
 
   const perluSuara = useMemo(() => {
     if (!sb || !data) return {ids: [] as string[], karakter: 0};
@@ -367,6 +371,7 @@ export const App: React.FC = () => {
         {props && sb ? (
           <>
             <div className="panggung">
+              <div className="bingkai-player" style={{aspectRatio: `${sb.lebar} / ${sb.tinggi}`}}>
               <Player
                 ref={player}
                 component={VideoCerita}
@@ -378,8 +383,31 @@ export const App: React.FC = () => {
                 controls
                 clickToPlay
                 acknowledgeRemotionLicense
-                style={{height: '100%', aspectRatio: `${sb.lebar} / ${sb.tinggi}`, borderRadius: 10, overflow: 'hidden', boxShadow: '0 20px 60px rgba(0,0,0,.6)'}}
+                style={{width: '100%', height: '100%', borderRadius: 10, overflow: 'hidden', boxShadow: '0 20px 60px rgba(0,0,0,.6)'}}
               />
+              {modeSeret && sb.adegan[adeganSeret] ? (
+                <SeretTokoh
+                  adegan={sb.adegan[adeganSeret]}
+                  kamera={props.adegan[adeganSeret] ? hitungKamera(sb.adegan[adeganSeret], Math.max(0, frame - props.adegan[adeganSeret].mulaiFrame), props.adegan[adeganSeret].durasiFrame, sb.adegan[adeganSeret].id) : {x: 0, y: 0, zoom: 1, putar: 0}}
+                  lebar={sb.lebar}
+                  tinggi={sb.tinggi}
+                  ubah={(idx, x, y) => ubahSb((s) => ({...s, adegan: s.adegan.map((a, j) => (j === adeganSeret ? {...a, karakter: a.karakter.map((k, n) => (n === idx ? {...k, x, y, posisiManual: true} : k))} : a))}))}
+                />
+              ) : null}
+              <button
+                className={`tombol kecil tombol-seret ${modeSeret ? 'dipilih' : ''}`}
+                title="Seret tokoh di layar untuk memindahkannya ke kiri/kanan dan ke atas/bawah"
+                onClick={() => {
+                  if (!modeSeret) {
+                    player.current?.pause();
+                    if (adeganDiPutar !== pilih) lompatKe(pilih);
+                  }
+                  setModeSeret(!modeSeret);
+                }}
+              >
+                ✋ {modeSeret ? 'Selesai geser' : 'Geser tokoh'}
+              </button>
+              </div>
             </div>
             <div className="timeline">
               <div className="timeline-atas">
@@ -762,3 +790,68 @@ const ModalBaru: React.FC<{
     </div>
   );
 };
+
+/** Lapisan di atas pratinjau: tokoh bisa diseret ke kiri/kanan dan ke atas/bawah. */
+function SeretTokoh({adegan, kamera, lebar, tinggi, ubah}: {adegan: Adegan; kamera: Kamera; lebar: number; tinggi: number; ubah: (idx: number, x: number, y: number) => void}) {
+  // posisi dunia (0..1) → posisi di layar (0..1), mengikuti zoom & geser kamera
+  const z = kamera.zoom;
+  const keLayar = (x: number, y: number) => ({x: 0.5 + (x - 0.5 - kamera.x / lebar) * z, y: 0.5 + (y - 0.5 - kamera.y / tinggi) * z});
+  const ref = useRef<HTMLDivElement>(null);
+  const [seret, setSeret] = useState<{idx: number; x0: number; y0: number; px: number; py: number; x: number; y: number} | null>(null);
+  const tinggiTokoh = (sk: number) => (860 * sk) / tinggi; // tinggi tokoh dalam satuan tinggi layar
+  const titik = (e: React.PointerEvent) => {
+    const r = ref.current!.getBoundingClientRect();
+    return {x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height};
+  };
+  const turun = (e: React.PointerEvent) => {
+    const p = titik(e);
+    let terbaik = -1;
+    let jarak = Infinity;
+    adegan.karakter.forEach((k, i) => {
+      const h = tinggiTokoh(k.skala ?? 1) * z;
+      const l = keLayar(k.x, k.y ?? 0.86);
+      const kaki = l.y;
+      const lebarT = (h * tinggi * 0.32) / lebar;
+      const dx = Math.abs(p.x - l.x) / Math.max(lebarT, 0.04);
+      const dy = p.y > kaki ? (p.y - kaki) / 0.03 : p.y < kaki - h ? (kaki - h - p.y) / 0.03 : 0;
+      const d = dx + dy;
+      if (d < jarak) {
+        jarak = d;
+        terbaik = i;
+      }
+    });
+    if (terbaik < 0 || jarak > 6) return;
+    const k = adegan.karakter[terbaik];
+    (e.target as HTMLElement).setPointerCapture(e.pointerId);
+    setSeret({idx: terbaik, x0: k.x, y0: k.y ?? 0.86, px: p.x, py: p.y, x: k.x, y: k.y ?? 0.86});
+  };
+  const gerak = (e: React.PointerEvent) => {
+    if (!seret) return;
+    const p = titik(e);
+    const x = Math.round(Math.min(1.1, Math.max(-0.1, seret.x0 + (p.x - seret.px) / z)) * 100) / 100;
+    const y = Math.round(Math.min(1.1, Math.max(0.15, seret.y0 + (p.y - seret.py) / z)) * 100) / 100;
+    setSeret({...seret, x, y});
+  };
+  const lepas = () => {
+    if (seret && (seret.x !== seret.x0 || seret.y !== seret.y0)) ubah(seret.idx, seret.x, seret.y);
+    setSeret(null);
+  };
+  return (
+    <div ref={ref} className="lapis-seret" onPointerDown={turun} onPointerMove={gerak} onPointerUp={lepas} onPointerCancel={lepas}>
+      {adegan.karakter.map((k, i) => {
+        const aktif = seret?.idx === i;
+        const x = aktif ? seret.x : k.x;
+        const y = aktif ? seret.y : k.y ?? 0.86;
+        const h = tinggiTokoh(k.skala ?? 1) * z;
+        const w = (h * tinggi * 0.5) / lebar;
+        const l = keLayar(x, y);
+        return (
+          <div key={i} className={`kotak-tokoh ${aktif ? 'aktif' : ''}`} style={{left: `${(l.x - w / 2) * 100}%`, top: `${(l.y - h) * 100}%`, width: `${w * 100}%`, height: `${h * 100}%`}}>
+            <span>{i + 1}</span>
+          </div>
+        );
+      })}
+      <div className="petunjuk-seret">Seret tokoh: kiri/kanan &amp; atas/bawah</div>
+    </div>
+  );
+}

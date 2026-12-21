@@ -267,3 +267,6 @@ Keputusan yang diambil selama membangun aplikasi (tanpa bertanya ke user). Entri
 
 ## 2026-12-21 — Proporsi bahtera vs manusia
 - Keluhan user: Nuh terlalu besar, bahtera terlalu kecil. Aturan baru (Adegan.tsx, sutradara otomatis): properti bahtera-* skala min 1.8, propKendaraan bahtera skala 1.5; tokoh yang tidak menaiki & figuran dibatasi skala 0.30 bila ada bahtera. tukangOtomatis tidak lagi MEMBESARKAN tokoh (dulu memaksa ≥0.85 — itu penyebabnya), kini x 0.3 y 0.83 di lambung.
+
+## 2026-12-21 — Tokoh bisa digeser atas/bawah
+- User minta tokoh bisa dipindah atas-bawah. Ditambah: lapisan seret di pratinjau (App.tsx SeretTokoh, memperhitungkan zoom/geser kamera), rentang slider Posisi Y 0.15–1.1, dan flag KarakterDiAdegan.posisiManual agar sutradara otomatis (kisahOtomatis, bahtera) tidak menimpa posisi/ukuran yang diatur user.
