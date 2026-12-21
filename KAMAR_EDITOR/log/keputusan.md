@@ -270,3 +270,7 @@ Keputusan yang diambil selama membangun aplikasi (tanpa bertanya ke user). Entri
 
 ## 2026-12-21 — Tokoh bisa digeser atas/bawah
 - User minta tokoh bisa dipindah atas-bawah. Ditambah: lapisan seret di pratinjau (App.tsx SeretTokoh, memperhitungkan zoom/geser kamera), rentang slider Posisi Y 0.15–1.1, dan flag KarakterDiAdegan.posisiManual agar sutradara otomatis (kisahOtomatis, bahtera) tidak menimpa posisi/ukuran yang diatur user.
+
+## 2026-12-21 — Semua benda di adegan bisa diklik, digeser, diperbesar, dihapus
+- Mekanisme umum: elemen ber-atribut data-pilih (tokoh:id, properti:i, benda:kunci). Benda latar dibungkus bisaDiatur() (remotion/Benda.tsx) dengan kunci nama@x,y (stabil tiap frame); figuran dibungkus Benda kunci figuran:peran-i; properti tambahan sutradara & kendaraan juga. Pengaturan disimpan di Adegan.atur {dx,dy,s,hapus} dalam satuan lokal induk; tokoh/properti milik user langsung mengubah x/y/skala.
+- Pratinjau: AturPanggung (App.tsx) memakai elementsFromPoint, kotak dari getBoundingClientRect, konversi layar→lokal dari rasio getBBox induk / ukuran layar.

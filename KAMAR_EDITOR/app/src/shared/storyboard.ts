@@ -122,6 +122,7 @@ export function normalisasi(input: Partial<Storyboard>): Storyboard {
         : undefined,
       figuranManual: a.figuranManual === true && Array.isArray(a.figuran) ? true : undefined,
       sutradaraOtomatis: a.sutradaraOtomatis === false ? false : undefined,
+      atur: aturBersih(a.atur),
       skalaFiguran: a.skalaFiguran === undefined || a.skalaFiguran === 1 ? undefined : angka(a.skalaFiguran, 1, 0.3, 2.5),
       skalaSinggasana: a.skalaSinggasana === undefined || a.skalaSinggasana === 1 ? undefined : angka(a.skalaSinggasana, 1, 0.3, 2.5),
       skalaLatar: a.skalaLatar === undefined || a.skalaLatar === 1 ? undefined : angka(a.skalaLatar, 1, 0.6, 2.5),
@@ -157,3 +158,19 @@ export function normalisasi(input: Partial<Storyboard>): Storyboard {
 
 /** id tokoh pustaka yang dihapus → id penggantinya. */
 export const ID_TOKOH_DIGANTI: Record<string, string> = {'arab-nabi': 'arab-nabi-wajah-bersinar'};
+
+/** Bersihkan pengaturan benda (geser/ukuran/hapus) dari pratinjau. */
+function aturBersih(atur: unknown): Record<string, {dx?: number; dy?: number; s?: number; hapus?: boolean}> | undefined {
+  if (!atur || typeof atur !== 'object') return undefined;
+  const hasil: Record<string, {dx?: number; dy?: number; s?: number; hapus?: boolean}> = {};
+  for (const [k, v] of Object.entries(atur as Record<string, {dx?: unknown; dy?: unknown; s?: unknown; hapus?: unknown}>)) {
+    if (!v || typeof v !== 'object' || k.length > 120) continue;
+    const dx = typeof v.dx === 'number' && Number.isFinite(v.dx) && v.dx !== 0 ? Math.max(-6000, Math.min(6000, v.dx)) : undefined;
+    const dy = typeof v.dy === 'number' && Number.isFinite(v.dy) && v.dy !== 0 ? Math.max(-6000, Math.min(6000, v.dy)) : undefined;
+    const s = typeof v.s === 'number' && Number.isFinite(v.s) && v.s !== 1 ? Math.max(0.1, Math.min(6, v.s)) : undefined;
+    const hapus = v.hapus === true ? true : undefined;
+    if (dx === undefined && dy === undefined && s === undefined && !hapus) continue;
+    hasil[k] = {dx, dy, s, hapus};
+  }
+  return Object.keys(hasil).length ? hasil : undefined;
+}

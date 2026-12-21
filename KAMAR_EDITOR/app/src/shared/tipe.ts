@@ -229,6 +229,9 @@ export interface Adegan {
   sutradaraOtomatis?: boolean;
   /** Ukuran isi panggung (bawaan 1): figuran, singgasana/kursi, dan latar belakang (perbesar = tampak lebih dekat). */
   skalaFiguran?: number;
+  /** Benda di adegan (figuran satu-satu, benda latar seperti rumah/pohon/kemah, properti otomatis) yang dipindah/diperbesar/dihapus
+   *  langsung di layar pratinjau. Kunci = data-pilih benda; dx/dy dalam satuan gambar (px kanvas lokal). */
+  atur?: Record<string, AturBenda>;
   skalaSinggasana?: number;
   skalaLatar?: number;
   kamera: {gerak: GerakKamera; kekuatan?: number};
@@ -301,3 +304,11 @@ export type PropsVideo = {
   hookSrc?: string; // hentakan suara pembuka (musik/hook.mp3)
   totalFrame: number;
 };
+
+export interface AturBenda {
+  dx?: number;
+  dy?: number;
+  /** pengali ukuran (bawaan 1) */
+  s?: number;
+  hapus?: boolean;
+}

@@ -19,6 +19,7 @@ import {Kendaraan} from './efek/Kendaraan';
 import {PELONTAR, mangkukPelontar} from './efek/Kisah';
 import {kisahOtomatis} from '../shared/kisah';
 import {GARIS} from './warna';
+import {Benda, KonteksAtur} from './Benda';
 
 /** Titik poros saat latar diperbesar/diperkecil: sekitar garis tanah, agar lantai tetap di bawah kaki tokoh. */
 const POROS_LATAR = 0.84;
@@ -138,10 +139,17 @@ export const AdeganView: React.FC<{
     .map((p) => (a.sutradaraOtomatis !== false && BAHTERA.includes(p.jenis) ? {...p, skala: Math.max(p.skala ?? 1, 1.8)} : p));
   const gambarProperti = (p: (typeof properti)[number]) => {
     const s = p.skala ?? 1;
-    return (
-      <g key={`p${p.i}`} transform={`translate(${p.x * W} ${(p.y ?? 0.8) * H}) scale(${p.balik ? -s : s} ${s})`}>
+    // properti buatan user → diatur lewat x/y/skala-nya; properti tambahan sutradara otomatis → lewat adegan.atur
+    const milikUser = p.i < (aAsli.properti?.length ?? 0);
+    const isi = (
+      <g key={`p${p.i}`} data-pilih={milikUser ? `properti:${p.i}` : undefined} transform={`translate(${p.x * W} ${(p.y ?? 0.8) * H}) scale(${p.balik ? -s : s} ${s})`}>
         <Properti jenis={p.jenis} t={t} saba={a.latar === 'istana-saba' || /(singgasana|takhta|tahta) (sang )?(ratu )?(balqis|bilqis|saba)/i.test(a.narasi ?? '')} menelan={a.karakter.some((k) => k.aksi === 'tercebur')} idUnik={`${a.id}-p${p.i}`} />
       </g>
+    );
+    return milikUser ? isi : (
+      <Benda key={`p${p.i}`} kunci={`properti-otomatis:${p.jenis}-${p.i}`} ax={p.x * W} ay={(p.y ?? 0.8) * H}>
+        {isi}
+      </Benda>
     );
   };
 
@@ -155,9 +163,11 @@ export const AdeganView: React.FC<{
     const s = 1.55 * fg.skala * (a.skalaFiguran ?? 1);
     const balik = fg.menghadap === 'kiri' ? -1 : 1;
     return (
-      <g key={fg.kunci} transform={`translate(${fg.x * W} ${fg.y * H}) scale(${s * balik} ${s})`} style={{filter: fg.y < 0.86 ? 'saturate(0.82) brightness(0.9)' : 'saturate(0.9) brightness(0.8)'}}>
-        <Karakter desain={fg.desain} ekspresi={fg.ekspresi} aksi={fg.aksi} t={t + fg.seed * 0.13} mulut={0} senjata={fg.memegang} garis={preset.garisTepi} seed={fg.seed} duduk={fg.duduk} balik={fg.menghadap === 'kiri'} />
-      </g>
+      <Benda key={fg.kunci} kunci={`figuran:${fg.kunci}`} ax={fg.x * W} ay={fg.y * H}>
+        <g transform={`translate(${fg.x * W} ${fg.y * H}) scale(${s * balik} ${s})`} style={{filter: fg.y < 0.86 ? 'saturate(0.82) brightness(0.9)' : 'saturate(0.9) brightness(0.8)'}}>
+          <Karakter desain={fg.desain} ekspresi={fg.ekspresi} aksi={fg.aksi} t={t + fg.seed * 0.13} mulut={0} senjata={fg.memegang} garis={preset.garisTepi} seed={fg.seed} duduk={fg.duduk} balik={fg.menghadap === 'kiri'} />
+        </g>
+      </Benda>
     );
   };
   // Sutradara otomatis: alat kerja yang digenggam & kendaraan yang dinaiki/tampil.
@@ -194,9 +204,11 @@ export const AdeganView: React.FC<{
     const s = raksasa ? 1.5 : 1.55 * kd.skala * 0.8;
     const balik = propKendaraan.melintas || !kiri ? 1 : -1;
     return (
+      <Benda kunci={`kendaraan:${propKendaraan.id}`} ax={x} ay={0.8 * H}>
       <g transform={`translate(${x} ${0.8 * H - terbang * s * 1.4 + (terbang ? Math.sin(t * 1.6) * 14 : 0)}) scale(${s * balik} ${s})`} style={{filter: 'saturate(0.9) brightness(0.92)'}}>
         <Kendaraan id={propKendaraan.id} t={t} gerak={propKendaraan.melintas ? 1 : 0} />
       </g>
+      </Benda>
     );
   };
   // Kayu bakar yang dilempar ke kobaran api oleh tokoh/figuran beraksi "melempar".
@@ -235,6 +247,7 @@ export const AdeganView: React.FC<{
         height="100%"
         style={{transform: `translateX(${geserX}px) scale(${skalaMasuk})`, filter: `saturate(${preset.saturasi}) contrast(${preset.kontras})`}}
       >
+        <KonteksAtur.Provider value={aAsli.atur ?? {}}>
         {skalaLatar === 1 ? (
           <Latar jenis={a.latar} waktu={a.waktu} cuaca={a.cuaca} t={t} kamera={kamera} id={a.id} />
         ) : (
@@ -338,7 +351,7 @@ export const AdeganView: React.FC<{
               const terbang = kd.terbang ? -kd.terbang + Math.sin(t * 1.6 + i) * 16 : gerak ? Math.abs(Math.sin(t * 9)) * -6 : 0;
               const p = kd.penumpang;
               return (
-                <g key={`${k.id}-${i}`} data-tokoh={k.id}>
+                <g key={`${k.id}-${i}`} data-pilih={`tokoh:${k.id}`}>
                   {kd.terbang ? <ellipse cx={x} cy={(k.y ?? 0.86) * H} rx={220 * sk} ry={26 * sk} fill="#000" opacity={0.18} /> : null}
                   <g transform={`translate(${x} ${(k.y ?? 0.86) * H}) scale(${sk * balik} ${sk}) translate(0 ${terbang})`}>
                     <Kendaraan id={kd.id} t={t} lapis="belakang" gerak={gerak} />
@@ -351,7 +364,7 @@ export const AdeganView: React.FC<{
               );
             }
             return (
-              <g key={`${k.id}-${i}`} data-tokoh={k.id} transform={`translate(${x} ${yKaki}) rotate(${putar}) scale(${sTerbang * balik} ${sTerbang})`}>
+              <g key={`${k.id}-${i}`} data-pilih={`tokoh:${k.id}`} transform={`translate(${x} ${yKaki}) rotate(${putar}) scale(${sTerbang * balik} ${sTerbang})`}>
                 {k.duduk === 'singgasana' ? (
                   <g transform={`scale(${0.82 * skalaPerabot} ${skalaPerabot})`}>
                     <Singgasana t={t} arab={d.adat === 'arab' || ['kota-arab', 'kabah', 'istana-arab'].includes(a.latar)} saba={a.latar === 'istana-saba' || /balqis|bilqis|ratu saba/i.test(d.nama ?? '')} />
@@ -390,6 +403,7 @@ export const AdeganView: React.FC<{
           <Partikel jenis={a.partikel} t={t} seed={a.id} />
         </Lapisan>
         <LapisanCuaca cuaca={a.cuaca} latar={a.latar} t={t} />
+        </KonteksAtur.Provider>
       </svg>
       {gelap > 0 ? <AbsoluteFill style={{background: '#000', opacity: gelap}} /> : null}
       {putih > 0 ? <AbsoluteFill style={{background: '#fff', opacity: putih}} /> : null}

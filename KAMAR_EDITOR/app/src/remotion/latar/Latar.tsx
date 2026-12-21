@@ -5,8 +5,9 @@ import type {Cuaca, JenisLatar, Waktu} from '../../shared/tipe';
 import {campur, nada, GARIS} from '../warna';
 import {Pendar} from '../efek/Pendar';
 import {DeretanBerhala} from '../efek/Berhala';
-import {KemahKanvas, KemahBadui, LingkarBatu} from '../efek/Kemah';
+import {KemahKanvas as KemahKanvasAsli, KemahBadui as KemahBaduiAsli, LingkarBatu} from '../efek/Kemah';
 import {Api} from '../efek/Api';
+import {bisaDiatur} from '../Benda';
 import {Unta} from '../efek/Kendaraan';
 import {Berlian, Kilau, CakramMatahari} from '../efek/Singgasana';
 
@@ -200,7 +201,7 @@ function Pegunungan({y, tinggi, warna, seed, puncak = 5}: {y: number; tinggi: nu
 }
 
 // ───────────────────────── DESA ─────────────────────────
-function Gubuk({x, y, s, p, lampu}: {x: number; y: number; s: number; p: Palet; lampu: boolean}) {
+function GubukAsli({x, y, s, p, lampu}: {x: number; y: number; s: number; p: Palet; lampu: boolean}) {
   const kayu = sesuai('#8a5a34', p);
   const atap = sesuai('#b88a3e', p);
   const dinding = sesuai('#d8b47a', p);
@@ -225,7 +226,7 @@ function Gubuk({x, y, s, p, lampu}: {x: number; y: number; s: number; p: Palet; 
   );
 }
 
-function Kelapa({x, y, s, p, t, seed}: {x: number; y: number; s: number; p: Palet; t: number; seed: number}) {
+function KelapaAsli({x, y, s, p, t, seed}: {x: number; y: number; s: number; p: Palet; t: number; seed: number}) {
   const batang = sesuai('#7b5a3a', p);
   const daun = sesuai('#2f8f4e', p);
   const goy = Math.sin(t * 1.2 + seed) * 4;
@@ -372,7 +373,7 @@ function Gua({p, t, k, id}: {p: Palet; t: number; k: Kamera; id: string}) {
 }
 
 // ───────────────────────── HUTAN BAMBU ─────────────────────────
-function Bambu({x, y0, tinggi, lebar, warna, t, seed}: {x: number; y0: number; tinggi: number; lebar: number; warna: string; t: number; seed: number}) {
+function BambuAsli({x, y0, tinggi, lebar, warna, t, seed}: {x: number; y0: number; tinggi: number; lebar: number; warna: string; t: number; seed: number}) {
   const goy = Math.sin(t * 0.9 + seed) * 10;
   const ruas = Math.floor(tinggi / 150);
   return (
@@ -433,7 +434,7 @@ function HutanBambu({p, t, k, id}: {p: Palet; t: number; k: Kamera; id: string})
 }
 
 // ───────────────────────── PUNCAK ─────────────────────────
-function Pinus({x, y, s, warna}: {x: number; y: number; s: number; warna: string}) {
+function PinusAsli({x, y, s, warna}: {x: number; y: number; s: number; warna: string}) {
   return (
     <g transform={`translate(${x} ${y}) scale(${s})`}>
       <rect x={-12} y={-80} width={24} height={80} fill="#5a3a24" stroke={GARIS} strokeWidth={4} />
@@ -475,7 +476,7 @@ function Puncak({p, t, k, id}: {p: Palet; t: number; k: Kamera; id: string}) {
 }
 
 // ───────────────────────── ISTANA ─────────────────────────
-function Joglo({x, y, s, p, lampu}: {x: number; y: number; s: number; p: Palet; lampu: boolean}) {
+function JogloAsli({x, y, s, p, lampu}: {x: number; y: number; s: number; p: Palet; lampu: boolean}) {
   const kayu = sesuai('#7a4a2a', p);
   const atap = sesuai('#8a3a2a', p);
   const emas = sesuai('#e0b050', p);
@@ -500,7 +501,7 @@ function Joglo({x, y, s, p, lampu}: {x: number; y: number; s: number; p: Palet; 
   );
 }
 
-function Gapura({x, y, s, p}: {x: number; y: number; s: number; p: Palet}) {
+function GapuraAsli({x, y, s, p}: {x: number; y: number; s: number; p: Palet}) {
   const bata = sesuai('#b5563a', p);
   return (
     <g transform={`translate(${x} ${y}) scale(${s})`}>
@@ -555,7 +556,7 @@ function Istana({p, t, k, id}: {p: Palet; t: number; k: Kamera; id: string}) {
 }
 
 // ───────────────────────── PANTAI ─────────────────────────
-function Perahu({x, y, s, p, t}: {x: number; y: number; s: number; p: Palet; t: number}) {
+function PerahuAsli({x, y, s, p, t}: {x: number; y: number; s: number; p: Palet; t: number}) {
   const goy = Math.sin(t * 1.6) * 8;
   return (
     <g transform={`translate(${x} ${y + goy}) scale(${s}) rotate(${Math.sin(t * 1.3) * 3})`}>
@@ -604,7 +605,7 @@ function Pantai({p, t, k, id}: {p: Palet; t: number; k: Kamera; id: string}) {
 }
 
 // ───────────────────────── PADANG (medan / lapangan terbuka) ─────────────────────────
-function Panji({x, y, s, warna, t, seed}: {x: number; y: number; s: number; warna: string; t: number; seed: number}) {
+function PanjiAsli({x, y, s, warna, t, seed}: {x: number; y: number; s: number; warna: string; t: number; seed: number}) {
   const k = Math.sin(t * 4 + seed) * 12;
   return (
     <g transform={`translate(${x} ${y}) scale(${s})`}>
@@ -646,7 +647,7 @@ function Padang({p, t, k, id}: {p: Palet; t: number; k: Kamera; id: string}) {
 }
 
 // ───────────────────────── CANDI ─────────────────────────
-function BangunanCandi({x, y, s, p}: {x: number; y: number; s: number; p: Palet}) {
+function BangunanCandiAsli({x, y, s, p}: {x: number; y: number; s: number; p: Palet}) {
   const batu = sesuai('#8a8478', p);
   const tingkat = [
     [-300, 0, 600, 90],
@@ -705,7 +706,7 @@ function Candi({p, t, k, id}: {p: Palet; t: number; k: Kamera; id: string}) {
 }
 
 // ───────────────────────── HUTAN TROPIS ─────────────────────────
-function PohonRimba({x, y, s, p, warna, seed}: {x: number; y: number; s: number; p: Palet; warna: string; seed: number}) {
+function PohonRimbaAsli({x, y, s, p, warna, seed}: {x: number; y: number; s: number; p: Palet; warna: string; seed: number}) {
   const r = acak(seed);
   const batang = sesuai('#5a4030', p);
   const daun = sesuai(warna, p);
@@ -725,7 +726,7 @@ function PohonRimba({x, y, s, p, warna, seed}: {x: number; y: number; s: number;
   );
 }
 
-function Pisang({x, y, s, p, t, seed}: {x: number; y: number; s: number; p: Palet; t: number; seed: number}) {
+function PisangAsli({x, y, s, p, t, seed}: {x: number; y: number; s: number; p: Palet; t: number; seed: number}) {
   const daun = sesuai('#4caf50', p);
   const goy = Math.sin(t * 1.4 + seed) * 5;
   return (
@@ -741,7 +742,7 @@ function Pisang({x, y, s, p, t, seed}: {x: number; y: number; s: number; p: Pale
   );
 }
 
-function Pakis({x, y, s, warna, t, seed}: {x: number; y: number; s: number; warna: string; t: number; seed: number}) {
+function PakisAsli({x, y, s, warna, t, seed}: {x: number; y: number; s: number; warna: string; t: number; seed: number}) {
   const goy = Math.sin(t * 2 + seed) * 4;
   return (
     <g transform={`translate(${x} ${y}) scale(${s})`}>
@@ -837,7 +838,7 @@ function LatarPegunungan({p, t, k, id}: {p: Palet; t: number; k: Kamera; id: str
 }
 
 // ───────────────────────── KOTA ─────────────────────────
-function Gedung({x, y, w, h, warna, p, seed, lampu}: {x: number; y: number; w: number; h: number; warna: string; p: Palet; seed: number; lampu: boolean}) {
+function GedungAsli({x, y, w, h, warna, p, seed, lampu}: {x: number; y: number; w: number; h: number; warna: string; p: Palet; seed: number; lampu: boolean}) {
   const r = acak(seed);
   const kol = Math.max(2, Math.floor(w / 50));
   const bar = Math.max(2, Math.floor(h / 70));
@@ -988,7 +989,7 @@ function Sungai({p, t, k, id}: {p: Palet; t: number; k: Kamera; id: string}) {
 }
 
 // ───────────────────────── PASAR ─────────────────────────
-function Lapak({x, y, s, p, warna, malam, seed}: {x: number; y: number; s: number; p: Palet; warna: string; malam: boolean; seed: number}) {
+function LapakAsli({x, y, s, p, warna, malam, seed}: {x: number; y: number; s: number; p: Palet; warna: string; malam: boolean; seed: number}) {
   const r = acak(seed);
   const kayu = sesuai('#7b5a3a', p);
   const buah = ['#e74c3c', '#f1c40f', '#e67e22', '#27ae60', '#8e44ad'];
@@ -1124,7 +1125,7 @@ function Rumah({p, t, k, id}: {p: Palet; t: number; k: Kamera; id: string}) {
 }
 
 // ───────────────────────── KUBURAN ─────────────────────────
-function Nisan({x, y, s, warna, miring = 0}: {x: number; y: number; s: number; warna: string; miring?: number}) {
+function NisanAsli({x, y, s, warna, miring = 0}: {x: number; y: number; s: number; warna: string; miring?: number}) {
   return (
     <g transform={`translate(${x} ${y}) scale(${s}) rotate(${miring})`}>
       <path d="M -40 0 L -40 -110 Q 0 -150 40 -110 L 40 0 Z" fill={warna} stroke={GARIS} strokeWidth={5} />
@@ -1135,7 +1136,7 @@ function Nisan({x, y, s, warna, miring = 0}: {x: number; y: number; s: number; w
   );
 }
 
-function Kamboja({x, y, s, p}: {x: number; y: number; s: number; p: Palet}) {
+function KambojaAsli({x, y, s, p}: {x: number; y: number; s: number; p: Palet}) {
   const batang = sesuai('#6a5a50', p);
   return (
     <g transform={`translate(${x} ${y}) scale(${s})`}>
@@ -1188,7 +1189,7 @@ function Kuburan({p, t, k, id}: {p: Palet; t: number; k: Kamera; id: string}) {
 }
 
 // ───────────────────────── GURUN ─────────────────────────
-function Tenda({x, y, s, p, malam}: {x: number; y: number; s: number; p: Palet; malam: boolean}) {
+function TendaAsli({x, y, s, p, malam}: {x: number; y: number; s: number; p: Palet; malam: boolean}) {
   return (
     <g transform={`translate(${x} ${y}) scale(${s})`}>
       <path d="M -200 0 L 0 -220 L 200 0 Z" fill={sesuai('#e0d0b0', p)} stroke={GARIS} strokeWidth={5} strokeLinejoin="round" />
@@ -1268,7 +1269,7 @@ function Salju({p, t, k, id}: {p: Palet; t: number; k: Kamera; id: string}) {
 
 // ───────────────────────── KOTA ARAB KUNO (zaman kenabian) ─────────────────────────
 /** Pohon kurma: batang bersisik, pelepah panjang melengkung, tandan buah oranye. */
-export function Kurma({x, y, s, p, t, seed, buah = true}: {x: number; y: number; s: number; p: Palet; t: number; seed: number; buah?: boolean}) {
+function KurmaAsli({x, y, s, p, t, seed, buah = true}: {x: number; y: number; s: number; p: Palet; t: number; seed: number; buah?: boolean}) {
   const batang = sesuai('#8a6a44', p);
   const daun = sesuai('#5f8a3a', p);
   const goy = Math.sin(t * 1.1 + seed) * 3;
@@ -1303,7 +1304,7 @@ export function Kurma({x, y, s, p, t, seed, buah = true}: {x: number; y: number;
 }
 
 /** Rumah bata lumpur (tanah liat) beratap datar: tembok tebal, jendela kecil, balok kayu menonjol, pagar atap. */
-function RumahTanah({x, y, w, h, p, seed, lampu, tingkat = 1}: {x: number; y: number; w: number; h: number; p: Palet; seed: number; lampu: boolean; tingkat?: number}) {
+function RumahTanahAsli({x, y, w, h, p, seed, lampu, tingkat = 1}: {x: number; y: number; w: number; h: number; p: Palet; seed: number; lampu: boolean; tingkat?: number}) {
   const r = acak(seed);
   const tembok = sesuai(['#c9a06a', '#b98d58', '#d4ad78', '#bf9460'][seed % 4], p);
   const gelap = nada(tembok, -0.2);
@@ -1352,7 +1353,7 @@ function RumahTanah({x, y, w, h, p, seed, lampu, tingkat = 1}: {x: number; y: nu
   );
 }
 
-function Sumur({x, y, s, p}: {x: number; y: number; s: number; p: Palet}) {
+function SumurAsli({x, y, s, p}: {x: number; y: number; s: number; p: Palet}) {
   const batu = sesuai('#a89070', p);
   const kayu = sesuai('#6a4a2a', p);
   return (
@@ -1368,7 +1369,7 @@ function Sumur({x, y, s, p}: {x: number; y: number; s: number; p: Palet}) {
   );
 }
 
-function Gentong({x, y, s, p, warna = '#b0663a'}: {x: number; y: number; s: number; p: Palet; warna?: string}) {
+function GentongAsli({x, y, s, p, warna = '#b0663a'}: {x: number; y: number; s: number; p: Palet; warna?: string}) {
   const c = sesuai(warna, p);
   return (
     <g transform={`translate(${x} ${y}) scale(${s})`}>
@@ -1576,7 +1577,7 @@ function IstanaArab({p, t, k}: {p: Palet; t: number; k: Kamera; id: string}) {
 
 // ───────────────────────── NEGERI SABA (Yaman kuno) ─────────────────────────
 /** Rumah menara khas Yaman: bata lumpur bertingkat, bingkai jendela kapur putih, jendela bulat kaca warna. */
-function RumahMenara({x, y, w, tingkat, p, seed, lampu}: {x: number; y: number; w: number; tingkat: number; p: Palet; seed: number; lampu: boolean}) {
+function RumahMenaraAsli({x, y, w, tingkat, p, seed, lampu}: {x: number; y: number; w: number; tingkat: number; p: Palet; seed: number; lampu: boolean}) {
   const tembok = sesuai(['#a8683e', '#b87a48', '#9a5c36', '#c08a58'][seed % 4], p);
   const putih = sesuai('#f4eee2', p);
   const kaca = lampu ? '#ffd27a' : sesuai('#3a2a22', p);
@@ -1616,7 +1617,7 @@ function RumahMenara({x, y, w, tingkat, p, seed, lampu}: {x: number; y: number; 
 }
 
 /** Pohon kemenyan (frankincense) yang meliuk, khas Saba. */
-function PohonKemenyan({x, y, s, p, seed}: {x: number; y: number; s: number; p: Palet; seed: number}) {
+function PohonKemenyanAsli({x, y, s, p, seed}: {x: number; y: number; s: number; p: Palet; seed: number}) {
   const r = acak(seed);
   const daun = sesuai('#5e8a3a', p);
   const batang = sesuai('#8a6a4a', p);
@@ -1632,7 +1633,7 @@ function PohonKemenyan({x, y, s, p, seed}: {x: number; y: number; s: number; p: 
 }
 
 /** Pilar-pilar Mahram Bilqis (kuil matahari) di tanah Saba. */
-function KuilMatahari({x, y, s, p, t}: {x: number; y: number; s: number; p: Palet; t: number}) {
+function KuilMatahariAsli({x, y, s, p, t}: {x: number; y: number; s: number; p: Palet; t: number}) {
   const batu = sesuai('#e2c896', p);
   return (
     <g transform={`translate(${x} ${y}) scale(${s})`}>
@@ -2053,7 +2054,7 @@ function LautLepas({p, t, k, id}: {p: Palet; t: number; k: Kamera; id: string}) 
 
 // ───────────────────────── PERKEMAHAN ─────────────────────────
 /** Api unggun lengkap: lingkar batu + kayu + nyala + pendar di tanah. */
-function ApiUnggun({x, y, s, t, malam, poci = false}: {x: number; y: number; s: number; t: number; malam: boolean; poci?: boolean}) {
+function ApiUnggunAsli({x, y, s, t, malam, poci = false}: {x: number; y: number; s: number; t: number; malam: boolean; poci?: boolean}) {
   return (
     <g transform={`translate(${x} ${y}) scale(${s})`}>
       {malam ? <Pendar cx={0} cy={-20} rx={620} ry={300} warna="#ff9d3b" op={0.55} /> : null}
@@ -2255,7 +2256,7 @@ function Menara({x, y, tinggi, lebar, dinding, kubah, emas, lampu}: {x: number; 
 }
 
 /** Bangunan masjid tampak depan: alas di y=0, lebar ±470 (dengan menara) pada s=1. */
-function BangunanMasjid({x, y, s, p, t, malam, jarak = 0}: {x: number; y: number; s: number; p: Palet; t: number; malam: boolean; jarak?: number}) {
+function BangunanMasjidAsli({x, y, s, p, t, malam, jarak = 0}: {x: number; y: number; s: number; p: Palet; t: number; malam: boolean; jarak?: number}) {
   const dinding = sesuai('#f4efe2', p, jarak);
   const bayang = nada(dinding, -0.12);
   const kubah = sesuai('#1f8a5c', p, jarak);
@@ -2374,7 +2375,7 @@ function MasjidJauh({p, t, k, id}: {p: Palet; t: number; k: Kamera; id: string})
 }
 
 /** Beduk kayu di atas penyangga. */
-function Beduk({x, y, s, p}: {x: number; y: number; s: number; p: Palet}) {
+function BedukAsli({x, y, s, p}: {x: number; y: number; s: number; p: Palet}) {
   const kayu = sesuai('#8a5a34', p);
   const kulit = sesuai('#e6d2a6', p);
   return (
@@ -2391,7 +2392,7 @@ function Beduk({x, y, s, p}: {x: number; y: number; s: number; p: Palet}) {
 }
 
 /** Tempat wudu: dinding rendah dengan deretan keran & pancuran air. */
-function TempatWudu({x, y, s, p, t}: {x: number; y: number; s: number; p: Palet; t: number}) {
+function TempatWuduAsli({x, y, s, p, t}: {x: number; y: number; s: number; p: Palet; t: number}) {
   const batu = sesuai('#d9d2c2', p);
   const ubin = sesuai('#3f8fb0', p);
   return (
@@ -2468,7 +2469,7 @@ function MasjidDekat({p, t, k, id}: {p: Palet; t: number; k: Kamera; id: string}
 }
 
 /** Lampu gantung kristal masjid. */
-function LampuGantung({x, y, s, t, emas, malam}: {x: number; y: number; s: number; t: number; emas: string; malam: boolean}) {
+function LampuGantungAsli({x, y, s, t, emas, malam}: {x: number; y: number; s: number; t: number; emas: string; malam: boolean}) {
   const ayun = Math.sin(t * 0.8) * 1.2;
   return (
     <g transform={`translate(${x} ${y}) rotate(${ayun}) scale(${s})`}>
@@ -2774,3 +2775,36 @@ export const LatarDepan: React.FC<{jenis: JenisLatar; waktu: Waktu; cuaca?: Cuac
     );
   return null;
 };
+
+// ───────── benda latar yang bisa dipilih, digeser, diperbesar & dihapus di pratinjau ─────────
+const Gubuk = bisaDiatur('rumah', GubukAsli);
+const Kelapa = bisaDiatur('pohon kelapa', KelapaAsli);
+const Pinus = bisaDiatur('pohon pinus', PinusAsli);
+const Joglo = bisaDiatur('rumah joglo', JogloAsli);
+const Gapura = bisaDiatur('gapura', GapuraAsli);
+const Perahu = bisaDiatur('perahu', PerahuAsli);
+const Panji = bisaDiatur('panji', PanjiAsli);
+const BangunanCandi = bisaDiatur('candi', BangunanCandiAsli);
+const PohonRimba = bisaDiatur('pohon', PohonRimbaAsli);
+const Pisang = bisaDiatur('pohon pisang', PisangAsli);
+const Pakis = bisaDiatur('pakis', PakisAsli);
+const Gedung = bisaDiatur('gedung', GedungAsli);
+const Lapak = bisaDiatur('lapak', LapakAsli);
+const Nisan = bisaDiatur('nisan', NisanAsli);
+const Kamboja = bisaDiatur('pohon kamboja', KambojaAsli);
+const Tenda = bisaDiatur('tenda', TendaAsli);
+export const Kurma = bisaDiatur('pohon kurma', KurmaAsli);
+const RumahTanah = bisaDiatur('rumah', RumahTanahAsli);
+const Sumur = bisaDiatur('sumur', SumurAsli);
+const Gentong = bisaDiatur('gentong', GentongAsli);
+const RumahMenara = bisaDiatur('rumah menara', RumahMenaraAsli);
+const PohonKemenyan = bisaDiatur('pohon kemenyan', PohonKemenyanAsli);
+const KuilMatahari = bisaDiatur('kuil', KuilMatahariAsli);
+const ApiUnggun = bisaDiatur('api unggun', ApiUnggunAsli);
+const BangunanMasjid = bisaDiatur('masjid', BangunanMasjidAsli);
+const Beduk = bisaDiatur('beduk', BedukAsli);
+const TempatWudu = bisaDiatur('tempat wudu', TempatWuduAsli);
+const LampuGantung = bisaDiatur('lampu gantung', LampuGantungAsli);
+const Bambu = bisaDiatur('bambu', BambuAsli);
+const KemahKanvas = bisaDiatur('kemah', KemahKanvasAsli);
+const KemahBadui = bisaDiatur('kemah', KemahBaduiAsli);

@@ -1,8 +1,6 @@
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {Player, type PlayerRef} from '@remotion/player';
 import {VideoCerita} from '../remotion/VideoCerita';
-import {hitungKamera} from '../remotion/Adegan';
-import type {Kamera} from '../remotion/latar/Latar';
 import type {Adegan, Storyboard} from '../shared/tipe';
 import {QARI, QARI_BAWAAN, SURAH} from '../shared/quran';
 import {api, ikutiPekerjaan, type DataProyek, type ItemProyek, type Meta, type Status, type Voice, type PesanAliran} from './api';
@@ -386,17 +384,18 @@ export const App: React.FC = () => {
                 style={{width: '100%', height: '100%', borderRadius: 10, overflow: 'hidden', boxShadow: '0 20px 60px rgba(0,0,0,.6)'}}
               />
               {modeSeret && sb.adegan[adeganSeret] ? (
-                <SeretTokoh
+                <AturPanggung
+                  key={sb.adegan[adeganSeret].id}
                   adegan={sb.adegan[adeganSeret]}
-                  kamera={props.adegan[adeganSeret] ? hitungKamera(sb.adegan[adeganSeret], Math.max(0, frame - props.adegan[adeganSeret].mulaiFrame), props.adegan[adeganSeret].durasiFrame, sb.adegan[adeganSeret].id) : {x: 0, y: 0, zoom: 1, putar: 0}}
+                  versi={props}
                   lebar={sb.lebar}
                   tinggi={sb.tinggi}
-                  ubah={(idx, x, y) => ubahSb((s) => ({...s, adegan: s.adegan.map((a, j) => (j === adeganSeret ? {...a, karakter: a.karakter.map((k, n) => (n === idx ? {...k, x, y, posisiManual: true} : k))} : a))}))}
+                  ubah={(fn) => ubahSb((s) => ({...s, adegan: s.adegan.map((a, j) => (j === adeganSeret ? fn(structuredClone(a)) : a))}))}
                 />
               ) : null}
               <button
                 className={`tombol kecil tombol-seret ${modeSeret ? 'dipilih' : ''}`}
-                title="Seret tokoh di layar untuk memindahkannya ke kiri/kanan dan ke atas/bawah"
+                title="Klik tokoh, figuran, properti, rumah, pohon, kemah, dll. lalu seret untuk memindah, tarik sudut untuk memperbesar, atau hapus"
                 onClick={() => {
                   if (!modeSeret) {
                     player.current?.pause();
@@ -405,7 +404,7 @@ export const App: React.FC = () => {
                   setModeSeret(!modeSeret);
                 }}
               >
-                ✋ {modeSeret ? 'Selesai geser' : 'Geser tokoh'}
+                ✋ {modeSeret ? 'Selesai atur' : 'Atur adegan'}
               </button>
               </div>
             </div>
@@ -791,84 +790,221 @@ const ModalBaru: React.FC<{
   );
 };
 
-/** Lapisan di atas pratinjau: tokoh bisa diseret ke kiri/kanan dan ke atas/bawah.
- *  Tokoh dicari langsung dari gambar yang tampil (elemen ber-atribut data-tokoh), jadi selalu tepat walau kamera zoom/geser. */
-function SeretTokoh({adegan, kamera, ubah}: {adegan: Adegan; kamera: Kamera; lebar: number; tinggi: number; ubah: (idx: number, x: number, y: number) => void}) {
+type Pilihan = {kunci: string; x: number; y: number; w: number; h: number};
+const NAMA_JENIS: Record<string, string> = {tokoh: 'Tokoh', properti: 'Properti', figuran: 'Figuran', 'properti-otomatis': 'Properti', kendaraan: 'Kendaraan'};
+
+/** Nama yang ramah untuk benda terpilih. */
+function namaPilihan(kunci: string, adegan: Adegan): string {
+  const [jenis, ...sisa] = kunci.split(':');
+  const isi = sisa.join(':');
+  if (jenis === 'tokoh') return `Tokoh ${adegan.karakter.findIndex((k) => k.id === isi) + 1}`;
+  if (jenis === 'properti') return `Properti: ${adegan.properti?.[Number(isi)]?.jenis ?? ''}`;
+  const [jenisBenda, ...dalam] = isi.split(':');
+  if (NAMA_JENIS[jenisBenda]) return `${NAMA_JENIS[jenisBenda]}: ${dalam.join(':').replace(/-\d+$/, '').replace(/-/g, ' ')}`;
+  return isi.replace(/[@#].*$/, '');
+}
+
+/** Lapisan di atas pratinjau: klik apa saja di adegan (tokoh, figuran, properti, rumah, pohon, kemah, api, …)
+ *  lalu seret untuk memindah, tarik sudut kanan-bawah untuk memperbesar/memperkecil, atau hapus. */
+function AturPanggung({adegan, versi, lebar, tinggi, ubah}: {adegan: Adegan; versi: unknown; lebar: number; tinggi: number; ubah: (fn: (a: Adegan) => Adegan) => void}) {
   const ref = useRef<HTMLDivElement>(null);
   const [, setDetak] = useState(0);
-  const [seret, setSeret] = useState<{idx: number; id: string; x0: number; y0: number; px: number; py: number; dx: number; dy: number} | null>(null);
-  // perbarui kotak penanda saat gambar pratinjau berubah
+  const [pilih, setPilih] = useState<string | null>(null);
+  // gerakan yang sedang berlangsung (seret / ubah ukuran)
+  const [gerakan, setGerakan] = useState<{mode: 'geser' | 'ukur'; px: number; py: number; dx: number; dy: number; f: number} | null>(null);
+  // perubahan yang sudah dikirim tetapi pratinjaunya belum diperbarui
+  const [tunda, setTunda] = useState<{dx: number; dy: number; f: number} | null>(null);
+  useEffect(() => setTunda(null), [versi]);
   useEffect(() => {
-    const t = setInterval(() => setDetak((d) => d + 1), 400);
+    const t = setInterval(() => setDetak((d) => d + 1), 300);
     return () => clearInterval(t);
   }, []);
-  const z = kamera.zoom || 1;
-  const kotakTokoh = (): Array<{id: string; idx: number; x: number; y: number; w: number; h: number}> => {
-    const lapis = ref.current;
-    const induk = lapis?.parentElement;
-    if (!lapis || !induk) return [];
-    const r = lapis.getBoundingClientRect();
-    const hasil: Array<{id: string; idx: number; x: number; y: number; w: number; h: number}> = [];
-    const sudah = new Set<string>();
-    induk.querySelectorAll<SVGGElement>('[data-tokoh]').forEach((el) => {
-      const id = el.getAttribute('data-tokoh') ?? '';
-      const idx = adegan.karakter.findIndex((k) => k.id === id);
-      if (idx < 0 || sudah.has(id)) return;
-      const b = el.getBoundingClientRect();
-      if (!b.width || !b.height) return;
-      sudah.add(id);
-      hasil.push({id, idx, x: (b.left - r.left) / r.width, y: (b.top - r.top) / r.height, w: b.width / r.width, h: b.height / r.height});
-    });
-    return hasil;
+
+  const elemen = (kunci: string): SVGGraphicsElement | null => {
+    const induk = ref.current?.parentElement;
+    if (!induk) return null;
+    const semua = induk.querySelectorAll<SVGGraphicsElement>(`[data-pilih="${kunci.replace(/(["\\])/g, '\\$1')}"]`);
+    return semua.length ? semua[semua.length - 1] : null;
   };
-  const titik = (e: React.PointerEvent) => {
+  const kotak = (kunci: string): Pilihan | null => {
+    const el = elemen(kunci);
+    const r = ref.current?.getBoundingClientRect();
+    if (!el || !r) return null;
+    const b = el.getBoundingClientRect();
+    if (!b.width || !b.height) return null;
+    return {kunci, x: (b.left - r.left) / r.width, y: (b.top - r.top) / r.height, w: b.width / r.width, h: b.height / r.height};
+  };
+  const titik = (e: {clientX: number; clientY: number}) => {
     const r = ref.current!.getBoundingClientRect();
     return {x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height};
   };
+  // benda di bawah kursor: tokoh/properti didahulukan, selain itu benda terdalam (paling spesifik)
+  const cari = (e: {clientX: number; clientY: number}): string | null => {
+    const induk = ref.current?.parentElement;
+    for (const el of document.elementsFromPoint(e.clientX, e.clientY)) {
+      if (!induk?.contains(el) || ref.current?.contains(el)) continue;
+      const rantai: string[] = [];
+      let n: Element | null = el.closest('[data-pilih]');
+      while (n && induk.contains(n)) {
+        rantai.push(n.getAttribute('data-pilih') ?? '');
+        n = n.parentElement?.closest('[data-pilih]') ?? null;
+      }
+      if (!rantai.length) continue;
+      return rantai.find((k) => k.startsWith('tokoh:') || k.startsWith('properti:')) ?? rantai[0];
+    }
+    return null;
+  };
+  // ubah geseran layar (pecahan lebar/tinggi pratinjau) → satuan gambar di induk benda
+  const keLokal = (kunci: string, dx: number, dy: number) => {
+    const el = elemen(kunci);
+    const r = ref.current!.getBoundingClientRect();
+    const induk = el?.parentNode as SVGGraphicsElement | null;
+    let sx = lebar / r.width;
+    let sy = tinggi / r.height;
+    try {
+      const bb = induk?.getBBox();
+      const br = induk?.getBoundingClientRect();
+      if (bb && br && bb.width > 0 && br.width > 0 && bb.height > 0 && br.height > 0) {
+        sx = bb.width / br.width;
+        sy = bb.height / br.height;
+      }
+    } catch {
+      /* pakai skala kanvas */
+    }
+    return {x: dx * r.width * sx, y: dy * r.height * sy};
+  };
+
+  const terapkan = (kunci: string, op: {dx?: number; dy?: number; f?: number; hapus?: boolean}) => {
+    const lokal = op.dx || op.dy ? keLokal(kunci, op.dx ?? 0, op.dy ?? 0) : {x: 0, y: 0};
+    const [jenis, ...sisa] = kunci.split(':');
+    const isi = sisa.join(':');
+    ubah((a) => {
+      if (jenis === 'tokoh') {
+        const i = a.karakter.findIndex((k) => k.id === isi);
+        if (i < 0) return a;
+        if (op.hapus) a.karakter.splice(i, 1);
+        else {
+          const k = a.karakter[i];
+          k.x = Math.round(Math.min(1.3, Math.max(-0.3, k.x + lokal.x / lebar)) * 1000) / 1000;
+          k.y = Math.round(Math.min(1.2, Math.max(0.1, (k.y ?? 0.86) + lokal.y / tinggi)) * 1000) / 1000;
+          if (op.f) k.skala = Math.round(Math.min(3, Math.max(0.2, (k.skala ?? 1) * op.f)) * 100) / 100;
+          k.posisiManual = true;
+        }
+        return a;
+      }
+      if (jenis === 'properti') {
+        const i = Number(isi);
+        const p = a.properti?.[i];
+        if (!p) return a;
+        if (op.hapus) a.properti!.splice(i, 1);
+        else {
+          p.x = Math.round(Math.min(1.3, Math.max(-0.3, p.x + lokal.x / lebar)) * 1000) / 1000;
+          p.y = Math.round(Math.min(1.2, Math.max(0.2, (p.y ?? 0.8) + lokal.y / tinggi)) * 1000) / 1000;
+          if (op.f) p.skala = Math.round(Math.min(4, Math.max(0.1, (p.skala ?? 1) * op.f)) * 100) / 100;
+        }
+        return a;
+      }
+      const atur = {...(a.atur ?? {})};
+      const lama = atur[isi] ?? {};
+      atur[isi] = op.hapus ? {...lama, hapus: true} : {...lama, dx: (lama.dx ?? 0) + lokal.x, dy: (lama.dy ?? 0) + lokal.y, s: Math.min(6, Math.max(0.1, (lama.s ?? 1) * (op.f ?? 1)))};
+      a.atur = atur;
+      return a;
+    });
+    if (op.hapus) setPilih(null);
+    else setTunda({dx: op.dx ?? 0, dy: op.dy ?? 0, f: op.f ?? 1});
+  };
+
   const turun = (e: React.PointerEvent) => {
     const p = titik(e);
-    let pilih: ReturnType<typeof kotakTokoh>[number] | undefined;
-    let jarak = Infinity;
-    for (const b of kotakTokoh()) {
-      const dx = Math.max(b.x - p.x, 0, p.x - (b.x + b.w));
-      const dy = Math.max(b.y - p.y, 0, p.y - (b.y + b.h));
-      const d = Math.hypot(dx, dy);
-      if (d < jarak) {
-        jarak = d;
-        pilih = b;
-      }
+    const kunci = cari(e);
+    setTunda(null);
+    if (!kunci) {
+      setPilih(null);
+      return;
     }
-    if (!pilih || jarak > 0.08) return;
-    const k = adegan.karakter[pilih.idx];
-    (e.target as HTMLElement).setPointerCapture(e.pointerId);
-    setSeret({idx: pilih.idx, id: pilih.id, x0: k.x, y0: k.y ?? 0.86, px: p.x, py: p.y, dx: 0, dy: 0});
+    setPilih(kunci);
+    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    setGerakan({mode: 'geser', px: p.x, py: p.y, dx: 0, dy: 0, f: 1});
+  };
+  const turunSudut = (e: React.PointerEvent) => {
+    e.stopPropagation();
+    const p = titik(e);
+    (ref.current as HTMLElement).setPointerCapture(e.pointerId);
+    setTunda(null);
+    setGerakan({mode: 'ukur', px: p.x, py: p.y, dx: 0, dy: 0, f: 1});
   };
   const gerak = (e: React.PointerEvent) => {
-    if (!seret) return;
+    if (!gerakan || !pilih) return;
     const p = titik(e);
-    setSeret({...seret, dx: p.x - seret.px, dy: p.y - seret.py});
+    if (gerakan.mode === 'geser') setGerakan({...gerakan, dx: p.x - gerakan.px, dy: p.y - gerakan.py});
+    else {
+      const b = kotak(pilih);
+      if (!b) return;
+      const f = Math.max(0.15, Math.min(6, (b.h + (p.y - gerakan.py) + (b.w ? (p.x - gerakan.px) * (b.h / b.w) : 0)) / b.h));
+      setGerakan({...gerakan, f});
+    }
   };
   const lepas = () => {
-    if (seret && (Math.abs(seret.dx) > 0.002 || Math.abs(seret.dy) > 0.002)) {
-      const x = Math.round(Math.min(1.1, Math.max(-0.1, seret.x0 + seret.dx / z)) * 100) / 100;
-      const y = Math.round(Math.min(1.1, Math.max(0.15, seret.y0 + seret.dy / z)) * 100) / 100;
-      ubah(seret.idx, x, y);
+    if (gerakan && pilih) {
+      if (gerakan.mode === 'geser' && (Math.abs(gerakan.dx) > 0.003 || Math.abs(gerakan.dy) > 0.003)) terapkan(pilih, {dx: gerakan.dx, dy: gerakan.dy});
+      if (gerakan.mode === 'ukur' && Math.abs(gerakan.f - 1) > 0.02) terapkan(pilih, {f: gerakan.f});
     }
-    setSeret(null);
+    setGerakan(null);
   };
+  const roda = (e: React.WheelEvent) => {
+    if (!pilih) return;
+    terapkan(pilih, {f: e.deltaY < 0 ? 1.08 : 1 / 1.08});
+  };
+
+  const b = pilih ? kotak(pilih) : null;
+  let tampil = b;
+  if (b) {
+    const ubahan = gerakan ?? tunda;
+    if (ubahan) {
+      const f = ubahan.f;
+      // ukuran membesar dari titik pijak (tengah bawah)
+      const w = b.w * f;
+      const h = b.h * f;
+      tampil = {...b, x: b.x + b.w / 2 - w / 2 + ubahan.dx, y: b.y + b.h - h + ubahan.dy, w, h};
+    }
+  }
+  const dipakai = (adegan.atur && Object.keys(adegan.atur).length) || 0;
   return (
-    <div ref={ref} className="lapis-seret" onPointerDown={turun} onPointerMove={gerak} onPointerUp={lepas} onPointerCancel={lepas}>
-      {kotakTokoh().map((b) => {
-        const aktif = seret?.id === b.id;
-        const x = b.x + (aktif ? seret.dx : 0);
-        const y = b.y + (aktif ? seret.dy : 0);
-        return (
-          <div key={b.id} className={`kotak-tokoh ${aktif ? 'aktif' : ''}`} style={{left: `${x * 100}%`, top: `${y * 100}%`, width: `${b.w * 100}%`, height: `${b.h * 100}%`}}>
-            <span>{b.idx + 1}</span>
+    <div ref={ref} className="lapis-seret" onPointerDown={turun} onPointerMove={gerak} onPointerUp={lepas} onPointerCancel={lepas} onWheel={roda}>
+      {tampil ? (
+        <div className="kotak-tokoh aktif" style={{left: `${tampil.x * 100}%`, top: `${tampil.y * 100}%`, width: `${tampil.w * 100}%`, height: `${tampil.h * 100}%`}}>
+          <div className={`alat-pilih ${tampil.y < 0.07 ? 'di-dalam' : ''}`} onPointerDown={(e) => e.stopPropagation()}>
+            <b>{namaPilihan(pilih!, adegan)}</b>
+            <button title="Perkecil" onClick={() => terapkan(pilih!, {f: 1 / 1.15})}>－</button>
+            <button title="Perbesar" onClick={() => terapkan(pilih!, {f: 1.15})}>＋</button>
+            <button
+              title="Hapus dari adegan ini"
+              className="hapus"
+              onClick={() => {
+                if (pilih!.startsWith('tokoh:') && !confirm('Hapus tokoh ini dari adegan?')) return;
+                terapkan(pilih!, {hapus: true});
+              }}
+            >
+              🗑
+            </button>
           </div>
-        );
-      })}
-      <div className="petunjuk-seret">Seret tokoh: kiri/kanan &amp; atas/bawah</div>
+          <div className="sudut-ukur" title="Tarik untuk memperbesar / memperkecil" onPointerDown={turunSudut} />
+        </div>
+      ) : null}
+      <div className="petunjuk-seret" onPointerDown={(e) => e.stopPropagation()}>
+        Klik benda, lalu seret
+        {dipakai ? (
+          <button
+            title="Kembalikan semua benda latar & figuran yang digeser/dihapus di adegan ini"
+            onClick={() => {
+              ubah((a) => ({...a, atur: undefined}));
+              setPilih(null);
+            }}
+          >
+            ↺ Kembalikan
+          </button>
+        ) : null}
+      </div>
     </div>
   );
 }
