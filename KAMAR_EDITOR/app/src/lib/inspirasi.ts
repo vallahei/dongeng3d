@@ -9,6 +9,7 @@ import {denganMesin, mesinAI, namaAI, urutanMesin} from './ai';
 import {tanyaGemini} from './gemini';
 import {kataJudul} from './naskah';
 import {tokohIslam} from '../shared/tokohIslam';
+import {ATURAN_ISLAM, BAGIAN_ISLAM, BAGIAN_NON_ISLAM, KALIMAT_NON_ISLAM, temaIslami} from '../shared/sudutIslam';
 import {betulkanEjaan} from '../shared/ejaan';
 import {JENIS_INSPIRASI, KARAKTER_PER_DETIK, estimasiNaskah, fmtDurasi, idBaris, rencanaDurasi, type Naskah, type RencanaDurasi, type RisetNaskah, type SumberRiset} from '../shared/naskah';
 import {PRESET} from '../shared/preset';
@@ -50,7 +51,7 @@ Setelah selesai riset, balas dengan SATU objek JSON saja:
   "alur": [8–16 poin kejadian penting secara berurutan, termasuk nama tokoh & tempat],
   "fakta": [0–4 fakta/detail unik yang bisa jadi hook],
   "sumber": [{"judul": string, "url": string}]
-}`;
+}${temaIslami(o.tema, o.catatan) ? `\n\n${ATURAN_ISLAM}\n- Cari dengan kata kunci Islami (mis. "kisah Nabi ... dalam Al-Qur'an", "Qashashul Anbiya"); pakai situs Islam tepercaya (NU Online, Muhammadiyah, Kemenag, Rumaysho, Muslim.or.id, tafsir).` : ''}`;
   const pesan = o.tema?.trim()
     ? `Carikan inspirasi cerita tentang: ${o.tema.trim()}\nJenis: ${jenis.label}.${o.catatan ? `\nPermintaan tambahan: ${o.catatan}` : ''}`
     : `Carikan sendiri SATU kisah yang menarik dan belum terlalu sering dibuat video. Jenis: ${jenis.label}.${o.catatan ? `\nPermintaan tambahan: ${o.catatan}` : ''}`;
@@ -122,7 +123,7 @@ Tugas: CARI DI GOOGLE satu kisah yang menarik untuk dijadikan video, lalu rangku
 ${DUNIA_VISUAL}
 
 Balas dengan SATU objek JSON saja (tanpa teks lain):
-{"judul": string, "ide": premis 1 kalimat, "ringkasan": 2–3 kalimat, "alur": [8–16 poin kejadian berurutan dengan nama tokoh & tempat], "fakta": [0–4 detail unik untuk hook], "tokoh": [{"nama": string, "penampilan": pakaian, aksesoris, usia, suara}]}`;
+{"judul": string, "ide": premis 1 kalimat, "ringkasan": 2–3 kalimat, "alur": [8–16 poin kejadian berurutan dengan nama tokoh & tempat], "fakta": [0–4 detail unik untuk hook], "tokoh": [{"nama": string, "penampilan": pakaian, aksesoris, usia, suara}]}${temaIslami(o.tema, o.catatan) ? `\n\n${ATURAN_ISLAM}\n- Cari di Google dengan kata kunci Islami (mis. "kisah Nabi ... dalam Al-Qur'an", "Qashashul Anbiya"); pakai situs Islam tepercaya (NU Online, Muhammadiyah, Kemenag, Rumaysho, Muslim.or.id, tafsir).` : ''}`;
   const pesan = o.tema?.trim()
     ? `Carikan inspirasi cerita tentang: ${o.tema.trim()}\nJenis: ${jenis.label}.${o.catatan ? `\nPermintaan tambahan: ${o.catatan}` : ''}`
     : `Carikan sendiri SATU kisah menarik yang belum terlalu sering dibuat video. Jenis: ${jenis.label}.${o.catatan ? `\nPermintaan tambahan: ${o.catatan}` : ''}`;
@@ -191,7 +192,8 @@ async function pilihJudulWiki(o: OpsiInspirasi, log: Log): Promise<string> {
     const bobot = (k: string) => (KATA_UMUM_TEMA.has(k) ? 0.3 : 1);
     const inti = kata.filter((k) => !KATA_UMUM_TEMA.has(k));
     const asli = tema.split(/\s+/).filter((w) => kataJudul(w).length && !KATA_UMUM_TEMA.has(kataJudul(w)[0]));
-    const kueri = [...new Set([`${tema} ${jenis.kunci}`, tema, asli.join(' '), tema.replace(/\bperang\b/gi, 'pertempuran'), ...asli.map((_, i) => asli.filter((__, j) => j !== i).join(' ')), ...[...asli].sort((x, y) => y.length - x.length)].map((q) => q.trim()).filter(Boolean))].slice(0, 10);
+    const islami = temaIslami(tema, o.catatan);
+    const kueri = [...new Set([...(islami ? [`${asli.join(' ') || tema} dalam Islam`, `Nabi ${asli.join(' ')}`.trim()] : []), `${tema} ${jenis.kunci}`, tema, asli.join(' '), tema.replace(/\bperang\b/gi, 'pertempuran'), ...asli.map((_, i) => asli.filter((__, j) => j !== i).join(' ')), ...[...asli].sort((x, y) => y.length - x.length)].map((q) => q.trim()).filter(Boolean))].slice(0, 10);
     let terbaik: {title: string; skor: number} | null = null;
     for (const q of kueri) {
       log(`🔎 Mencari di Wikipedia: "${q}"`);
@@ -203,7 +205,10 @@ async function pilihJudulWiki(o: OpsiInspirasi, log: Log): Promise<string> {
         const skorJudul = kata.filter((k) => kt.includes(k)).reduce((n, k) => n + bobot(k), 0);
         if (skorJudul < 1 && !(inti.length === 0 && skorJudul > 0)) continue;
         const ks = kataJudul(h.snippet.replace(/<[^>]+>/g, ' '));
-        const skor = skorJudul * 2 + kata.filter((k) => ks.includes(k)).length * 0.2 - Math.max(0, kt.length - kata.length) * 0.05;
+        let skor = skorJudul * 2 + kata.filter((k) => ks.includes(k)).length * 0.2 - Math.max(0, kt.length - kata.length) * 0.05;
+        // kisah Islami: utamakan artikel versi Islam, hindari artikel versi Alkitab
+        if (islami && /\b(islam|nabi|al-?qur'?an)\b|alaihis/i.test(h.title)) skor += 3;
+        if (islami && BAGIAN_NON_ISLAM.test(h.title)) skor -= 5;
         if (!terbaik || skor > terbaik.skor) terbaik = {title: h.title, skor};
       }
       if (terbaik && terbaik.skor >= Math.min(4, inti.length * 2)) break;
@@ -273,10 +278,34 @@ async function risetWikipedia(o: OpsiInspirasi, log: Log, judulPasti?: string): 
     if (h) bagian.push({judul: h[1], isi: ''});
     else bagian[bagian.length - 1].isi += baris + '\n';
   }
-  const pakai = bagian.filter((b) => !BAGIAN_ABAIKAN.test(b.judul) && b.isi.trim());
-  const kisah = pakai.filter((b) => b.judul && BAGIAN_KISAH.test(b.judul));
-  const intro = kalimatTts(pakai[0]?.judul === '' ? pakai[0].isi : '');
-  const alur = kalimatTts((kisah.length ? kisah : pakai.filter((b) => b.judul)).map((b) => b.isi).join(' '));
+  const islami = temaIslami(o.tema, o.catatan, judul);
+  let bagianIslam: typeof bagian = [];
+  let pakai = bagian.filter((b) => !BAGIAN_ABAIKAN.test(b.judul) && b.isi.trim());
+  // Kisah Islami: hanya bagian versi Islam (artikel "Adam dan Hawa" memuat versi Alkitab, Yahudi & Islam).
+  if (islami) {
+    // bagian bertingkat: "== Dalam Islam ==" mencakup subbagian di bawahnya sampai bagian setingkat berikutnya
+    const level = (j: string) => (teks.match(new RegExp(`^(=+)\\s*${j.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*=+$`, 'm'))?.[1].length ?? 2);
+    let dalamIslam = false;
+    let levelIslam = 0;
+    const versiIslam = pakai.filter((b) => {
+      if (!b.judul) return false;
+      const lv = level(b.judul);
+      if (BAGIAN_ISLAM.test(b.judul)) [dalamIslam, levelIslam] = [true, lv];
+      else if (dalamIslam && lv <= levelIslam) dalamIslam = false;
+      return dalamIslam;
+    });
+    pakai = pakai.filter((b) => !BAGIAN_NON_ISLAM.test(b.judul));
+    if (versiIslam.length) {
+      log(`Memakai bagian versi Islam dari artikel: ${versiIslam.map((b) => b.judul).join(', ')}`);
+      pakai = [pakai[0]?.judul === '' ? pakai[0] : {judul: '', isi: ''}, ...versiIslam];
+      bagianIslam = versiIslam;
+    }
+  }
+  const saring = (k: string[]) => (islami ? k.filter((x) => !KALIMAT_NON_ISLAM.test(x)) : k);
+  const kisah = bagianIslam.length ? bagianIslam : pakai.filter((b) => b.judul && BAGIAN_KISAH.test(b.judul));
+  const intro = saring(kalimatTts(pakai[0]?.judul === '' ? pakai[0].isi : ''));
+  const alur = saring(kalimatTts((kisah.length ? kisah : pakai.filter((b) => b.judul)).map((b) => b.isi).join(' ')));
+  if (islami) log('Sudut pandang Islam: kalimat versi Alkitab/Tanakh/agama lain dibuang dari bahan.');
   const semua = alur.length >= 4 ? alur : [...intro, ...alur];
   if (semua.length < 3) throw new Error(`Artikel "${judul}" terlalu pendek untuk dijadikan cerita. Coba lagi untuk kisah lain.`);
   const url = hal?.fullurl ?? `https://id.wikipedia.org/wiki/${encodeURIComponent(judul.replace(/ /g, '_'))}`;
@@ -315,7 +344,9 @@ export async function bahanUntukJudul(judul: string, log: Log): Promise<HasilRis
     const cocok = kt.filter((k) => kata.includes(k)).length;
     // semua kata judul artikel harus ada di judul pengguna; cukup kuat bila ≥2 kata cocok atau judulnya kisah yang dikenal
     if (cocok < kt.length || !(cocok >= 2 || dikenal)) continue;
-    const skor = cocok + cocok / kata.length;
+    let skor = cocok + cocok / kata.length;
+    if (temaIslami(judul) && /\b(islam|nabi)\b/i.test(h.title)) skor += 2;
+    if (temaIslami(judul) && BAGIAN_NON_ISLAM.test(h.title)) continue;
     if (!terbaik || skor > terbaik.skor) terbaik = {title: h.title, skor};
   }
   if (!terbaik) return null;

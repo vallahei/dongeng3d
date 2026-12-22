@@ -290,3 +290,8 @@ Keputusan yang diambil selama membangun aplikasi (tanpa bertanya ke user). Entri
 
 ## 2026-12-22 — Hapus naskah dari daftar
 - Tombol 🗑 di tiap naskah (daftar kiri Penulis Naskah), sama seperti proyek video. Tetap dipindah ke cache/naskah-terhapus. Tombol 🗑 kini selalu sedikit terlihat (tidak hanya saat hover).
+
+## 2026-12-22 — Sudut pandang Islam untuk kisah nabi
+- shared/sudutIslam.ts: temaIslami() (penanda Islam + nama nabi/tokoh Qur'ani + tokohIslam), KALIMAT_NON_ISLAM, BAGIAN_ISLAM/BAGIAN_NON_ISLAM, ATURAN_ISLAM (prompt).
+- risetWikipedia: bila islami & artikel punya bagian "Dalam Islam" → hanya bagian itu (+subbagiannya); kalimat versi Alkitab/Tanakh dibuang; judul artikel versi Islam diberi bonus skor.
+- Prompt riset Gemini/Claude & penulis naskah ditambah ATURAN_ISLAM; hasil tulis AI disaring lagi.

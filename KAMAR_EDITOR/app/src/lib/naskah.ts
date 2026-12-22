@@ -26,6 +26,7 @@ import {SENJATA, daftarSenjataTeks, senjataDisebut, tebakAdat} from '../shared/s
 import {normalisasi, storyboardKosong} from '../shared/storyboard';
 import {AKSI, CUACA, EKSPRESI, GERAK_KAMERA, LATAR, PARTIKEL, PERAN_FIGURAN, PROPERTI, TRANSISI, WAKTU} from '../shared/tipe';
 import type {Adegan, Aksi, Cuaca, DesainKarakter, Ekspresi, GerakKamera, JenisLatar, JenisProperti, KarakterDiAdegan, Partikel, SfxAdegan, Storyboard, Transisi, Waktu} from '../shared/tipe';
+import {ATURAN_ISLAM, KALIMAT_NON_ISLAM, temaIslami} from '../shared/sudutIslam';
 import {QARI, QARI_BAWAAN, SURAH} from '../shared/quran';
 import {ambilAyat} from './quran';
 import {
@@ -391,7 +392,7 @@ ${DUNIA_VISUAL}
 ${ATURAN_JUDUL}
 
 ${ATURAN_EJAAN}
-
+${temaIslami(o.ide, o.catatan, o.tokoh) ? `\n${ATURAN_ISLAM}\n- Bila bahan/rujukan memuat versi Alkitab, Tanakh, atau agama lain, ABAIKAN bagian itu.\n` : ''}
 Tokoh: maksimal 4. Pakai ulang tokoh pustaka bila cocok (pakai id-nya persis) supaya tampilannya konsisten antar video:
 ${daftarPustaka(pustaka, [o.ide, o.tokoh, o.catatan, o.bahan].join(' '))}
 Tokoh baru boleh dibuat (id kebab-case baru + deskripsi penampilan).
@@ -428,6 +429,13 @@ ${bentukJson()}`;
   // Judul yang diketik pengguna dipakai apa adanya.
   if (!o.bahan || o.judulTetap) n.judul = (o.judulTetap ?? o.ide).trim().slice(0, 120) || n.judul;
   if (!n.baris.length) throw new Error(`Balasan ${namaAI()} tidak berisi baris naskah`);
+  // Kisah Islami: buang baris yang masih menyebut versi Alkitab/Tanakh/agama lain.
+  if (temaIslami(o.ide, o.catatan, n.judul)) {
+    const sebelum = n.baris.length;
+    n.baris = n.baris.filter((b) => !KALIMAT_NON_ISLAM.test(`${b.teks} ${b.catatan ?? ''}`));
+    if (n.baris.length < sebelum) log(`${sebelum - n.baris.length} baris yang menyebut versi Alkitab/agama lain dibuang (sudut pandang Islam).`, 'peringatan');
+    if (!n.baris.length) throw new Error(`Naskah ${namaAI()} tidak sesuai sudut pandang Islam`);
+  }
   return n;
 }
 

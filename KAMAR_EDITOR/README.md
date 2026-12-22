@@ -471,6 +471,11 @@ Di timeline, pilih adegan lalu klik **⧉ Duplikat**: salinan persis (narasi, su
 - Otomatis dari narasi saat Render: "menyentuh air / tercebur / terjun / dilempar ke laut" → latar laut + aksi tercebur + kapal di belakang; "ikan paus … menelannya" → ditambah paus yang menelan.
 
 
+### ☪️ Kisah Islami menurut versi Islam
+- Tema/judul tentang nabi, sahabat, Al-Qur'an, hadis, atau nama tokoh kisah Al-Qur'an (Adam, Hawa, Nuh, Luth, Yusuf, Musa, Sulaiman, …) otomatis diceritakan **menurut Al-Qur'an & hadis**.
+- Riset Wikipedia hanya memakai bagian **"Dalam Islam"** dari artikel; kalimat versi Alkitab, Tanakh, Kitab Kejadian, Talmud, atau agama lain dibuang. Riset Google/Claude diarahkan ke sumber Islam (NU Online, Muhammadiyah, Kemenag, tafsir).
+- AI penulis wajib memakai sudut pandang Islam (sebutan "Nabi … 'alaihissalam", "Allah", rujukan surah), dan baris yang masih menyebut versi Alkitab dibuang otomatis.
+
 ### 📖 Lantunan ayat suci Al-Qur'an
 - **Video ayat baru:** klik **+ Buat Video Baru → 📖 Lantunan ayat Al-Qur'an**, pilih surah, ayat dari–sampai (maks 60 ayat), dan qari (Mishary Alafasy, Abdul Basit, Al-Husary, Al-Minshawi, As-Sudais, Maher Al-Muaiqly, Saad Al-Ghamdi).
 - Tiap ayat = satu adegan: **murattal qari asli** (bukan suara AI, tidak memakai kredit ElevenLabs) + **teks Arab** (rasm Utsmani) + **terjemahan Kemenag** + label "QS. Surah : ayat". Latar alam yang tenang dipilih dari isi terjemahan (malam/bintang → langit, laut/kapal → laut, surga/sungai → sungai, Ka'bah → Ka'bah, dst.), tanpa tokoh.
