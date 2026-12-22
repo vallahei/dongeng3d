@@ -95,7 +95,7 @@ async function panggil(jalur: string, init: RequestInit & {json?: unknown} = {},
     if (/unusual_activity|unusual activity|free tier usage disabled|abuse/i.test(kodeEl))
       throw new ElevenLabsError(
         'KEY_SALAH',
-        `ElevenLabs memblokir pemakaian paket GRATIS dari koneksi ini ("aktivitas tidak biasa"), padahal API key-nya benar. Penyebab tersering: VPN/proxy aktif, atau satu IP dipakai banyak akun gratis. Matikan VPN (termasuk VPN bawaan browser/aplikasi), tutup lalu jalankan MULAI.bat lagi, dan coba Generate Suara. Kalau masih diblokir, pakai koneksi lain (mis. hotspot HP) atau paket berbayar. [${detail.message ?? detail.status}]`,
+        `ElevenLabs memblokir pemakaian paket GRATIS dari koneksi ini ("aktivitas tidak biasa"), padahal API key-nya benar. Penyebabnya: jaringan/IP yang sama dipakai banyak akun gratis (sering terjadi pada IP bersama provider internet), atau VPN/proxy. Coba jaringan lain (mis. hotspot HP), lalu Generate Suara lagi. Kalau tetap diblokir, ElevenLabs hanya membuka blokir untuk paket berbayar. [${detail.message ?? detail.status}]`,
         res.status,
       );
     if (res.status === 401 || res.status === 403)
@@ -229,6 +229,36 @@ export function alignmentKeKata(a: {characters: string[]; character_start_times_
   return kata;
 }
 
+/**
+ * TTS ditolak 401 padahal key bisa membaca akun → cari tahu penyebab sebenarnya (tanpa memakai kredit):
+ * voice bukan milik akun ini (mis. dibuat/ditambahkan di akun lama), atau akunnya sendiri yang diblokir.
+ */
+async function diagnosa401(voiceId: string, asli: ElevenLabsError): Promise<ElevenLabsError> {
+  let keyOk = false;
+  try {
+    await panggil('/v1/user/subscription', {}, 1);
+    keyOk = true;
+  } catch {
+    /* key memang ditolak */
+  }
+  if (!keyOk) return asli;
+  try {
+    await panggil(`/v1/voices/${encodeURIComponent(voiceId)}`, {}, 1);
+  } catch {
+    return new ElevenLabsError(
+      'VOICE_TERKUNCI',
+      `Voice "${voiceId}" tidak ada di akun ElevenLabs yang sekarang (kemungkinan voice itu dibuat/ditambahkan di akun lama). API key-nya benar. Perbaikan: di tab Suara pilih voice narator lain (mis. George), dan di adegan/tokoh ubah "Voice khusus" ke Otomatis atau voice premade, lalu Generate Suara lagi.`,
+      401,
+    );
+  }
+  if (!asli.message.startsWith(PESAN.KEY_SALAH)) return asli;
+  return new ElevenLabsError(
+    'KEY_SALAH',
+    `API key benar dan voice tersedia, tetapi ElevenLabs menolak membuat suara untuk akun ini. ${asli.message.slice(PESAN.KEY_SALAH.length).trim()} Biasanya ini pemblokiran akun gratis ("unusual activity": banyak akun gratis dari satu jaringan/IP, termasuk IP bersama dari provider internet). Coba jaringan lain (mis. hotspot HP), atau buka elevenlabs.io → Text to Speech dan coba buat suara di situsnya: kalau di sana juga ditolak, masalahnya di akun, bukan di aplikasi.`,
+    401,
+  );
+}
+
 export async function tts(teks: string, voiceId: string, s: SetelanTTS): Promise<HasilTTS> {
   const h = hashTTS(teks, voiceId, s);
   const dir = pastikan(path.join(DIR_CACHE, 'tts'));
@@ -249,6 +279,7 @@ export async function tts(teks: string, voiceId: string, s: SetelanTTS): Promise
     } catch (e) {
       // model belum tersedia / parameter ditolak → coba model berikutnya; kuota, key salah, jaringan → hentikan
       const bisaGanti = e instanceof ElevenLabsError && (e.kode === 'PERMINTAAN_SALAH' || e.kode === 'LAIN' || (e.kode === 'KEY_SALAH' && e.status === 403));
+      if (e instanceof ElevenLabsError && e.kode === 'KEY_SALAH' && e.status === 401) throw await diagnosa401(voiceId, e);
       if (!bisaGanti || i === urutan.length - 1) throw e;
     }
   }
