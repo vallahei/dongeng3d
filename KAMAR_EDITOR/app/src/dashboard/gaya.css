@@ -266,7 +266,7 @@ input[type='range'] { padding: 0; accent-color: var(--aksen); }
 /* Hapus proyek & sampah */
 .baris-proyek { position: relative; }
 .baris-proyek .item-proyek { width: 100%; }
-.hapus-proyek { position: absolute; top: 6px; right: 6px; background: rgba(20,22,28,.85); border: 1px solid var(--garis); border-radius: 6px; color: inherit; cursor: pointer; padding: 2px 6px; font-size: 13px; opacity: 0; transition: opacity .15s; }
+.hapus-proyek { position: absolute; top: 6px; right: 6px; background: rgba(20,22,28,.85); border: 1px solid var(--garis); border-radius: 6px; color: inherit; cursor: pointer; padding: 2px 6px; font-size: 13px; opacity: .45; transition: opacity .15s; }
 .baris-proyek:hover .hapus-proyek, .hapus-proyek:focus { opacity: 1; }
 .hapus-proyek:hover { border-color: #c0392b; background: #3a1714; }
 details.sampah { margin-top: 10px; border-top: 1px solid var(--garis); padding-top: 8px; font-size: 13px; }
@@ -319,3 +319,4 @@ select.kb-emosi { font-size: 12px; max-width: 120px; }
 .peta-blok.ayat { background: #2fa36b; }
 .pilih-qari { display: inline-flex; gap: 6px; align-items: center; font-size: 12px; }
 .kartu-baris.ayat .kb-atas .tombol { white-space: nowrap; }
+.baris-proyek .item-proyek .nama { padding-right: 22px; }

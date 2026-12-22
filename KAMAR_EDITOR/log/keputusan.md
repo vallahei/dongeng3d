@@ -287,3 +287,6 @@ Keputusan yang diambil selama membangun aplikasi (tanpa bertanya ke user). Entri
 
 ## 2026-12-22 — Pesan 401 ElevenLabs lebih jelas
 - 401 detected_unusual_activity (paket gratis lewat VPN/proxy/IP bersama) kini dijelaskan terpisah dari key salah; pesan asli ElevenLabs ikut ditampilkan.
+
+## 2026-12-22 — Hapus naskah dari daftar
+- Tombol 🗑 di tiap naskah (daftar kiri Penulis Naskah), sama seperti proyek video. Tetap dipindah ke cache/naskah-terhapus. Tombol 🗑 kini selalu sedikit terlihat (tidak hanya saat hover).

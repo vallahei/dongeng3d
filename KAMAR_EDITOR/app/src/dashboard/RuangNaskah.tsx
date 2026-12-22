@@ -181,7 +181,8 @@ export const RuangNaskah: React.FC<{
           {daftar.map((d) => {
             const s = statusDurasi(d.detik, d.durasi);
             return (
-              <button key={d.id} className={`item-proyek ${d.id === aktif ? 'aktif' : ''}`} onClick={() => setAktif(d.id)}>
+              <div key={d.id} className="baris-proyek">
+              <button className={`item-proyek ${d.id === aktif ? 'aktif' : ''}`} onClick={() => setAktif(d.id)}>
                 <div className="mini">
                   <span>📝</span>
                 </div>
@@ -192,6 +193,24 @@ export const RuangNaskah: React.FC<{
                   </div>
                 </div>
               </button>
+              <button
+                className="hapus-proyek"
+                title="Hapus naskah ini (dipindah ke cache/naskah-terhapus, masih bisa dikembalikan)"
+                disabled={sibuk}
+                onClick={async () => {
+                  if (!confirm(`Hapus naskah "${d.judul}"?\n\nNaskah dipindah ke folder cache/naskah-terhapus (tidak hilang permanen). Video yang sudah dibuat dari naskah ini tidak ikut terhapus.`)) return;
+                  if (d.id === aktif) {
+                    tunda.current = null;
+                    setN(null);
+                  }
+                  await api.hapusNaskah(d.id);
+                  const baru = await muatDaftar();
+                  if (d.id === aktif) setAktif(baru[0]?.id ?? null);
+                }}
+              >
+                🗑
+              </button>
+              </div>
             );
           })}
           {!daftar.length ? <div className="kosong">Belum ada naskah. Klik “Naskah Baru”.</div> : null}
