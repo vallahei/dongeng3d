@@ -27,6 +27,9 @@ export const QARI = [
 ] as const;
 export const QARI_BAWAAN: string = QARI[0].id;
 
+/** Alamat murattal di server studio (diunduh & di-cache saat pertama diputar). */
+export const urlMurattal = (surah: number, ayat: number, qari?: string) => `/api/quran/murattal/${surah}/${ayat}${qari ? `?qari=${encodeURIComponent(qari)}` : ''}`;
+
 export const namaSurah = (n: number) => SURAH[n - 1]?.nama ?? `Surah ${n}`;
 export const labelAyat = (surah: number, ayat: number) => `QS. ${namaSurah(surah)} : ${ayat}`;
 

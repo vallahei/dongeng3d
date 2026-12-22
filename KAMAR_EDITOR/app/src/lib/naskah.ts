@@ -26,7 +26,7 @@ import {SENJATA, daftarSenjataTeks, senjataDisebut, tebakAdat} from '../shared/s
 import {normalisasi, storyboardKosong} from '../shared/storyboard';
 import {AKSI, CUACA, EKSPRESI, GERAK_KAMERA, LATAR, PARTIKEL, PERAN_FIGURAN, PROPERTI, TRANSISI, WAKTU} from '../shared/tipe';
 import type {Adegan, Aksi, Cuaca, DesainKarakter, Ekspresi, GerakKamera, JenisLatar, JenisProperti, KarakterDiAdegan, Partikel, SfxAdegan, Storyboard, Transisi, Waktu} from '../shared/tipe';
-import {SURAH} from '../shared/quran';
+import {QARI, QARI_BAWAAN, SURAH} from '../shared/quran';
 import {ambilAyat} from './quran';
 import {
   DURASI_MIN,
@@ -207,6 +207,7 @@ export function normalisasiNaskah(input: Partial<Naskah>): Naskah {
     nada: input.nada?.toString().trim() || undefined,
     hook: input.hook?.toString().replace(/["“”]/g, '').trim().slice(0, 90) || undefined,
     musik: cariMusik(input.musik),
+    qari: typeof input.qari === 'string' && QARI.some((q) => q.id === input.qari) ? input.qari : undefined,
     tokoh,
     baris,
     sumber: input.sumber === 'claude' || input.sumber === 'gemini' || input.sumber === 'gratis' || input.sumber === 'lokal' ? input.sumber : 'manual',
@@ -1111,6 +1112,7 @@ export async function naskahKeStoryboard(n: Naskah, log: Log): Promise<HasilArah
   await pasangAyat(n, h, log);
   pasangHook(h.storyboard, n.hook);
   if (n.musik && MUSIK_PER_ID[n.musik] && !h.storyboard.musik.gaya) h.storyboard.musik.gaya = n.musik;
+  if (n.baris.some((b) => b.ayat)) h.storyboard.qari = n.qari && QARI.some((q) => q.id === n.qari) ? n.qari : QARI_BAWAAN;
   log(`Hook pembuka: "${h.storyboard.hook ?? ''}" (teks layar + kamera mendekat + hentakan suara).`, 'ok');
   return h;
 }

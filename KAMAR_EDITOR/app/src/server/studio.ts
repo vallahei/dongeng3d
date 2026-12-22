@@ -27,7 +27,7 @@ import {bacaNaskah, daftarNaskah, amankanNaskahProyek, hapusNaskah, naskahKeStor
 import {naskahKeMarkdown, naskahKeTeks, uraiTeksNaskah, type Naskah} from '../shared/naskah';
 import {cariInspirasiDanTulis} from '../lib/inspirasi';
 import {siapkanPort} from './port';
-import {ambilAyat, storyboardAyat} from '../lib/quran';
+import {ambilAyat, storyboardAyat, unduhMurattal} from '../lib/quran';
 import {QARI, SURAH} from '../shared/quran';
 
 const PORT = Number(process.env.PORT || 3000);
@@ -395,6 +395,14 @@ async function main() {
   // ───── Ayat Al-Qur'an (teks + terjemahan + murattal qari asli) ─────
   api.get('/quran/surah', bungkus(() => ({surah: SURAH, qari: QARI})));
   api.get('/quran/ayat/:s/:a', bungkus((req) => ambilAyat(Number(req.params.s), Number(req.params.a))));
+  // Murattal satu ayat (diunduh sekali ke cache/quran/audio, lalu diputar dari sini) — untuk tombol "Dengar qari".
+  api.get(
+    '/quran/murattal/:s/:a',
+    bungkus(async (req, res) => {
+      const file = await unduhMurattal(Number(req.params.s), Number(req.params.a), typeof req.query.qari === 'string' ? req.query.qari : undefined);
+      res.type('audio/mpeg').sendFile(file);
+    }),
+  );
   api.post(
     '/quran/proyek',
     bungkus((req) => {

@@ -317,3 +317,5 @@ select.kb-emosi { font-size: 12px; max-width: 120px; }
 .form-ayat label { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--redup); }
 .form-ayat input { width: 80px; }
 .peta-blok.ayat { background: #2fa36b; }
+.pilih-qari { display: inline-flex; gap: 6px; align-items: center; font-size: 12px; }
+.kartu-baris.ayat .kb-atas .tombol { white-space: nowrap; }

@@ -76,6 +76,8 @@ export interface Naskah {
   hook?: string;
   /** id gaya musik (shared/musik.ts) yang disarankan penulis; kosong = otomatis */
   musik?: string;
+  /** qari pelantun baris ayat (id di shared/quran.ts QARI); kosong = qari bawaan */
+  qari?: string;
   tokoh: TokohNaskah[];
   baris: BarisNaskah[];
   sumber: 'gemini' | 'claude' | 'gratis' | 'lokal' | 'manual';

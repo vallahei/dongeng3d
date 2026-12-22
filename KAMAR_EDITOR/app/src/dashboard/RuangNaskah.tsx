@@ -21,7 +21,7 @@ import {
 } from '../shared/naskah';
 import {promptUntukGemini} from '../shared/promptGemini';
 import {EMOSI} from '../shared/emosi';
-import {SURAH, cariRujukanAyat, labelAyat, namaSurah, type RujukanAyat} from '../shared/quran';
+import {QARI, QARI_BAWAAN, SURAH, cariRujukanAyat, labelAyat, namaSurah, urlMurattal, type RujukanAyat} from '../shared/quran';
 
 type Jalankan = (mulai: () => Promise<{pekerjaan: string}>, jenis: string, setelah?: (p: PesanAliran) => void) => Promise<void>;
 
@@ -243,7 +243,8 @@ export const RuangNaskah: React.FC<{
                       <div className="kb-isi">
                         <div className="kb-atas">
                           <span className="label-ayat">📖 {labelAyat(b.ayat.surah, b.ayat.ayat)}</span>
-                          <span className="kecil">dilantunkan qari (murattal asli) · tidak memakai kuota ElevenLabs</span>
+                          <TombolDengar surah={b.ayat.surah} ayat={b.ayat.ayat} qari={n.qari} />
+                          <span className="kecil">suara qari {QARI.find((q) => q.id === (n.qari || QARI_BAWAAN))?.nama} · tanpa kuota ElevenLabs</span>
                           <span className="kb-detik">±{detikBaris(b.teks, b.ayat).toFixed(1)} dtk</span>
                           <span className="kb-aksi">
                             <button className="tombol kecil" title="Naik" onClick={() => geser(i, -1)} disabled={sedangSesuaikan || i === 0}>
@@ -351,6 +352,18 @@ export const RuangNaskah: React.FC<{
               <button className="tombol" onClick={() => setFormAyat(formAyat ? null : {surah: 1, dari: 1, sampai: 1})} disabled={sedangSesuaikan || Boolean(ambilAyat)}>
                 📖 Ayat Al-Qur'an
               </button>
+              {n.baris.some((b) => b.ayat) || formAyat ? (
+                <label className="pilih-qari" title="Qari yang melantunkan semua ayat di naskah ini">
+                  🎧 Qari
+                  <select value={n.qari || QARI_BAWAAN} disabled={sedangSesuaikan} onChange={(e) => ubah((x) => ({...x, qari: e.target.value === QARI_BAWAAN ? undefined : e.target.value}))}>
+                    {QARI.map((q) => (
+                      <option key={q.id} value={q.id}>
+                        {q.nama}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              ) : null}
               <span className="kecil">{ambilAyat ?? 'Tips: Ctrl+Enter di kotak teks = baris baru di bawahnya.'}</span>
             </div>
             {formAyat ? (
@@ -1024,5 +1037,33 @@ const RujukanDiBaris: React.FC<{teks: string; sibuk: boolean; sisipkan: (d: Ruju
         </button>
       ) : null}
     </div>
+  );
+};
+
+/** Dengarkan lantunan qari untuk satu ayat langsung di Penulis Naskah. */
+const TombolDengar: React.FC<{surah: number; ayat: number; qari?: string}> = ({surah, ayat, qari}) => {
+  const [main, setMain] = useState(false);
+  const audio = useRef<HTMLAudioElement | null>(null);
+  useEffect(() => () => audio.current?.pause(), []);
+  return (
+    <button
+      className="tombol kecil"
+      title="Dengarkan lantunan qari ayat ini"
+      onClick={() => {
+        if (main) {
+          audio.current?.pause();
+          setMain(false);
+          return;
+        }
+        audio.current?.pause();
+        const a = new Audio(urlMurattal(surah, ayat, qari));
+        audio.current = a;
+        a.onended = () => setMain(false);
+        a.onerror = () => setMain(false);
+        a.play().then(() => setMain(true), () => setMain(false));
+      }}
+    >
+      {main ? '⏸ Berhenti' : '▶ Dengar qari'}
+    </button>
   );
 };
