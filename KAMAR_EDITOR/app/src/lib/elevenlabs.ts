@@ -90,7 +90,16 @@ async function panggil(jalur: string, init: RequestInit & {json?: unknown} = {},
     }
     if (kuota || res.status === 402) throw new ElevenLabsError('KUOTA_HABIS', `${PESAN.KUOTA_HABIS} (${detail.message ?? ''})`, res.status);
     if (detail.status === 'missing_permissions') throw new ElevenLabsError('IZIN_KURANG', `${PESAN.IZIN_KURANG} (${detail.message ?? ''})`, res.status);
-    if (res.status === 401 || res.status === 403) throw new ElevenLabsError('KEY_SALAH', PESAN.KEY_SALAH, res.status);
+    const kodeEl = `${detail.status ?? ''} ${detail.message ?? ''}`;
+    // Akun gratis yang dipakai lewat VPN/proxy/IP bersama diblokir ElevenLabs walau key-nya benar.
+    if (/unusual_activity|unusual activity|free tier usage disabled|abuse/i.test(kodeEl))
+      throw new ElevenLabsError(
+        'KEY_SALAH',
+        `ElevenLabs memblokir pemakaian paket GRATIS dari koneksi ini ("aktivitas tidak biasa"), padahal API key-nya benar. Penyebab tersering: VPN/proxy aktif, atau satu IP dipakai banyak akun gratis. Matikan VPN (termasuk VPN bawaan browser/aplikasi), tutup lalu jalankan MULAI.bat lagi, dan coba Generate Suara. Kalau masih diblokir, pakai koneksi lain (mis. hotspot HP) atau paket berbayar. [${detail.message ?? detail.status}]`,
+        res.status,
+      );
+    if (res.status === 401 || res.status === 403)
+      throw new ElevenLabsError('KEY_SALAH', `${PESAN.KEY_SALAH}${detail.message ? ` Pesan ElevenLabs: "${detail.message}"` : ''}`, res.status);
     if (res.status === 429) throw new ElevenLabsError('LIMIT', PESAN.LIMIT, 429);
     if (res.status === 400 || res.status === 422)
       throw new ElevenLabsError('PERMINTAAN_SALAH', `${PESAN.PERMINTAAN_SALAH} ${detail.message ?? ''}`, res.status);

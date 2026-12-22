@@ -284,3 +284,6 @@ Keputusan yang diambil selama membangun aplikasi (tanpa bertanya ke user). Entri
 - naskahKeStoryboard → pasangAyat(): adegan.ayat diisi, narasi = terjemahan, tokoh tidak bicara → pipeline memakai murattal (bukan ElevenLabs).
 - estimasiNaskah: karakter ayat tidak dihitung kuota; detik memakai perkiraanDurasiAyat. sesuaikanDurasi menyisihkan baris ayat lalu mengembalikannya ke posisinya.
 - Naskah.qari (pilihan qari per naskah → storyboard.qari). Tombol ▶ Dengar qari memutar /api/quran/murattal/:s/:a?qari= (unduhMurattal, ikut di-cache untuk render).
+
+## 2026-12-22 — Pesan 401 ElevenLabs lebih jelas
+- 401 detected_unusual_activity (paket gratis lewat VPN/proxy/IP bersama) kini dijelaskan terpisah dari key salah; pesan asli ElevenLabs ikut ditampilkan.
