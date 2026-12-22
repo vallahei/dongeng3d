@@ -277,3 +277,9 @@ Keputusan yang diambil selama membangun aplikasi (tanpa bertanya ke user). Entri
 
 ## 2026-12-21 — Tokoh bisa menghadap depan/belakang
 - menghadap: kanan | kiri | depan | belakang. Karakter.tsx prop arah: tubuh simetris (lengan & kaki kedua dicerminkan, tanpa sisi gelap), Kepala depan (fitur wajah digeser ke tengah + telinga kedua), belakang = KepalaBelakang + Punggung (tanpa kancing/kerah) + Bawahan bisht tertutup. Figuran tetap samping.
+
+## 2026-12-22 — Ayat Al-Qur'an di Penulis Naskah
+- BarisNaskah.ayat (AyatAdegan). cariRujukanAyat() (shared/quran.ts) mengenali "Surah: a-b", "QS n:a", "surah X ayat a sampai b" dengan kunci ejaan longgar (sy/sh, dz/dh/z, ts/th, q/k, awalan al-/as-/asy-…).
+- Dashboard: tombol per rujukan di bawah baris + form surah/ayat; teks diambil lewat /api/quran/ayat (cache/quran). Konfirmasi bila >12 ayat (tiap ayat ±6–20 dtk).
+- naskahKeStoryboard → pasangAyat(): adegan.ayat diisi, narasi = terjemahan, tokoh tidak bicara → pipeline memakai murattal (bukan ElevenLabs).
+- estimasiNaskah: karakter ayat tidak dihitung kuota; detik memakai perkiraanDurasiAyat. sesuaikanDurasi menyisihkan baris ayat lalu mengembalikannya ke posisinya.

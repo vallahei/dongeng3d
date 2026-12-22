@@ -21,6 +21,7 @@ import {
 } from '../shared/naskah';
 import {promptUntukGemini} from '../shared/promptGemini';
 import {EMOSI} from '../shared/emosi';
+import {SURAH, cariRujukanAyat, labelAyat, namaSurah, type RujukanAyat} from '../shared/quran';
 
 type Jalankan = (mulai: () => Promise<{pekerjaan: string}>, jenis: string, setelah?: (p: PesanAliran) => void) => Promise<void>;
 
@@ -120,13 +121,35 @@ export const RuangNaskah: React.FC<{
       return {...x, baris};
     });
   const hapus = (i: number) => ubah((x) => ({...x, baris: x.baris.filter((_, k) => k !== i)}));
+  // Sisipkan ayat Al-Qur'an (satu baris per ayat) — teks Arab & terjemahan diambil dari server, suaranya murattal qari asli.
+  const [ambilAyat, setAmbilAyat] = useState<string | null>(null);
+  const sisipAyat = async (i: number, daftar: RujukanAyat[]) => {
+    const total = daftar.reduce((x, r) => x + r.sampai - r.dari + 1, 0);
+    if (total > 12 && !confirm(`Akan menyisipkan ${total} ayat (${daftar.map((r) => r.label).join(', ')}).\n\nSetiap ayat dilantunkan qari ±6–20 detik, jadi video bisa bertambah ±${Math.round(total * 10)} detik. Lanjutkan?\n\n(Bisa dihapus satu per satu setelahnya.)`)) return;
+    const baru: BarisNaskah[] = [];
+    try {
+      let k = 0;
+      for (const r of daftar)
+        for (let a = r.dari; a <= r.sampai; a++) {
+          setAmbilAyat(`Mengambil ayat ${++k}/${total}…`);
+          const t = await api.quranAyat(r.surah, a);
+          baru.push({id: idBaris(), pembicara: 'narator', teks: t.terjemah, ayat: {surah: r.surah, ayat: a, arab: t.arab, terjemah: t.terjemah}});
+        }
+    } catch (e) {
+      setGalat(`Ayat belum bisa diambil (periksa internet): ${e instanceof Error ? e.message : e}`);
+    } finally {
+      setAmbilAyat(null);
+    }
+    if (baru.length) ubah((x) => ({...x, baris: [...x.baris.slice(0, i), ...baru, ...x.baris.slice(i)]}));
+  };
+  const [formAyat, setFormAyat] = useState<{surah: number; dari: number; sampai: number} | null>(null);
 
   const est = useMemo(() => (n ? estimasiNaskah(n) : {karakter: 0, detik: 0, dialog: 0}), [n]);
   const mulaiBaris = useMemo(() => {
     let t = 0;
     return (n?.baris ?? []).map((b) => {
       const m = t;
-      t += detikBaris(b.teks);
+      t += detikBaris(b.teks, b.ayat);
       return m;
     });
   }, [n]);
@@ -209,73 +232,107 @@ export const RuangNaskah: React.FC<{
             <div className="daftar-baris">
               {n.baris.map((b, i) => (
                 <React.Fragment key={b.id}>
-                  <div className={`kartu-baris ${b.pembicara !== 'narator' ? 'dialog' : ''}`} id={`baris-${i}`}>
-                    <div className="kb-kiri">
-                      <b>{i + 1}</b>
-                      <span className="kb-waktu" title="Mulai di detik ke-">
-                        {fmtJam(mulaiBaris[i])}
-                      </span>
-                    </div>
-                    <div className="kb-isi">
-                      <div className="kb-atas">
-                        <select value={b.pembicara} onChange={(e) => ubahBaris(i, (x) => ({...x, pembicara: e.target.value}))} disabled={sedangSesuaikan}>
-                          <option value="narator">🎙 Narator</option>
-                          {n.tokoh.map((t) => (
-                            <option key={t.id} value={t.id}>
-                              💬 {t.nama}
-                            </option>
-                          ))}
-                        </select>
-                        <select className="kb-emosi" value={b.emosi ?? ''} title="Emosi / cara bicara → nada suara & ekspresi wajah" onChange={(e) => ubahBaris(i, (x) => ({...x, emosi: e.target.value || undefined}))} disabled={sedangSesuaikan}>
-                          <option value="">😐 biasa</option>
-                          {Object.entries(EMOSI).map(([k, e]) => (
-                            <option key={k} value={k}>
-                              {e.label}
-                            </option>
-                          ))}
-                          {b.emosi && !EMOSI[b.emosi] ? <option value={b.emosi}>{b.emosi}</option> : null}
-                        </select>
-                        <span className={`kb-detik ${b.teks.length > 130 ? 'panjang' : ''}`} title={`${b.teks.length} karakter`}>
-                          ±{detikBaris(b.teks).toFixed(1)} dtk
-                        </span>
-                        <span className="kb-aksi">
-                          <button className="tombol kecil" title="Naik" onClick={() => geser(i, -1)} disabled={sedangSesuaikan || i === 0}>
-                            ↑
-                          </button>
-                          <button className="tombol kecil" title="Turun" onClick={() => geser(i, 1)} disabled={sedangSesuaikan || i === n.baris.length - 1}>
-                            ↓
-                          </button>
-                          <select className="pindah-ke" value="" title="Pindahkan baris (adegan) ini ke urutan mana pun" disabled={sedangSesuaikan} onChange={(e) => e.target.value && pindahKe(i, Number(e.target.value) - 1)}>
-                            <option value="">↔</option>
-                            {n.baris.map((_, k) => (k === i ? null : <option key={k} value={k + 1}>ke {k + 1}</option>))}
-                          </select>
-                          <button className="tombol kecil bahaya" title="Hapus baris" onClick={() => hapus(i)} disabled={sedangSesuaikan}>
-                            ✕
-                          </button>
+                  {b.ayat ? (
+                    <div className="kartu-baris ayat" id={`baris-${i}`}>
+                      <div className="kb-kiri">
+                        <b>{i + 1}</b>
+                        <span className="kb-waktu" title="Mulai di detik ke-">
+                          {fmtJam(mulaiBaris[i])}
                         </span>
                       </div>
-                      <TeksOtomatis
-                        data-baris={i}
-                        value={b.teks}
-                        disabled={sedangSesuaikan}
-                        placeholder={b.pembicara === 'narator' ? 'Tulis narasi (1–2 kalimat)…' : 'Tulis dialog tanpa tanda kutip…'}
-                        onChange={(v) => ubahBaris(i, (x) => ({...x, teks: v}))}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
-                            e.preventDefault();
-                            sisip(i + 1, b.pembicara);
-                          }
-                        }}
-                      />
-                      <input
-                        className="kb-catatan"
-                        value={b.catatan ?? ''}
-                        disabled={sedangSesuaikan}
-                        placeholder="arahan visual (opsional, tidak dibacakan) — mis. gua · malam · Raka terkejut"
-                        onChange={(e) => ubahBaris(i, (x) => ({...x, catatan: e.target.value || undefined}))}
-                      />
+                      <div className="kb-isi">
+                        <div className="kb-atas">
+                          <span className="label-ayat">📖 {labelAyat(b.ayat.surah, b.ayat.ayat)}</span>
+                          <span className="kecil">dilantunkan qari (murattal asli) · tidak memakai kuota ElevenLabs</span>
+                          <span className="kb-detik">±{detikBaris(b.teks, b.ayat).toFixed(1)} dtk</span>
+                          <span className="kb-aksi">
+                            <button className="tombol kecil" title="Naik" onClick={() => geser(i, -1)} disabled={sedangSesuaikan || i === 0}>
+                              ↑
+                            </button>
+                            <button className="tombol kecil" title="Turun" onClick={() => geser(i, 1)} disabled={sedangSesuaikan || i === n.baris.length - 1}>
+                              ↓
+                            </button>
+                            <button className="tombol kecil bahaya" title="Hapus ayat ini" onClick={() => hapus(i)} disabled={sedangSesuaikan}>
+                              ✕
+                            </button>
+                          </span>
+                        </div>
+                        <p className="teks-arab" dir="rtl" lang="ar">
+                          {b.ayat.arab}
+                        </p>
+                        <p className="terjemah-ayat">“{b.teks}”</p>
+                      </div>
                     </div>
-                  </div>
+                  ) : (
+                    <div className={`kartu-baris ${b.pembicara !== 'narator' ? 'dialog' : ''}`} id={`baris-${i}`}>
+                      <div className="kb-kiri">
+                        <b>{i + 1}</b>
+                        <span className="kb-waktu" title="Mulai di detik ke-">
+                          {fmtJam(mulaiBaris[i])}
+                        </span>
+                      </div>
+                      <div className="kb-isi">
+                        <div className="kb-atas">
+                          <select value={b.pembicara} onChange={(e) => ubahBaris(i, (x) => ({...x, pembicara: e.target.value}))} disabled={sedangSesuaikan}>
+                            <option value="narator">🎙 Narator</option>
+                            {n.tokoh.map((t) => (
+                              <option key={t.id} value={t.id}>
+                                💬 {t.nama}
+                              </option>
+                            ))}
+                          </select>
+                          <select className="kb-emosi" value={b.emosi ?? ''} title="Emosi / cara bicara → nada suara & ekspresi wajah" onChange={(e) => ubahBaris(i, (x) => ({...x, emosi: e.target.value || undefined}))} disabled={sedangSesuaikan}>
+                            <option value="">😐 biasa</option>
+                            {Object.entries(EMOSI).map(([k, e]) => (
+                              <option key={k} value={k}>
+                                {e.label}
+                              </option>
+                            ))}
+                            {b.emosi && !EMOSI[b.emosi] ? <option value={b.emosi}>{b.emosi}</option> : null}
+                          </select>
+                          <span className={`kb-detik ${b.teks.length > 130 ? 'panjang' : ''}`} title={`${b.teks.length} karakter`}>
+                            ±{detikBaris(b.teks).toFixed(1)} dtk
+                          </span>
+                          <span className="kb-aksi">
+                            <button className="tombol kecil" title="Naik" onClick={() => geser(i, -1)} disabled={sedangSesuaikan || i === 0}>
+                              ↑
+                            </button>
+                            <button className="tombol kecil" title="Turun" onClick={() => geser(i, 1)} disabled={sedangSesuaikan || i === n.baris.length - 1}>
+                              ↓
+                            </button>
+                            <select className="pindah-ke" value="" title="Pindahkan baris (adegan) ini ke urutan mana pun" disabled={sedangSesuaikan} onChange={(e) => e.target.value && pindahKe(i, Number(e.target.value) - 1)}>
+                              <option value="">↔</option>
+                              {n.baris.map((_, k) => (k === i ? null : <option key={k} value={k + 1}>ke {k + 1}</option>))}
+                            </select>
+                            <button className="tombol kecil bahaya" title="Hapus baris" onClick={() => hapus(i)} disabled={sedangSesuaikan}>
+                              ✕
+                            </button>
+                          </span>
+                        </div>
+                        <TeksOtomatis
+                          data-baris={i}
+                          value={b.teks}
+                          disabled={sedangSesuaikan}
+                          placeholder={b.pembicara === 'narator' ? 'Tulis narasi (1–2 kalimat)…' : 'Tulis dialog tanpa tanda kutip…'}
+                          onChange={(v) => ubahBaris(i, (x) => ({...x, teks: v}))}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+                              e.preventDefault();
+                              sisip(i + 1, b.pembicara);
+                            }
+                          }}
+                        />
+                        <input
+                          className="kb-catatan"
+                          value={b.catatan ?? ''}
+                          disabled={sedangSesuaikan}
+                          placeholder="arahan visual (opsional, tidak dibacakan) — mis. gua · malam · Raka terkejut"
+                          onChange={(e) => ubahBaris(i, (x) => ({...x, catatan: e.target.value || undefined}))}
+                        />
+                        <RujukanDiBaris teks={b.teks} sibuk={sedangSesuaikan || Boolean(ambilAyat)} sisipkan={(d) => sisipAyat(i + 1, d)} />
+                      </div>
+                    </div>
+                  )}
                   <button className="sisip" onClick={() => sisip(i + 1)} disabled={sedangSesuaikan} title="Sisipkan baris di sini">
                     ＋
                   </button>
@@ -291,8 +348,53 @@ export const RuangNaskah: React.FC<{
                   ＋ Dialog
                 </button>
               ) : null}
-              <span className="kecil">Tips: Ctrl+Enter di kotak teks = baris baru di bawahnya.</span>
+              <button className="tombol" onClick={() => setFormAyat(formAyat ? null : {surah: 1, dari: 1, sampai: 1})} disabled={sedangSesuaikan || Boolean(ambilAyat)}>
+                📖 Ayat Al-Qur'an
+              </button>
+              <span className="kecil">{ambilAyat ?? 'Tips: Ctrl+Enter di kotak teks = baris baru di bawahnya.'}</span>
             </div>
+            {formAyat ? (
+              <div className="form-ayat">
+                <label>
+                  Surah
+                  <select
+                    value={formAyat.surah}
+                    onChange={(e) => {
+                      const surah = Number(e.target.value);
+                      setFormAyat({surah, dari: 1, sampai: 1});
+                    }}
+                  >
+                    {SURAH.map((x) => (
+                      <option key={x.nomor} value={x.nomor}>
+                        {x.nomor}. {x.nama} ({x.ayat} ayat)
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  Dari ayat
+                  <input type="number" min={1} max={SURAH[formAyat.surah - 1].ayat} value={formAyat.dari} onChange={(e) => {
+                    const dari = Math.max(1, Math.min(SURAH[formAyat.surah - 1].ayat, Number(e.target.value) || 1));
+                    setFormAyat({...formAyat, dari, sampai: Math.max(dari, formAyat.sampai)});
+                  }} />
+                </label>
+                <label>
+                  Sampai
+                  <input type="number" min={formAyat.dari} max={SURAH[formAyat.surah - 1].ayat} value={formAyat.sampai} onChange={(e) => setFormAyat({...formAyat, sampai: Math.max(formAyat.dari, Math.min(SURAH[formAyat.surah - 1].ayat, Number(e.target.value) || formAyat.dari))})} />
+                </label>
+                <button
+                  className="tombol utama"
+                  disabled={Boolean(ambilAyat)}
+                  onClick={async () => {
+                    const f = formAyat;
+                    await sisipAyat(n.baris.length, [{surah: f.surah, dari: f.dari, sampai: f.sampai, label: `QS. ${namaSurah(f.surah)} : ${f.dari === f.sampai ? f.dari : `${f.dari}–${f.sampai}`}`}]);
+                    setFormAyat(null);
+                  }}
+                >
+                  Sisipkan di akhir naskah
+                </button>
+              </div>
+            ) : null}
           </div>
         ) : (
           <div className="kosong besar">{daftar.length ? 'Memuat naskah…' : 'Klik “＋ Naskah Baru” untuk mulai menulis.'}</div>
@@ -570,8 +672,8 @@ const PetaNaskah: React.FC<{n: Naskah}> = ({n}) => {
         {n.baris.map((b, i) => (
           <button
             key={b.id}
-            className={`peta-blok ${b.pembicara !== 'narator' ? 'dialog' : ''} ${!b.teks.trim() ? 'kosong' : ''}`}
-            style={{flexGrow: Math.max(0.3, detikBaris(b.teks))}}
+            className={`peta-blok ${b.ayat ? 'ayat' : ''} ${b.pembicara !== 'narator' ? 'dialog' : ''} ${!b.teks.trim() ? 'kosong' : ''}`}
+            style={{flexGrow: Math.max(0.3, detikBaris(b.teks, b.ayat))}}
             title={`${i + 1}. ${b.teks}`}
             onClick={() => document.getElementById(`baris-${i}`)?.scrollIntoView({behavior: 'smooth', block: 'center'})}
           />
@@ -903,3 +1005,24 @@ const PilihDurasi: React.FC<{durasi: number; setDurasi: (d: number) => void}> = 
     </span>
   </label>
 );
+
+/** Rujukan ayat yang disebut di baris naskah (mis. "Hud: 69-83") → tombol untuk menyisipkan ayatnya sebagai lantunan. */
+const RujukanDiBaris: React.FC<{teks: string; sibuk: boolean; sisipkan: (d: RujukanAyat[]) => void}> = ({teks, sibuk, sisipkan}) => {
+  const rujukan = useMemo(() => cariRujukanAyat(teks), [teks]);
+  if (!rujukan.length) return null;
+  return (
+    <div className="rujukan-ayat">
+      <span>📖 Ayat disebut di baris ini — sisipkan lantunannya di bawah:</span>
+      {rujukan.map((r) => (
+        <button key={r.label} className="tombol kecil" disabled={sibuk} onClick={() => sisipkan([r])} title={`${r.sampai - r.dari + 1} ayat`}>
+          ＋ {r.label}
+        </button>
+      ))}
+      {rujukan.length > 1 ? (
+        <button className="tombol kecil" disabled={sibuk} onClick={() => sisipkan(rujukan)}>
+          ＋ Semua ({rujukan.reduce((x, r) => x + r.sampai - r.dari + 1, 0)} ayat)
+        </button>
+      ) : null}
+    </div>
+  );
+};

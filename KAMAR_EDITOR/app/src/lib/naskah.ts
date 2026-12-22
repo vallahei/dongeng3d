@@ -26,7 +26,10 @@ import {SENJATA, daftarSenjataTeks, senjataDisebut, tebakAdat} from '../shared/s
 import {normalisasi, storyboardKosong} from '../shared/storyboard';
 import {AKSI, CUACA, EKSPRESI, GERAK_KAMERA, LATAR, PARTIKEL, PERAN_FIGURAN, PROPERTI, TRANSISI, WAKTU} from '../shared/tipe';
 import type {Adegan, Aksi, Cuaca, DesainKarakter, Ekspresi, GerakKamera, JenisLatar, JenisProperti, KarakterDiAdegan, Partikel, SfxAdegan, Storyboard, Transisi, Waktu} from '../shared/tipe';
+import {SURAH} from '../shared/quran';
+import {ambilAyat} from './quran';
 import {
+  DURASI_MIN,
   KARAKTER_PER_DETIK,
   estimasiNaskah,
   fmtDurasi,
@@ -136,6 +139,16 @@ function rapikanRiset(r: unknown): Naskah['riset'] {
 }
 
 /** "gamelan-jawa" / "Gamelan Jawa" / "gamelan jawa" → id gaya musik yang dikenal. */
+function rapikanAyatBaris(v: unknown): BarisNaskah['ayat'] {
+  if (!v || typeof v !== 'object') return undefined;
+  const a = v as {surah?: unknown; ayat?: unknown; arab?: unknown; terjemah?: unknown};
+  const surah = Math.round(Number(a.surah));
+  const s = SURAH[surah - 1];
+  const ayat = Math.round(Number(a.ayat));
+  if (!s || !(ayat >= 1 && ayat <= s.ayat)) return undefined;
+  return {surah, ayat, arab: typeof a.arab === 'string' ? a.arab.slice(0, 4000) : undefined, terjemah: typeof a.terjemah === 'string' ? a.terjemah.slice(0, 4000) : undefined};
+}
+
 function cariMusik(m?: unknown): string | undefined {
   const t = (m ?? '').toString().trim().toLowerCase();
   if (!t) return undefined;
@@ -180,6 +193,7 @@ export function normalisasiNaskah(input: Partial<Naskah>): Naskah {
       catatan: b.catatan?.toString().trim() || undefined,
       emosi: b.emosi?.toString().trim().slice(0, 40) || undefined,
       visual: b.visual && typeof b.visual === 'object' ? b.visual : undefined,
+      ayat: rapikanAyatBaris(b.ayat),
     });
   }
   const judul = (input.judul ?? '').toString().trim() || 'Naskah Tanpa Judul';
@@ -507,8 +521,20 @@ export async function tulisNaskah(o: OpsiTulisNaskah, log: Log): Promise<Naskah>
 
 // ───────────────────────── Sesuaikan durasi ─────────────────────────
 export async function sesuaikanDurasi(id: string, target: number, log: Log): Promise<Naskah> {
-  const n = bacaNaskah(id);
-  const r = rencanaDurasi(target);
+  const semua = bacaNaskah(id);
+  // Baris ayat Al-Qur'an tidak boleh diubah/dibuang AI: disisihkan dulu, lalu dikembalikan ke tempatnya.
+  const kelompokAyat: Array<{setelah?: string; urut: number; baris: BarisNaskah[]}> = [];
+  semua.baris.forEach((b, i) => {
+    if (!b.ayat) return;
+    const sebelum = [...semua.baris.slice(0, i)].reverse().find((x) => !x.ayat);
+    const akhir = kelompokAyat[kelompokAyat.length - 1];
+    if (akhir && akhir.setelah === sebelum?.id && semua.baris[i - 1]?.ayat) akhir.baris.push(b);
+    else kelompokAyat.push({setelah: sebelum?.id, urut: semua.baris.slice(0, i).filter((x) => !x.ayat).length / Math.max(1, semua.baris.filter((x) => !x.ayat).length), baris: [b]});
+  });
+  const detikAyat = estimasiNaskah(semua).detik - estimasiNaskah({baris: semua.baris.filter((b) => !b.ayat)}).detik;
+  const n: Naskah = {...semua, baris: semua.baris.filter((b) => !b.ayat)};
+  if (kelompokAyat.length) log(`${kelompokAyat.reduce((x, k) => x + k.baris.length, 0)} baris ayat Al-Qur'an (±${Math.round(detikAyat)} dtk) dipertahankan apa adanya; yang disesuaikan hanya narasi & dialog.`);
+  const r = rencanaDurasi(Math.max(DURASI_MIN, target - detikAyat));
   n.durasi = r.detik;
   const awal = estimasiNaskah(n);
   log(`Naskah sekarang ±${fmtDurasi(awal.detik)}, target ±${fmtDurasi(r.detik)}.`);
@@ -522,6 +548,13 @@ export async function sesuaikanDurasi(id: string, target: number, log: Log): Pro
     }
   }
   if (!hasil) hasil = awal.detik > r.detik * 1.05 ? persingkatLokal(n, r, log) : perpanjangLokal(n, r, log);
+  // kembalikan baris ayat: setelah baris jangkarnya (bila masih ada), atau di posisi sebandingnya
+  for (const k of kelompokAyat) {
+    const j = k.setelah ? hasil.baris.findIndex((b) => b.id === k.setelah) : -1;
+    const pos = k.setelah === undefined ? 0 : j >= 0 ? j + 1 : Math.round(k.urut * hasil.baris.length);
+    hasil.baris.splice(pos, 0, ...k.baris);
+  }
+  hasil.durasi = rencanaDurasi(target).detik;
   const akhir = estimasiNaskah(hasil);
   log(`Hasil: ${hasil.baris.length} baris, ±${fmtDurasi(akhir.detik)}.`, 'ok');
   return simpanNaskah(hasil);
@@ -1021,6 +1054,36 @@ ${daftarPustaka(pustaka, [n.judul, n.ide, JSON.stringify(n.tokoh), ...n.baris.ma
   return {storyboard: sb, desainBaru: semuaBaru.filter((d) => dipakai.has(d.id)), sumber: mesinAI() ?? 'claude'};
 }
 
+/** Baris ayat → adegan melantunkan ayat itu (murattal qari asli + teks Arab & terjemahan di layar, tanpa suara AI). */
+async function pasangAyat(n: Naskah, h: HasilArahan, log: Log) {
+  let jumlah = 0;
+  for (const [i, a] of h.storyboard.adegan.entries()) {
+    const b = n.baris[i];
+    if (!b?.ayat) continue;
+    let {arab, terjemah} = b.ayat;
+    if (!arab || !terjemah) {
+      try {
+        const t = await ambilAyat(b.ayat.surah, b.ayat.ayat);
+        arab = arab || t.arab;
+        terjemah = terjemah || t.terjemah;
+      } catch (e) {
+        log(`Teks ayat ${b.ayat.surah}:${b.ayat.ayat} belum bisa diambil (${e instanceof Error ? e.message : e}); diambil lagi saat membuat suara.`, 'peringatan');
+      }
+    }
+    a.ayat = {surah: b.ayat.surah, ayat: b.ayat.ayat, arab, terjemah};
+    a.narasi = terjemah || b.teks;
+    a.pembicara = 'narator';
+    a.emosi = undefined;
+    // saat ayat dilantunkan tokoh diam & khusyuk (tidak menggerakkan mulut)
+    for (const k of a.karakter) {
+      k.bicara = false;
+      if (k.ekspresi === 'senang' || k.ekspresi === 'marah' || k.ekspresi === 'licik') k.ekspresi = 'netral';
+    }
+    jumlah++;
+  }
+  if (jumlah) log(`${jumlah} adegan melantunkan ayat Al-Qur'an (murattal qari asli, teks Arab + terjemahan Kemenag).`, 'ok');
+}
+
 /** Emosi tiap baris naskah → emosi adegan (nada suara) + ekspresi wajah pembicara. */
 function terapkanEmosi(n: Naskah, h: HasilArahan, log: Log): HasilArahan {
   let jumlah = 0;
@@ -1043,8 +1106,9 @@ export async function naskahKeStoryboard(n: Naskah, log: Log): Promise<HasilArah
   n = {...n, baris: n.baris.filter((b) => b.teks.trim())};
   // Baris tanpa emosi → ditebak dari kata & tanda bacanya; baris pertama (hook) selalu bernada memikat.
   const jenis = jenisHook({gaya: n.gaya, judul: n.judul, ide: n.ide, adegan: n.baris.map((b) => ({narasi: b.teks}))});
-  n.baris = n.baris.map((b, i) => (b.emosi ? b : {...b, emosi: tebakEmosiBaris(b.teks, b.pembicara !== 'narator') ?? (i === 0 ? emosiHook(jenis) : undefined)}));
+  n.baris = n.baris.map((b, i) => (b.emosi || b.ayat ? b : {...b, emosi: tebakEmosiBaris(b.teks, b.pembicara !== 'narator') ?? (i === 0 ? emosiHook(jenis) : undefined)}));
   const h = terapkanEmosi(n, await arahkan(n, log), log);
+  await pasangAyat(n, h, log);
   pasangHook(h.storyboard, n.hook);
   if (n.musik && MUSIK_PER_ID[n.musik] && !h.storyboard.musik.gaya) h.storyboard.musik.gaya = n.musik;
   log(`Hook pembuka: "${h.storyboard.hook ?? ''}" (teks layar + kamera mendekat + hentakan suara).`, 'ok');

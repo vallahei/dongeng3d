@@ -61,3 +61,76 @@ export function potongTerjemah(teks: string, maksKata = 18): string[] {
     return out;
   });
 }
+
+// ───────── Mengenali rujukan ayat di dalam teks naskah (mis. "Hud: 69-83", "QS. Al-A'raf 80–84", "surah An-Naml ayat 54") ─────────
+
+/** Kunci nama surah yang kebal ejaan (Asy-Syu'ara = Ash-Shu'ara, Adz-Dzariyat = Az-Zariyat, As-Saffat = Ash-Shaffat, …). */
+function kunciSurah(s: string, dhKeZ = true): string {
+  return s
+    .toLowerCase()
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/^\s*(surat|surah|qs\.?|q\.s\.?)\s*/, '')
+    .replace(/^(al|an|ash|as|asy|adz|adh|az|at|ats|ath|ad|ar|al-)[\s-]+/, '')
+    .replace(/['’‘`ʼ\-\s.]/g, '')
+    .replace(/dz/g, 'z')
+    .replace(/dh/g, dhKeZ ? 'z' : 'd')
+    .replace(/sy|sh/g, 's')
+    .replace(/th|ts/g, 't')
+    .replace(/gh/g, 'g')
+    .replace(/kh/g, 'h')
+    .replace(/q/g, 'k')
+    .replace(/ii|ee/g, 'i')
+    .replace(/oo|uu/g, 'u')
+    .replace(/(.)\1+/g, '$1');
+}
+const ALIAS_SURAH: Record<string, number> = {imran: 3, alimran: 3, yasin: 36, yasn: 36, tha: 20, taha: 20, ar: 7, mukmin: 23, mukminun: 23, gafir: 40, mukmn: 23, insirah: 94, alamnasrah: 94, kautsar: 108, kautar: 108, kausar: 108};
+const PETA_SURAH = new Map<string, number>();
+for (const s of SURAH) {
+  PETA_SURAH.set(kunciSurah(s.nama), s.nomor);
+  PETA_SURAH.set(kunciSurah(s.nama, false), s.nomor);
+}
+
+/** Nomor surah dari namanya (berbagai ejaan), atau undefined. */
+export function cariSurah(nama: string): number | undefined {
+  const k1 = kunciSurah(nama);
+  const k2 = kunciSurah(nama, false);
+  return PETA_SURAH.get(k1) ?? PETA_SURAH.get(k2) ?? ALIAS_SURAH[k1] ?? ALIAS_SURAH[k2];
+}
+
+export interface RujukanAyat {
+  surah: number;
+  dari: number;
+  sampai: number;
+  label: string;
+}
+
+/** Semua rujukan ayat yang disebut di teks, mis. "Al-A'raf: 80-84, Hud: 69-83" → [{7,80,84},{11,69,83}]. */
+export function cariRujukanAyat(teks: string): RujukanAyat[] {
+  const hasil: RujukanAyat[] = [];
+  const tambah = (surah: number | undefined, a: string, b?: string) => {
+    if (!surah) return;
+    const s = SURAH[surah - 1];
+    let dari = Number(a);
+    let sampai = b ? Number(b) : dari;
+    if (sampai < dari) [dari, sampai] = [sampai, dari];
+    if (!(dari >= 1 && sampai <= s.ayat)) return;
+    if (hasil.some((r) => r.surah === surah && r.dari === dari && r.sampai === sampai)) return;
+    hasil.push({surah, dari, sampai, label: `QS. ${s.nama} : ${dari === sampai ? dari : `${dari}–${sampai}`}`});
+  };
+  // QS 11:69-83 (nomor surah)
+  for (const m of teks.matchAll(/\b(?:QS|Q\.S)\.?\s*(\d{1,3})\s*:\s*(\d{1,3})(?:\s*[-–—]\s*(\d{1,3}))?/gi)) {
+    const n = Number(m[1]);
+    if (n >= 1 && n <= 114) tambah(n, m[2], m[3]);
+  }
+  // Nama surah lalu ":"/"ayat" lalu nomor ayat (boleh rentang)
+  const re = /((?:[A-Za-z'’‘`ʼ]+[\s-]){0,3}[A-Za-z'’‘`ʼ]+)\s*(?::|,?\s+ayat(?:\s+ke)?)\s*(\d{1,3})(?:\s*(?:[-–—]|s\.?d\.?|sampai(?: dengan)?|hingga)\s*(\d{1,3}))?/gi;
+  for (const m of teks.matchAll(re)) {
+    const kata = m[1].trim().split(/\s+/);
+    let surah: number | undefined;
+    // coba nama terpanjang dulu dari kata paling dekat dengan angka ("surah Ali Imran" → "Ali Imran")
+    for (let n = Math.min(3, kata.length); n >= 1 && !surah; n--) surah = cariSurah(kata.slice(-n).join(' '));
+    tambah(surah, m[2], m[3]);
+  }
+  return hasil;
+}

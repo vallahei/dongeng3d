@@ -1,5 +1,6 @@
 // Penulis Naskah: tipe & fungsi murni (dipakai server, CLI, dan dashboard).
-import type {Adegan} from './tipe';
+import type {Adegan, AyatAdegan} from './tipe';
+import {labelAyat, perkiraanDurasiAyat} from './quran';
 
 /** ±13,5 karakter narasi per detik video (termasuk jeda antaradegan; diukur dari render 2 menit). */
 export const KARAKTER_PER_DETIK = 13.5;
@@ -59,6 +60,8 @@ export interface BarisNaskah {
   emosi?: string; // cara bicara: marah, sedih, berbisik, tegas, … (tidak diucapkan)
   /** Arahan visual siap pakai (dari penulis lokal / video asal). Dipakai saat naskah dijadikan video. */
   visual?: Partial<Adegan>;
+  /** Baris ini = lantunan satu ayat Al-Qur'an (murattal qari asli, bukan suara AI). teks = terjemahannya. */
+  ayat?: AyatAdegan;
 }
 
 export interface Naskah {
@@ -115,11 +118,14 @@ export const idBaris = () => `b${Date.now().toString(36)}${Math.random().toStrin
 /** Panjang teks yang benar-benar diucapkan (tanpa tanda kutip & spasi berlebih). */
 export const panjangUcapan = (teks: string) => teks.replace(/\s+/g, ' ').trim().length;
 
-export const detikBaris = (teks: string) => panjangUcapan(teks) / KARAKTER_PER_DETIK;
+/** Lama satu baris (detik). Baris ayat = lama bacaan murattal (tartil), bukan panjang terjemahannya. */
+export const detikBaris = (teks: string, ayat?: AyatAdegan) => (ayat ? perkiraanDurasiAyat(ayat.arab) + 0.6 : panjangUcapan(teks) / KARAKTER_PER_DETIK);
 
+/** karakter = yang dibacakan suara AI (baris ayat tidak memakai kuota ElevenLabs); detik = perkiraan panjang video. */
 export function estimasiNaskah(n: Pick<Naskah, 'baris'>): {karakter: number; detik: number; dialog: number} {
-  const karakter = n.baris.reduce((x, b) => x + panjangUcapan(b.teks), 0);
-  return {karakter, detik: karakter / KARAKTER_PER_DETIK, dialog: n.baris.filter((b) => b.pembicara !== 'narator').length};
+  const karakter = n.baris.reduce((x, b) => x + (b.ayat ? 0 : panjangUcapan(b.teks)), 0);
+  const detikAyat = n.baris.reduce((x, b) => x + (b.ayat ? detikBaris(b.teks, b.ayat) : 0), 0);
+  return {karakter, detik: karakter / KARAKTER_PER_DETIK + detikAyat, dialog: n.baris.filter((b) => b.pembicara !== 'narator').length};
 }
 
 export type StatusDurasi = 'kurang' | 'pas' | 'lebih';
@@ -151,6 +157,7 @@ export function naskahKeMarkdown(n: Naskah): string {
   const baris = n.baris.map((b, i) => {
     const sp = b.pembicara !== 'narator' ? `**${namaPembicara(n, b.pembicara).toUpperCase()}${b.emosi ? ` (${b.emosi})` : ''}:** ` : b.emosi ? `(${b.emosi}) ` : '';
     const cat = b.catatan ? `  \n   _[${b.catatan}]_` : '';
+    if (b.ayat) return `${i + 1}. 📖 **${labelAyat(b.ayat.surah, b.ayat.ayat)}** ${b.ayat.arab ?? ''}  \n   _${b.teks}_`;
     return `${i + 1}. ${sp}${b.teks}${cat}`;
   });
   const tokoh = n.tokoh.map((t) => `- **${t.nama}**${t.peran ? ` — ${t.peran}` : ''}${t.deskripsi ? `. ${t.deskripsi}` : ''}${t.suara && !/suara\s*:/i.test(t.deskripsi ?? '') ? `. Suara: ${t.suara}` : ''}`);
@@ -171,7 +178,7 @@ ${tokoh.length ? `\n## Tokoh\n${tokoh.join('\n')}\n` : ''}${
 
 /** Teks polos untuk dibaca / teleprompter / ditempel ke aplikasi lain. */
 export function naskahKeTeks(n: Naskah): string {
-  return `${n.judul.toUpperCase()}\n\n${n.baris.map((b) => (b.pembicara !== 'narator' ? `${namaPembicara(n, b.pembicara).toUpperCase()}: ${b.teks}` : b.teks)).join('\n\n')}\n`;
+  return `${n.judul.toUpperCase()}\n\n${n.baris.map((b) => (b.ayat ? `[${labelAyat(b.ayat.surah, b.ayat.ayat)}] ${b.ayat.arab ?? ''}\n${b.teks}` : b.pembicara !== 'narator' ? `${namaPembicara(n, b.pembicara).toUpperCase()}: ${b.teks}` : b.teks)).join('\n\n')}\n`;
 }
 
 // ───────────────────────── Impor ─────────────────────────

@@ -307,3 +307,13 @@ select.kb-emosi { font-size: 12px; max-width: 120px; }
 .petunjuk-seret button { background: var(--panel2); border: 1px solid var(--garis); color: #fff; border-radius: 5px; font-size: 11px; cursor: pointer; padding: 1px 6px; }
 .alat-pilih.di-dalam { bottom: auto; top: 0; transform: translate(-50%, 6px); }
 .petunjuk-seret { max-width: calc(100% - 140px); flex-wrap: wrap; }
+
+.kartu-baris.ayat { border-left-color: #2fa36b; background: linear-gradient(180deg, rgba(47,163,107,.10), transparent); }
+.label-ayat { font-weight: 700; color: #6fd8a2; }
+.teks-arab { font-family: 'Amiri', 'Traditional Arabic', serif; font-size: 26px; line-height: 1.9; margin: 6px 0 2px; text-align: right; }
+.terjemah-ayat { color: var(--redup); font-style: italic; margin: 0 0 4px; font-size: 13px; }
+.rujukan-ayat { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; margin-top: 6px; font-size: 12px; color: #6fd8a2; }
+.form-ayat { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; margin-top: 8px; padding: 10px; border: 1px solid var(--garis); border-radius: 8px; background: var(--panel); }
+.form-ayat label { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--redup); }
+.form-ayat input { width: 80px; }
+.peta-blok.ayat { background: #2fa36b; }
